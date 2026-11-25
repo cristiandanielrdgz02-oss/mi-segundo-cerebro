@@ -57,11 +57,16 @@ body.authenticated #authGate{display:none}
   <label for="cloudEmail">Correo electrónico</label>
   <input id="cloudEmail" type="email" autocomplete="username" placeholder="tu correo" required>
   <label for="cloudPassword">Contraseña</label>
-  <input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Mínimo 8 caracteres" required>
+  <input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Tu contraseña" required>
+  <div id="confirmPasswordWrap" class="hidden">
+   <label for="cloudPasswordConfirm">Confirmar contraseña</label>
+   <input id="cloudPasswordConfirm" type="password" autocomplete="new-password" placeholder="Escribe nuevamente tu contraseña">
+  </div>
   <div class="auth-actions">
    <button id="cloudSignIn">Iniciar sesión</button>
    <button id="cloudSignUp" class="secondary">Crear cuenta</button>
   </div>
+  <button id="authCancelRegistration" class="secondary hidden" type="button" style="width:100%;margin-top:4px">Volver a iniciar sesión</button>
   <p id="authMessage" class="muted small" aria-live="polite">Tus datos estarán asociados a tu cuenta para que puedas acceder desde tus dispositivos.</p>
   <p class="muted small">Al crear tu cuenta, utiliza un correo al que tengas acceso. Si se solicita confirmación, revisa tu bandeja de entrada.</p>
  </div>
@@ -498,23 +503,55 @@ const authFeedback = (message) => {
   const el = $("authMessage");
   if (el) el.textContent = message;
 };
+let authRegistrationMode = false;
+const setAuthRegistrationMode = (enabled) => {
+  authRegistrationMode = enabled;
+  $("confirmPasswordWrap").classList.toggle("hidden", !enabled);
+  $("authCancelRegistration").classList.toggle("hidden", !enabled);
+  $("cloudSignIn").classList.toggle("hidden", enabled);
+  $("cloudSignUp").textContent = enabled ? "Crear mi cuenta" : "Crear cuenta";
+  $("cloudPassword").autocomplete = enabled ? "new-password" : "current-password";
+  $("cloudPasswordConfirm").value = "";
+  $("cloudPasswordConfirm").required = enabled;
+  authFeedback(enabled
+    ? "Completa tu correo y contraseña. Luego repite la contraseña para verificar que coincidan."
+    : "Inicia sesión o crea una cuenta para comenzar.");
+};
 document.getElementById("cloudSignUp").onclick = async () => {
+  if (!authRegistrationMode) {
+    setAuthRegistrationMode(true);
+    $("cloudPassword").focus();
+    return;
+  }
   if (!cloudClient) return authFeedback("No se pudo conectar con el servicio de cuentas. Comprueba tu conexión e inténtalo de nuevo.");
-  const email=$("cloudEmail").value.trim(), password=$("cloudPassword").value;
-  if(!email || password.length < 8) return authFeedback("Escribe un correo válido y una contraseña de al menos 8 caracteres.");
+  const email=$("cloudEmail").value.trim();
+  const password=$("cloudPassword").value;
+  const confirmation=$("cloudPasswordConfirm").value;
+  if (!email || !$("cloudEmail").checkValidity()) return authFeedback("Escribe una dirección de correo electrónico válida.");
+  if (password.length < 8) return authFeedback("La contraseña debe tener al menos 8 caracteres.");
+  if (password !== confirmation) return authFeedback("Las contraseñas no coinciden. Vuelve a escribirlas para continuar.");
   const button=$("cloudSignUp"); button.disabled=true; authFeedback("Creando tu cuenta…");
   try {
     const { data, error } = await cloudClient.auth.signUp({ email, password });
     if(error) throw error;
     if (data.session) {
+      authFeedback("¡Cuenta creada correctamente! Tu correo quedó registrado. Ya puedes comenzar a usar Mi Segundo Cerebro.");
       await cloudRefreshSession();
       setupTaskRealtime();
       await cloudSyncAll();
     } else {
-      authFeedback("Cuenta creada. Revisa tu correo, confirma la dirección y después inicia sesión.");
+      authFeedback("¡Cuenta creada! Te enviamos un correo de verificación a " + email + ". Abre ese mensaje y pulsa el enlace para confirmar tu dirección. Después vuelve aquí e inicia sesión. Si no aparece, revisa Spam o Correo no deseado.");
+      $("cloudPassword").value = "";
+      $("cloudPasswordConfirm").value = "";
+      setAuthRegistrationMode(false);
+      authFeedback("¡Cuenta creada! Revisa " + email + " y confirma tu correo desde el enlace que te enviamos. Después podrás iniciar sesión. Si no lo encuentras, revisa Spam o Correo no deseado.");
     }
   } catch (e) { authFeedback("No se pudo crear la cuenta: " + e.message); }
   finally { button.disabled=false; }
+};
+document.getElementById("authCancelRegistration").onclick = () => {
+  $("cloudPasswordConfirm").value = "";
+  setAuthRegistrationMode(false);
 };
 document.getElementById("cloudSignIn").onclick = async () => {
   if (!cloudClient) return authFeedback("No se pudo conectar con el servicio de cuentas. Comprueba tu conexión e inténtalo de nuevo.");
