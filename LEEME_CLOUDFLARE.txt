@@ -1,0 +1,35 @@
+# Mi Segundo Cerebro — paquete Cloudflare Pages / PWA 3.8
+
+## Qué contiene
+- `index.html`: la aplicación actual (basada en MSB Intelligence 3.7), con registro PWA y aviso de actualización.
+- `manifest.webmanifest`: metadatos de instalación.
+- `sw.js`: caché de respaldo offline y actualización controlada.
+- `icons/`: iconos de instalación.
+
+## Publicación recomendada
+Usar Cloudflare Pages conectado a GitHub (no Direct Upload), para que cada `push` a `main` publique automáticamente una versión nueva. Cloudflare advierte que un proyecto creado con Direct Upload no se puede convertir después a Git integration.
+
+1. Crear un repositorio privado en GitHub, por ejemplo `mi-segundo-cerebro`.
+2. Subir el contenido de esta carpeta a la raíz del repositorio.
+3. En Cloudflare Dashboard → Workers & Pages → Create application → Pages → Connect to Git.
+4. Elegir el repositorio.
+5. Framework preset: None.
+6. Build command: dejar vacío (o `exit 0` si la interfaz lo exige).
+7. Build output directory: `.` (la raíz del repositorio).
+8. Deploy.
+
+Cloudflare Pages entrega un dominio `*.pages.dev`. Después se puede conectar un dominio propio si se desea.
+
+## Cómo actualizar
+Editar/reemplazar `index.html` y aumentar el nombre de caché en `sw.js` (por ejemplo `msb-shell-v3-9`), hacer commit y push a `main`. Cloudflare desplegará automáticamente. Cuando el usuario vuelva a abrir la app, el service worker detectará la nueva versión y ofrecerá actualizar.
+
+## Datos y seguridad
+- Este paquete no modifica ni migra tablas de Supabase.
+- No pegar `service_role` keys en `index.html`.
+- La URL y clave publishable de Supabase pueden permanecer en el cliente, pero las tablas deben conservar RLS correctamente configurado.
+- Antes de compartir la URL públicamente, probar inicio de sesión, creación/edición/eliminación de tareas y sincronización entre teléfono y PC.
+- La caché del service worker guarda solo la carcasa de la app; los datos personales siguen consultándose desde Supabase. El modo offline es limitado y no equivale a sincronización offline completa.
+- La conexión con Ollama es local a la computadora. Para usarla desde el teléfono o desde fuera de la red habrá que implementar un puente seguro aparte; no exponer Ollama directamente a internet.
+
+## Limitación de este paquete
+Es una preparación para publicación, no está publicado todavía. No crea la cuenta de Cloudflare ni GitHub, no conecta el repositorio y no realiza un despliegue en nombre del usuario.

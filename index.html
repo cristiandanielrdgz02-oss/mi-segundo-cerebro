@@ -1,0 +1,931 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#20364d">\n<meta name="description" content="Mi Segundo Cerebro: organiza tareas, horarios y estudio.">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/icon-192.svg">
+
+<title>Mi Segundo Cerebro</title>
+<style>
+:root{--navy:#20364d;--blue:#315b79;--bg:#f4f6f8;--card:#fff;--ink:#182534;--muted:#667586;--line:#e4e9ee;--green:#287653;--amber:#9b6818}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:var(--navy);color:white;padding:22px 18px 20px;border-radius:0 0 22px 22px}
+.headrow{display:flex;align-items:center;gap:12px}.logo{width:46px;height:46px;border-radius:14px;background:#496984;display:grid;place-items:center;font-size:25px}
+h1{font-size:20px;margin:0}header p{margin:3px 0 0;color:#d5e0e9;font-size:13px}.hello{font-size:25px;font-weight:750;margin:22px 0 4px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.stat{background:#314b63;border-radius:14px;padding:12px}.stat strong{display:block;font-size:25px}.stat span{font-size:12px;color:#dce6ef}
+nav{position:sticky;top:0;background:var(--bg);z-index:5;display:flex;gap:6px;padding:10px 12px;overflow:auto;border-bottom:1px solid var(--line)}
+nav button{border:0;border-radius:12px;padding:10px 13px;background:#e7edf2;color:#30465a;font-weight:650;white-space:nowrap}
+nav button.active{background:var(--navy);color:white}
+main{max-width:760px;margin:auto;padding:16px 14px 38px}.panel{display:none}.panel.active{display:block}
+h2{font-size:21px;margin:8px 0 12px}h3{font-size:16px;margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:15px;margin:12px 0;box-shadow:0 2px 8px #20364d08}
+.muted{color:var(--muted);font-size:13px}.row{display:flex;gap:9px;align-items:center}.between{justify-content:space-between}
+button,.btn{cursor:pointer;border:0;border-radius:12px;padding:11px 14px;background:var(--navy);color:#fff;font-weight:650;font-size:14px}
+button.secondary{background:#eaf0f4;color:#29445b}button.danger{background:#fff0ef;color:#a23c35}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select,textarea{width:100%;padding:12px;border:1px solid #d9e1e8;border-radius:11px;font:inherit;background:white;color:var(--ink);margin:5px 0 10px}
+textarea{min-height:85px;resize:vertical}label{font-size:13px;font-weight:650;color:#415365}
+.task{display:flex;align-items:flex-start;gap:12px;padding:14px 12px;border:1px solid var(--line);border-left:5px solid #d69a36;border-radius:13px;margin:9px 0;background:#fff}.task.done{border-left-color:#287653;background:#f7fbf8}.task input{width:21px;height:21px;accent-color:#287653;flex:0 0 auto;margin:2px 0 0}.taskname{font-weight:650}.upload-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.upload-choice{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;border:1px solid #cbd7e1;border-radius:14px;background:#f7fafc;color:#29445b;font-weight:700;padding:12px;text-align:center}.upload-choice:active{background:#eaf1f6}.upload-hint{font-size:12px;color:var(--muted);margin-top:5px}.task:last-child{border:0}.task input{width:auto;margin:4px 0 0}.task.done .taskname{text-decoration:line-through;color:#83909c}
+.pill{font-size:11px;padding:4px 8px;border-radius:30px;background:#eaf3ee;color:var(--green);font-weight:700}.pill.amber{background:#fff3df;color:var(--amber)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tile{background:#f7f9fb;border:1px solid var(--line);border-radius:14px;padding:14px}.tile b{display:block;margin:5px 0}
+.hidden{display:none!important}.notice{background:#fff8e9;border:1px solid #f1dfb9;border-radius:12px;padding:11px;font-size:13px;color:#71521c}.ocr-result{background:#f7f9fb;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}.progress{height:8px;background:#e7edf2;border-radius:20px;overflow:hidden}.progress>div{height:100%;width:0;background:#287653;transition:width .2s}
+.timer{font-size:42px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;margin:12px}
+.recording{color:#b43e3e;font-weight:750}.small{font-size:12px}.filelist{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+footer{text-align:center;color:#81909e;font-size:11px;padding:20px}
+@media(max-width:420px){.grid{grid-template-columns:1fr}.hello{font-size:23px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="headrow"><div class="logo">🧠</div><div><h1>Mi Segundo Cerebro</h1><p>Tu organizador personal · MSB Intelligence local</p></div></div>
+ <div id="headerDashboard" class="header-dashboard">
+  <div class="hello">¡Hola! Vamos paso a paso.</div><div style="color:#d5e0e9;font-size:13px">No tienes que resolverlo todo hoy. Solo elegir el siguiente paso.</div>
+  <div class="stats"><div class="stat"><strong id="pendingCount">0</strong><span>Pendientes abiertos</span></div><div class="stat"><strong id="doneCount">0</strong><span>Completados</span></div></div>
+ </div>
+</header>
+<nav>
+ <button class="active" data-tab="home">Inicio</button><button data-tab="tasks">Pendientes</button><button data-tab="agenda">Agenda</button><button data-tab="study">Estudio</button><button data-tab="voice">Memoria de voz</button><button data-tab="account">Cuenta</button>
+</nav>
+<main>
+
+<section id="account" class="panel">
+ <h2>Cuenta y sincronización</h2>
+ <p class="muted">Aquí puedes administrar tu sesión y la conexión entre dispositivos.</p>
+ <div id="cloudAccount" class="card">
+ <div class="row between"><h3>☁️ Sincronización en la nube</h3><span id="cloudStatus" class="pill amber">Sin conectar</span></div>
+ <p class="muted" id="cloudHint">Inicia sesión para sincronizar tus pendientes entre dispositivos.</p>
+ <div id="cloudAuth">
+  <label for="cloudEmail">Correo electrónico</label><input id="cloudEmail" type="email" autocomplete="email" placeholder="tu correo">
+  <label for="cloudPassword">Contraseña</label><input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Crea una contraseña segura">
+  <div class="row" style="flex-wrap:wrap">
+   <button id="cloudSignIn">Iniciar sesión</button>
+   <button id="cloudSignUp" class="secondary">Crear cuenta</button>
+  </div>
+  <p class="muted small">Usa la misma cuenta en tu celular y computadora. Si Supabase solicita confirmar el correo, revisa tu bandeja de entrada.</p>
+ </div>
+ <div id="cloudLogged" class="hidden">
+  <p id="cloudUser" class="muted"></p>
+  <div class="row" style="flex-wrap:wrap">
+   <span class="pill">Auto-sincronización activa</span>
+   <button id="cloudSignOut" class="secondary">Cerrar sesión</button>
+  </div>
+ </div>
+ <p class="muted small">Los pendientes se sincronizan automáticamente entre dispositivos. Las capturas adjuntas, el horario y los temas de estudio siguen guardados localmente en esta versión. Las grabaciones de voz se guardan en la nube cuando terminas de grabar con sesión iniciada.</p>
+ </div>
+ <div class="card" id="msbAIConfig">
+  <div class="row between"><h3>🧠 MSB Intelligence local</h3><span id="aiStatus" class="pill amber">Sin conectar</span></div>
+  <p class="muted">Motor local en esta computadora. No requiere API pagada. Se usa para interpretar horarios, extraer tareas y organizar temarios a partir del texto reconocido en imágenes.</p>
+  <label for="aiModel">Modelo local</label><input id="aiModel" value="qwen3:1.7b" autocomplete="off">
+  <button id="testAI">Comprobar conexión con la IA</button>
+  <p id="aiMessage" class="muted small">Primero instala Ollama y descarga el modelo. La IA solo estará disponible cuando Ollama esté abierto en esta computadora.</p>
+  <p class="muted small">Privacidad: el análisis local se ejecuta en tu PC. El texto extraído de tus imágenes se envía a Ollama en tu propia computadora, no a una API externa.</p>
+ </div>
+</section>
+
+<section id="home" class="panel active">
+ <h2>Tu centro de control</h2>
+ <div class="card"><h3>¿Qué hacemos ahora?</h3><p class="muted">Elige una tarea pequeña. Si tienes muchas cosas en la cabeza, empieza por sacar una de ellas.</p><button onclick="showTab('tasks')">Ver mis pendientes →</button></div>
+ <div class="grid">
+  <div class="tile" onclick="showTab('tasks')">📋<b>Pendientes</b><span class="muted">Tareas, trabajos y fechas.</span></div>
+  <div class="tile" onclick="showTab('agenda')">📅<b>Agenda</b><span class="muted">Clases y recordatorios.</span></div>
+  <div class="tile" onclick="showTab('study')">📚<b>Estudio inteligente</b><span class="muted">Materias y cuestionarios.</span></div>
+  <div class="tile" onclick="showTab('voice')">🎙️<b>Memoria de voz</b><span class="muted">Graba fragmentos o clases.</span></div>
+ </div>
+ <div class="card"><h3>Un recordatorio amable</h3><p class="muted">Un día difícil no borra tu progreso. Puedes reorganizar tus pendientes cuando lo necesites.</p></div>
+</section>
+
+<section id="tasks" class="panel">
+ <h2>Mis pendientes</h2><p class="muted">Tus tareas importantes, con su estado siempre visible y sincronizado.</p>
+ <div class="card">
+  <div class="row between"><h3>📷 Leer una captura o fotografía</h3><span class="pill">OCR + IA local</span></div>
+  <p class="muted">Sube una imagen de Moodle, WhatsApp, una pizarra o una diapositiva. Antes de leerla, el sistema mejorará el contraste y ampliará el texto para reducir errores.</p><p class="notice">Consejo: recorta la captura para dejar solamente el texto de la actividad. Evita fondos decorativos, fotografías y zonas que no contienen instrucciones.</p>
+  <div class="upload-actions">
+   <button type="button" class="upload-choice" id="chooseOcrImage">📁 Elegir imagen o captura</button>
+   <button type="button" class="upload-choice" id="takeOcrPhoto">📷 Tomar fotografía</button>
+  </div>
+  <input id="ocrImage" type="file" accept="image/*" hidden>
+  <input id="ocrCamera" type="file" accept="image/*" capture="environment" hidden>
+  <div id="ocrPreview" class="muted small">Admite imágenes JPG, PNG y WebP. Para PDF, toma una captura de pantalla y súbela como imagen.</div>
+  <button id="analyzeImage" disabled>🔎 Leer imagen</button>
+  <div id="ocrProgressWrap" class="hidden" style="margin-top:12px">
+   <div class="row between"><span id="ocrStatus" class="muted small">Preparando lector…</span><span id="ocrPercent" class="muted small">0%</span></div>
+   <div class="progress"><div id="ocrProgress"></div></div>
+  </div>
+  <div id="ocrReview" class="ocr-result hidden">
+   <h3>Revisa lo que encontré</h3>
+   <p class="muted small">El reconocimiento puede equivocarse. Las palabras dudosas se marcarán para que las revises antes de guardar.</p><div id="ocrConfidence" class="muted small"></div>
+   <label for="ocrTaskTitle">Nombre de la tarea</label><input id="ocrTaskTitle" placeholder="Tarea identificada">
+   <div class="grid"><div><label for="ocrSubject">Materia</label><input id="ocrSubject" placeholder="Confirma la materia"></div><div><label for="ocrDate">Fecha límite</label><input id="ocrDate" type="date"></div></div>
+   <label for="ocrType">Tipo</label><select id="ocrType"><option>Tarea</option><option>Examen</option><option>Trabajo</option><option>Lectura</option><option>Personal</option></select>
+   <label for="ocrRawText">Texto reconocido (puedes corregirlo)</label><textarea id="ocrRawText" rows="6" placeholder="Aquí aparecerá el texto de la imagen"></textarea>
+   <button id="saveOcrTask">Guardar tarea en mis pendientes</button>
+  </div>
+  <p class="muted small">El OCR lee el texto y MSB Intelligence propone los datos de la tarea. Revisa la información antes de guardarla.</p>
+ </div>
+ <div class="card">
+  <label for="taskName">¿Qué tienes que hacer?</label><input id="taskName" placeholder="Ej. Estudiar resistencia bacteriana">
+  <div class="grid"><div><label for="taskSubject">Materia</label><input id="taskSubject" placeholder="Microbiología"></div><div><label for="taskDate">Fecha límite</label><input id="taskDate" type="date"></div></div>
+  <label for="taskType">Tipo</label><select id="taskType"><option>Tarea</option><option>Examen</option><option>Trabajo</option><option>Lectura</option><option>Personal</option></select>
+  <label>Adjuntar evidencia a esta tarea</label>
+  <div class="upload-actions">
+   <button type="button" class="upload-choice" id="chooseTaskFile">📁 Elegir archivo</button>
+   <button type="button" class="upload-choice" id="takeTaskPhoto">📷 Tomar fotografía</button>
+  </div>
+  <input id="taskEvidence" type="file" accept="image/*,.pdf" hidden>
+  <input id="taskCamera" type="file" accept="image/*" capture="environment" hidden>
+  <div class="upload-hint">Puedes elegir una captura, PDF o imagen de tu galería, o abrir directamente la cámara del teléfono.</div>
+  <div id="evidencePreview" class="muted small">Todavía no has adjuntado ningún archivo.</div>
+  <button id="addTask">＋ Agregar pendiente</button>
+ </div>
+ <div class="card"><div class="row between"><h3>Lista de tareas</h3><span class="pill" id="taskBadge">0 tareas</span></div><div id="taskList"></div></div>
+</section>
+
+<section id="agenda" class="panel">
+ <h2>Mi agenda</h2><p class="muted">Registra tus clases para organizar los avisos al finalizar.</p>
+ <div class="card">
+  <div class="row between"><h3>📸 Leer mi horario desde una imagen</h3><span class="pill">OCR</span></div>
+  <p class="muted">Toma una foto de tu horario impreso o selecciona una captura de pantalla. Intentaré reconocer los días, las materias y las horas, tanto en formato de 12 horas (AM/PM) como de 24 horas (militar).</p>
+  <div class="upload-actions">
+   <button type="button" class="upload-choice" id="chooseScheduleImage">📁 Elegir captura o imagen</button>
+   <button type="button" class="upload-choice" id="takeSchedulePhoto">📷 Fotografiar horario</button>
+  </div>
+  <input id="scheduleImage" type="file" accept="image/*" hidden>
+  <input id="scheduleCamera" type="file" accept="image/*" capture="environment" hidden>
+  <div id="schedulePreview" class="muted small">Aún no has seleccionado una imagen.</div>
+  <button id="analyzeSchedule" disabled>🔎 Identificar mi horario</button>
+  <div id="scheduleProgress" class="muted small"></div>
+  <div id="scheduleReview" class="hidden">
+   <h3>Revisa las clases identificadas</h3>
+   <p class="muted small">Comprueba cada materia, día y hora. El OCR puede confundir números o columnas; solo se guardarán las filas que marques.</p>
+   <div id="scheduleRows"></div>
+   <button id="saveScheduleRows">＋ Guardar clases seleccionadas</button>
+  </div>
+  <p class="muted small">Primero se reconoce el texto y después MSB Intelligence intenta comprender la estructura del horario. Revisa siempre las materias y horas antes de guardarlas.</p>
+ </div>
+ <div class="card">
+  <label>Materia o actividad</label><input id="className" placeholder="Ej. Embriología">
+  <div class="grid"><div><label>Día</label><select id="classDay"><option>Lunes</option><option>Martes</option><option>Miércoles</option><option>Jueves</option><option>Viernes</option><option>Sábado</option><option>Domingo</option></select></div><div><label>Hora de finalización</label><input id="classEnd" type="time"></div></div>
+  <button id="addClass">＋ Agregar a mi horario</button>
+ </div>
+ <div class="card"><h3>Clases registradas</h3><div id="classList" class="muted">Todavía no has agregado clases.</div></div>
+ <div class="notice">Esta versión guarda tu horario, pero todavía no envía notificaciones automáticas al salir del aula. Esa función requiere integración móvil y permisos de notificación.</div>
+</section>
+
+<section id="study" class="panel">
+ <h2>Estudio inteligente</h2><p class="muted">Organiza materias y prepara tu espacio de aprendizaje.</p>
+ <div class="card">
+  <label>Materia</label><select id="subject"><option>Embriología</option><option>Microbiología</option><option>Fisiología</option><option>Investigación</option><option>Enfermería</option><option>Otra</option></select>
+  <label>Tema o título (opcional)</label><input id="topic" placeholder="Ej. Desarrollo embrionario de la tercera semana">
+  <label>Imágenes de apuntes, diapositivas o material de clase</label>
+  <div class="upload-actions"><button type="button" class="upload-choice" id="chooseStudyImages">📁 Elegir imágenes</button><button type="button" class="upload-choice" id="takeStudyPhoto">📷 Tomar fotografía</button></div>
+  <input id="studyFiles" type="file" accept="image/*" multiple hidden>
+  <input id="studyCamera" type="file" accept="image/*" capture="environment" hidden>
+  <div id="studyFileInfo" class="muted small">Puedes seleccionar varias imágenes. Para PDF, usa capturas de sus páginas.</div>
+  <button id="analyzeStudyImages" disabled>📚 Leer y crear temario</button>
+  <p id="studyAIStatus" class="muted small"></p>
+  <div id="studyOutlineReview" class="hidden">
+   <label for="studyOutlineText">Temario propuesto (editable)</label>
+   <textarea id="studyOutlineText" rows="12" placeholder="Aquí aparecerá el temario... "></textarea>
+   <p class="muted small">El temario debe basarse únicamente en el texto que se pudo leer. Si algo no aparece en las imágenes, no se agregará como si fuera parte del material.</p>
+   <button id="saveAIStudyTopic">Guardar temario</button>
+  </div>
+  <button id="saveTopic" class="secondary">Guardar solo el título manualmente</button>
+ </div>
+ <div class="card"><h3>Mi temario</h3><div id="topicList" class="muted">Todavía no hay temas registrados.</div></div>
+ <div class="card">
+  <h3>Modo concentración</h3><p class="muted">Elige una sesión corta para comenzar.</p>
+  <div class="row"><button class="secondary duration" data-min="15">15 min</button><button class="duration" data-min="25">25 min</button><button class="secondary duration" data-min="40">40 min</button></div>
+  <div class="timer" id="timer">25:00</div><div class="row"><button id="timerStart">Iniciar</button><button class="secondary" id="timerReset">Reiniciar</button></div><p class="muted small" id="timerStatus">Una sesión a la vez. Puedes pausar cuando lo necesites.</p>
+ </div>
+ <div class="notice">La creación de temarios usa OCR y un modelo local. La ampliación con bibliografía y la generación automática de cuestionarios se añadirán después.</div>
+</section>
+
+<section id="voice" class="panel">
+ <h2>Memoria de voz inteligente</h2><p class="muted">Graba un fragmento importante o una clase completa, siempre con autorización del docente.</p>
+ <div class="card">
+  <h3>1. Elige el tipo de grabación</h3>
+  <div class="grid"><button class="secondary" id="shortMode">🎙️ Fragmento</button><button class="secondary" id="fullMode">🔴 Clase completa</button></div>
+  <p class="muted" id="recordMode">Modo seleccionado: fragmento.</p>
+  <div class="row"><button id="recordStart">Iniciar grabación</button><button class="danger" id="recordStop" disabled>Detener</button></div>
+  <p id="recordStatus" class="muted">La grabación está detenida.</p><div id="recordings" class="filelist"></div><h3>Grabaciones guardadas en la nube</h3><p class="muted small">Estas grabaciones estarán disponibles en cualquier dispositivo donde inicies sesión.</p><div id="cloudRecordings" class="filelist"><p class="muted small">Inicia sesión para ver tus grabaciones sincronizadas.</p></div><label for="existingAudio">Subir una grabación que ya tenías guardada</label><input id="existingAudio" type="file" accept="audio/*"><button id="uploadExistingAudio" class="secondary">Guardar audio existente en la nube</button>
+ </div>
+ <div class="card">
+  <h3>2. Guarda un momento importante</h3><p class="muted">Mientras grabas, marca el instante para encontrarlo después.</p>
+  <button class="secondary" id="markImportant" disabled>⭐ Marcar como importante</button><div id="markers" class="filelist"></div>
+ </div>
+ <div class="notice">El audio se procesa localmente en esta demostración y puedes descargarlo. No se transcribe ni se resume automáticamente todavía. La transcripción con IA, detección de tareas y búsqueda por voz son integraciones pendientes. Verifica las normas de tu universidad y solicita consentimiento antes de grabar.</div>
+</section>
+</main>
+<footer>Mi Segundo Cerebro · Versión 3.7 · MSB Intelligence local por módulos y sincronización automática.</footer>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>\n<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://wgkduvgciqzbvsvwxbvo.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_bJ0-DjlHOuJkM-u2lGFYgw_JBCuVwF0";
+const cloudClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+});
+let cloudUser = null;
+const cloudStatus = (label, ok=false) => {
+  const el = document.getElementById("cloudStatus");
+  if (!el) return;
+  el.textContent = label;
+  el.className = ok ? "pill" : "pill amber";
+};
+const cloudMessage = (message) => { const el=document.getElementById("cloudHint"); if(el) el.textContent=message; };
+async function cloudRefreshSession() {
+  if (!cloudClient) { cloudStatus("SDK no cargó"); cloudMessage("No se pudo cargar la biblioteca de conexión. Revisa tu internet y vuelve a abrir el archivo."); return; }
+  const { data, error } = await cloudClient.auth.getSession();
+  if (error) { cloudMessage(error.message); return; }
+  cloudUser = data.session?.user || null;
+  document.getElementById("cloudAuth").classList.toggle("hidden", !!cloudUser);
+  document.getElementById("cloudLogged").classList.toggle("hidden", !cloudUser);
+  if (cloudUser) {
+    cloudStatus("Conectado", true);
+    document.getElementById("cloudUser").textContent = "Sesión iniciada: " + cloudUser.email;
+    cloudMessage("Cuenta conectada. La sincronización automática está activa.");
+    if(typeof loadCloudRecordings==="function") await loadCloudRecordings();
+    setupTaskRealtime();
+    scheduleCloudSync(250);
+  } else {
+    cloudStatus("Sin conectar");
+    cloudMessage("Inicia sesión para sincronizar tus pendientes entre dispositivos.");
+  }
+}
+
+// SINCRONIZACIÓN AUTOMÁTICA Y ESTABLE.
+// Cada tarea conserva un client_uid entre dispositivos; así no se identifica
+// únicamente por título/fecha y no se vuelve a insertar en cada sincronización.
+let cloudSyncBusy = false;
+let cloudSyncQueued = false;
+let cloudSyncTimer = null;
+let taskRealtimeChannel = null;
+let applyingCloudChanges = false;
+
+const getTaskUid = (task) => {
+  if (!task.client_uid) task.client_uid = (crypto.randomUUID ? crypto.randomUUID() : "msb-" + Date.now() + "-" + Math.random().toString(16).slice(2));
+  return task.client_uid;
+};
+const readDeletionQueue = () => {
+  try { return JSON.parse(localStorage.getItem("msb_task_deletions") || "[]"); }
+  catch { return []; }
+};
+const writeDeletionQueue = (items) => {
+  try { localStorage.setItem("msb_task_deletions", JSON.stringify(items)); } catch {}
+};
+
+async function cloudProcessDeletions() {
+  if (!cloudUser) return;
+  let queue = readDeletionQueue();
+  const remaining = [];
+  for (const item of queue) {
+    try {
+      let q = cloudClient.from("tasks").delete().eq("user_id", cloudUser.id);
+      if (item.cloudId) q = q.eq("id", item.cloudId);
+      else if (item.client_uid) q = q.eq("client_uid", item.client_uid);
+      else continue;
+      const { error } = await q;
+      if (error) throw error;
+    } catch (e) {
+      remaining.push(item);
+    }
+  }
+  writeDeletionQueue(remaining);
+}
+
+async function cloudUploadTasks() {
+  if (!cloudUser) throw new Error("Inicia sesión primero.");
+  for (const t of tasks) {
+    const uid = getTaskUid(t);
+    const row = {
+      user_id: cloudUser.id,
+      client_uid: uid,
+      title: t.name,
+      description: [t.subject ? "Materia: " + t.subject : "", t.evidenceName ? "Archivo adjunto local: " + t.evidenceName : ""].filter(Boolean).join("\n") || null,
+      task_type: String(t.type || "tarea").toLowerCase(),
+      due_at: t.date ? new Date(t.date + "T23:59:00").toISOString() : null,
+      status: t.done ? "completada" : "pendiente",
+      source: "Mi Segundo Cerebro"
+    };
+
+    // Compatibilidad con las tareas creadas por versiones anteriores, que no
+    // tenían client_uid guardado en el navegador.
+    if (!t.cloudId) {
+      let legacy = cloudClient.from("tasks").select("id,client_uid")
+        .eq("user_id", cloudUser.id).eq("title", row.title);
+      legacy = row.due_at ? legacy.eq("due_at", row.due_at) : legacy.is("due_at", null);
+      const { data: matches, error: legacyError } = await legacy.limit(1);
+      if (legacyError) throw legacyError;
+      if (matches?.length) {
+        t.cloudId = matches[0].id;
+        // Adopt the cloud identity so a second device does not replace it.
+        if (matches[0].client_uid) t.client_uid = matches[0].client_uid;
+      }
+    }
+
+    if (t.cloudId) {
+      const { error } = await cloudClient.from("tasks").update(row)
+        .eq("user_id", cloudUser.id).eq("id", t.cloudId);
+      if (error) throw error;
+    } else {
+      const { data, error } = await cloudClient.from("tasks")
+        .upsert(row, { onConflict: "user_id,client_uid" })
+        .select("id").single();
+      if (error) throw error;
+      t.cloudId = data.id;
+    }
+  }
+  write("msb_tasks", tasks);
+}
+
+async function cloudDownloadTasks() {
+  if (!cloudUser) throw new Error("Inicia sesión primero.");
+  const { data, error } = await cloudClient.from("tasks")
+    .select("id,client_uid,title,description,task_type,due_at,status")
+    .eq("user_id", cloudUser.id)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+
+  const remote = (data || []).map(r => {
+    const subjectMatch = (r.description || "").match(/Materia: ([^\n]+)/);
+    return {
+      id: "cloud-" + r.id, cloudId: r.id, client_uid: r.client_uid,
+      name: r.title, subject: subjectMatch ? subjectMatch[1] : "",
+      date: r.due_at ? r.due_at.slice(0,10) : "",
+      type: r.task_type || "Tarea", done: r.status === "completada",
+      evidenceName: "", evidence: null
+    };
+  });
+
+  // La nube es la fuente compartida. Se conservan únicamente tareas locales
+  // que aún no tengan una identidad en la nube.
+  const remoteUids = new Set(remote.map(t => t.client_uid).filter(Boolean));
+  const remoteIds = new Set(remote.map(t => String(t.cloudId)));
+  const localOnly = tasks.filter(t =>
+    !remoteUids.has(t.client_uid) &&
+    !(t.cloudId && remoteIds.has(String(t.cloudId)))
+  );
+  applyingCloudChanges = true;
+  tasks = [...remote, ...localOnly];
+  tasks.forEach(getTaskUid);
+  write("msb_tasks", tasks);
+  renderTasks();
+  applyingCloudChanges = false;
+}
+
+async function cloudSyncAll() {
+  if (!cloudUser || !cloudClient || cloudSyncBusy) {
+    if (cloudUser && cloudSyncBusy) cloudSyncQueued = true;
+    return;
+  }
+  cloudSyncBusy = true;
+  try {
+    cloudStatus("Sincronizando…");
+    await cloudProcessDeletions();
+    await cloudUploadTasks();
+    await cloudDownloadTasks();
+    await loadCloudRecordings();
+    cloudStatus("Sincronizado", true);
+    cloudMessage("Sincronización automática activa. Tus cambios se comparten entre tus dispositivos.");
+  } catch (e) {
+    cloudStatus("Pendiente de sincronizar");
+    cloudMessage("No se pudo completar la sincronización: " + (e.message || String(e)) + ". Revisa la migración SQL y las políticas de Supabase.");
+  } finally {
+    cloudSyncBusy = false;
+    if (cloudSyncQueued) {
+      cloudSyncQueued = false;
+      setTimeout(cloudSyncAll, 250);
+    }
+  }
+}
+
+function scheduleCloudSync(delay = 900) {
+  if (!cloudUser || applyingCloudChanges) return;
+  clearTimeout(cloudSyncTimer);
+  cloudSyncTimer = setTimeout(cloudSyncAll, delay);
+}
+
+function setupTaskRealtime() {
+  if (!cloudUser || !cloudClient) return;
+  if (taskRealtimeChannel) cloudClient.removeChannel(taskRealtimeChannel);
+  taskRealtimeChannel = cloudClient.channel("msb-tasks-" + cloudUser.id)
+    .on("postgres_changes", { event: "*", schema: "public", table: "tasks" }, () => {
+      if (!cloudSyncBusy) cloudDownloadTasks().catch(() => scheduleCloudSync(1500));
+    })
+    .subscribe();
+}
+const $=id=>document.getElementById(id);
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let tasks=read('msb_tasks',[]), classes=read('msb_classes',[]), topics=read('msb_topics',[]);
+tasks.forEach(t=>{if(!t.client_uid)t.client_uid=(crypto.randomUUID?crypto.randomUUID():('msb-'+t.id));});write('msb_tasks',tasks);
+function showTab(id){
+ document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===id));
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));
+ const dashboard=document.getElementById('headerDashboard');
+ if(dashboard) dashboard.classList.toggle('hidden',id!=='home');
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+function renderTasks(){ $('pendingCount').textContent=tasks.filter(t=>!t.done).length;$('doneCount').textContent=tasks.filter(t=>t.done).length;$('taskBadge').textContent=tasks.length+' tareas';$('taskList').innerHTML='';if(!tasks.length){$('taskList').innerHTML='<p class="muted">No tienes pendientes registrados. ¡Puedes agregar uno!</p>';return}tasks.forEach(t=>{let d=document.createElement('div');d.className='task'+(t.done?' done':'');let c=document.createElement('input');c.type='checkbox';c.checked=t.done;c.onchange=()=>{t.done=c.checked;write('msb_tasks',tasks);renderTasks();if(cloudUser){cloudMessage("Guardando cambio…");scheduleCloudSync(100);}else{cloudMessage("Cambio guardado en este dispositivo. Inicia sesión para compartirlo.");}};let box=document.createElement('div');box.style.flex='1';let name=document.createElement('div');name.className='taskname';name.textContent=t.name;let meta=document.createElement('div');meta.className='muted small';meta.textContent=[t.subject,t.type,t.date].filter(Boolean).join(' · ');box.append(name,meta);if(t.evidenceName){let ev=document.createElement('div');ev.className='muted small';ev.textContent='📎 '+t.evidenceName;box.append(ev)}if(t.evidence){let view=document.createElement('button');view.className='secondary';view.textContent='Ver captura';view.style.marginTop='6px';view.onclick=()=>{let w=window.open();if(w){w.document.write('<img style="max-width:100%;height:auto" src="'+t.evidence+'">');w.document.title='Evidencia de tarea'}};box.append(view)}let del=document.createElement('button');del.className='danger';del.textContent='Eliminar';del.title='Eliminar tarea';del.onclick=async()=>{if(!confirm('¿Eliminar definitivamente esta tarea de todos tus dispositivos?'))return;const tombstones=readDeletionQueue();if(t.cloudId||t.client_uid)tombstones.push({cloudId:t.cloudId||null,client_uid:t.client_uid||null});writeDeletionQueue(tombstones);tasks=tasks.filter(x=>x.id!==t.id);write('msb_tasks',tasks);renderTasks();if(cloudUser){await cloudSyncAll();}else{cloudMessage('Tarea eliminada de este dispositivo. Se borrará de la nube al volver a conectarte.')}};d.append(c,box,del);$('taskList').append(d)})}
+let evidenceData=null,evidenceName='';
+$('chooseTaskFile').onclick=()=>$('taskEvidence').click();
+$('takeTaskPhoto').onclick=()=>$('taskCamera').click();
+$('taskCamera').onchange=()=>{if($('taskCamera').files?.[0]){const transfer=new DataTransfer();transfer.items.add($('taskCamera').files[0]);$('taskEvidence').files=transfer.files;$('taskEvidence').dispatchEvent(new Event('change'));}};
+$('taskEvidence').onchange=async()=>{const file=$('taskEvidence').files[0];evidenceData=null;evidenceName=file?.name||'';$('evidencePreview').innerHTML='';if(!file)return;let info=document.createElement('div');info.textContent='Archivo seleccionado: '+file.name;$('evidencePreview').append(info);if(file.type.startsWith('image/')){try{const data=await new Promise((resolve,reject)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const scale=Math.min(1,1400/Math.max(img.width,img.height));const canvas=document.createElement('canvas');canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);URL.revokeObjectURL(url);resolve(canvas.toDataURL('image/jpeg',.72))};img.onerror=reject;img.src=url});evidenceData=data;let preview=document.createElement('img');preview.src=data;preview.style='display:block;max-width:100%;max-height:190px;border-radius:10px;margin-top:8px';$('evidencePreview').append(preview)}catch(e){info.textContent+=' · No se pudo mostrar la vista previa.'}}};
+$('addTask').onclick=()=>{let name=$('taskName').value.trim();if(!name)return alert('Escribe el nombre del pendiente.');tasks.unshift({id:Date.now(),client_uid:crypto.randomUUID?crypto.randomUUID():('msb-'+Date.now()),name,subject:$('taskSubject').value.trim(),date:$('taskDate').value,type:$('taskType').value,done:false,evidence:evidenceData,evidenceName});write('msb_tasks',tasks);scheduleCloudSync();$('taskName').value='';$('taskSubject').value='';$('taskDate').value='';$('taskEvidence').value='';$('evidencePreview').textContent='Puedes subir una captura de Moodle/Mode, Classroom, WhatsApp, una pizarra o un documento.';evidenceData=null;evidenceName='';renderTasks()};
+function renderClasses(){$('classList').innerHTML='';if(!classes.length){$('classList').textContent='Todavía no has agregado clases.';return}classes.forEach(c=>{let p=document.createElement('p');p.textContent=`${c.day} · ${c.start ? c.start+'–' : ''}${c.end} — ${c.name} `;let b=document.createElement('button');b.className='danger';b.textContent='Quitar';b.onclick=()=>{classes=classes.filter(x=>x.id!==c.id);write('msb_classes',classes);renderClasses()};p.append(b);$('classList').append(p)})}
+$('addClass').onclick=()=>{let name=$('className').value.trim(),end=$('classEnd').value;if(!name||!end)return alert('Completa la materia y la hora de finalización.');classes.push({id:Date.now(),name,day:$('classDay').value,end});write('msb_classes',classes);$('className').value='';$('classEnd').value='';renderClasses()};
+function renderTopics(){$('topicList').innerHTML='';if(!topics.length){$('topicList').textContent='Todavía no hay temas registrados.';return}topics.forEach(t=>{let p=document.createElement('div');p.className='card';let b=document.createElement('b');b.textContent=t.subject+' — '+t.topic;p.append(b);let s=document.createElement('div');s.className='muted small';s.textContent=t.files?'('+t.files+' imagen(es) de origen)':'';p.append(s);if(t.outline){let details=document.createElement('details');details.style.marginTop='8px';let summary=document.createElement('summary');summary.textContent='Ver temario guardado';let pre=document.createElement('pre');pre.style='white-space:pre-wrap;font:inherit;font-size:13px;margin-top:8px';pre.textContent=t.outline;details.append(summary,pre);p.append(details)}$('topicList').append(p)})}
+$('saveTopic').onclick=()=>{let topic=$('topic').value.trim();if(!topic)return alert('Escribe el título o tema.');let f=$('studyFiles').files.length;topics.unshift({subject:$('subject').value,topic,files:f});write('msb_topics',topics);$('topic').value='';$('studyFiles').value='';renderTopics();alert('Tema registrado. Los archivos no se suben a un servidor en esta versión.')};
+let selectedMin=25,remaining=1500,interval=null;
+function showTimer(){let m=Math.floor(remaining/60),s=remaining%60;$('timer').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')}
+document.querySelectorAll('.duration').forEach(b=>b.onclick=()=>{if(interval)return;selectedMin=+b.dataset.min;remaining=selectedMin*60;document.querySelectorAll('.duration').forEach(x=>x.className=x===b?'duration':'secondary duration');showTimer()});
+$('timerStart').onclick=()=>{if(interval){clearInterval(interval);interval=null;$('timerStart').textContent='Continuar';$('timerStatus').textContent='Sesión pausada.';return}if(remaining<=0)remaining=selectedMin*60;interval=setInterval(()=>{remaining--;showTimer();if(remaining<=0){clearInterval(interval);interval=null;$('timerStart').textContent='Iniciar';$('timerStatus').textContent='¡Sesión terminada! Tómate un descanso.';alert('¡Terminaste tu sesión! Descansa un momento.')}},1000);$('timerStart').textContent='Pausar';$('timerStatus').textContent='Enfócate solo en esta tarea.'};
+$('timerReset').onclick=()=>{clearInterval(interval);interval=null;remaining=selectedMin*60;showTimer();$('timerStart').textContent='Iniciar';$('timerStatus').textContent='Temporizador reiniciado.'};
+let recorder=null,stream=null,chunks=[],recordMode='fragmento',startedAt=0,marks=[];
+$('shortMode').onclick=()=>{if(recorder?.state==='recording')return;recordMode='fragmento';$('recordMode').textContent='Modo seleccionado: fragmento.'};
+$('fullMode').onclick=()=>{if(recorder?.state==='recording')return;recordMode='clase completa';$('recordMode').textContent='Modo seleccionado: clase completa.'};
+$('recordStart').onclick=async()=>{try{if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw new Error('Este navegador no permite grabar audio desde esta página. Prueba en Chrome y abre el archivo desde un contexto compatible.');stream=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];recorder=new MediaRecorder(stream);recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=async()=>{let blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});let filename='clase-'+new Date().toISOString().replace(/[:.]/g,'-')+'.webm';let url=URL.createObjectURL(blob);let a=document.createElement('a');a.href=url;a.download=filename;a.textContent='Descargar grabación ('+recordMode+')';a.style.display='block';a.style.margin='8px 0';$('recordings').prepend(a);stream?.getTracks().forEach(t=>t.stop());$('recordStatus').textContent='Grabación lista. '+(cloudUser?'Subiendo copia segura a la nube…':'Inicia sesión para guardar una copia disponible en tus otros dispositivos.');if(cloudUser){try{const path=cloudUser.id+'/'+crypto.randomUUID()+'.webm';const {error:upErr}=await cloudClient.storage.from('voice-recordings').upload(path,blob,{contentType:blob.type||'audio/webm',upsert:false});if(upErr)throw upErr;const duration=Math.round((Date.now()-startedAt)/1000);const {error:metaErr}=await cloudClient.from('voice_recordings').insert({user_id:cloudUser.id,file_path:path,file_name:filename,recording_mode:recordMode,duration_seconds:duration,markers:marks.slice()});if(metaErr){await cloudClient.storage.from('voice-recordings').remove([path]);throw metaErr;}$('recordStatus').textContent='Grabación guardada en la nube. Ya podrás escucharla desde tu teléfono y computadora.';await loadCloudRecordings();}catch(err){$('recordStatus').textContent='No se pudo guardar en la nube: '+err.message+' Puedes descargar el audio como respaldo.';}}};startedAt=Date.now();recorder.start();$('recordStart').disabled=true;$('recordStop').disabled=false;$('markImportant').disabled=false;$('recordStatus').innerHTML='<span class="recording">● Grabando: '+recordMode+'</span>'}catch(e){alert(e.message)}};
+$('recordStop').onclick=()=>{if(recorder&&recorder.state==='recording'){recorder.stop();$('recordStart').disabled=false;$('recordStop').disabled=true;$('markImportant').disabled=true}};
+$('markImportant').onclick=()=>{if(!recorder||recorder.state!=='recording')return;let sec=Math.floor((Date.now()-startedAt)/1000);let m=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');marks.push(m);let p=document.createElement('p');p.textContent='⭐ Momento importante · '+m;$('markers').append(p)};
+document.getElementById("cloudSignUp").onclick = async () => {
+  const email=$("cloudEmail").value.trim(), password=$("cloudPassword").value;
+  if(!email || password.length < 8) return alert("Escribe tu correo y una contraseña de al menos 8 caracteres.");
+  const { error } = await cloudClient.auth.signUp({ email, password });
+  if(error) return alert("No se pudo crear la cuenta: " + error.message);
+  alert("Cuenta creada. Si Supabase solicita confirmación, revisa tu correo y confirma la dirección antes de iniciar sesión.");
+  await cloudRefreshSession();
+  setupTaskRealtime();
+  await cloudSyncAll();
+};
+document.getElementById("cloudSignIn").onclick = async () => {
+  const email=$("cloudEmail").value.trim(), password=$("cloudPassword").value;
+  const { error } = await cloudClient.auth.signInWithPassword({ email, password });
+  if(error) return alert("No se pudo iniciar sesión: " + error.message);
+  await cloudRefreshSession();
+  setupTaskRealtime();
+  await cloudSyncAll();
+};
+document.getElementById("cloudSignOut").onclick = async () => {
+  await cloudClient.auth.signOut();
+  if(taskRealtimeChannel){await cloudClient.removeChannel(taskRealtimeChannel);taskRealtimeChannel=null;}
+  await cloudRefreshSession();
+};
+window.addEventListener("online", () => scheduleCloudSync(250));
+document.addEventListener("visibilitychange", () => { if (!document.hidden) scheduleCloudSync(250); });
+// Respaldo automático si el navegador mantuvo cambios pendientes en segundo plano.
+window.setInterval(() => { if (cloudUser && !document.hidden) scheduleCloudSync(0); }, 30000);
+if (cloudClient) cloudClient.auth.onAuthStateChange((_event, session) => {
+  cloudUser = session?.user || null;
+  setTimeout(()=>{cloudRefreshSession();if(cloudUser){setupTaskRealtime();scheduleCloudSync(250);}}, 0);
+});
+
+
+// MEMORIA DE VOZ EN LA NUBE: almacena audio privado y metadatos.
+async function loadCloudRecordings(){
+  const box=$("cloudRecordings");
+  if(!box)return;
+  if(!cloudUser){box.innerHTML='<p class="muted small">Inicia sesión para ver tus grabaciones sincronizadas.</p>';return;}
+  box.innerHTML='<p class="muted small">Cargando grabaciones…</p>';
+  const {data,error}=await cloudClient.from("voice_recordings").select("*").eq("user_id",cloudUser.id).order("created_at",{ascending:false});
+  if(error){box.innerHTML='<p class="muted small">No se pudieron cargar las grabaciones: '+escapeHtml(error.message)+'</p>';return;}
+  box.innerHTML="";
+  if(!data?.length){box.innerHTML='<p class="muted small">Todavía no hay grabaciones guardadas en la nube.</p>';return;}
+  for(const rec of data){
+    const item=document.createElement("div");item.className="task";
+    const info=document.createElement("div");info.style.flex="1";
+    const title=document.createElement("strong");title.textContent=rec.file_name||"Grabación";
+    const meta=document.createElement("p");meta.className="muted small";meta.textContent=(rec.recording_mode||"Audio")+" · "+Math.ceil((rec.duration_seconds||0)/60)+" min · "+new Date(rec.created_at).toLocaleString();
+    info.append(title,meta);
+    const {data:signed,error:sErr}=await cloudClient.storage.from("voice-recordings").createSignedUrl(rec.file_path,3600);
+    if(!sErr&&signed?.signedUrl){const audio=document.createElement("audio");audio.controls=true;audio.src=signed.signedUrl;audio.style.width="100%";audio.style.marginTop="8px";info.append(audio);}
+    const del=document.createElement("button");del.className="danger";del.textContent="Eliminar";del.onclick=async()=>{if(!confirm("¿Eliminar esta grabación de todos tus dispositivos?"))return;const {error:dbErr}=await cloudClient.from("voice_recordings").delete().eq("id",rec.id).eq("user_id",cloudUser.id);if(dbErr)return alert(dbErr.message);const {error:stErr}=await cloudClient.storage.from("voice-recordings").remove([rec.file_path]);if(stErr)alert("Se eliminó el registro, pero no el archivo: "+stErr.message);await loadCloudRecordings();};
+    item.append(info,del);box.append(item);
+  }
+}
+$("uploadExistingAudio").addEventListener("click",async()=>{
+  const file=$("existingAudio").files?.[0];
+  if(!file)return alert("Selecciona primero un archivo de audio.");
+  if(!cloudUser)return alert("Inicia sesión antes de subir el audio.");
+  try{
+    $("uploadExistingAudio").disabled=true;
+    const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+    const path=cloudUser.id+"/"+crypto.randomUUID()+"-"+safeName;
+    const {error:upErr}=await cloudClient.storage.from("voice-recordings").upload(path,file,{contentType:file.type||"audio/webm",upsert:false});
+    if(upErr)throw upErr;
+    const {error:metaErr}=await cloudClient.from("voice_recordings").insert({
+      user_id:cloudUser.id,file_path:path,file_name:file.name,recording_mode:"audio importado",duration_seconds:0,markers:[]
+    });
+    if(metaErr){await cloudClient.storage.from("voice-recordings").remove([path]);throw metaErr;}
+    $("existingAudio").value="";
+    await loadCloudRecordings();
+    alert("Audio guardado en la nube. Ya puedes abrirlo desde tus otros dispositivos.");
+  }catch(e){alert("No se pudo subir el audio: "+e.message);}
+  finally{$("uploadExistingAudio").disabled=false;}
+});
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+// LECTOR OCR DE IMÁGENES: extrae texto y propone campos editables.
+let ocrSelectedFile = null;
+let ocrEvidenceData = null;
+const ocrDateFromText = (text) => {
+  const iso = text.match(/\b(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\b/);
+  if (iso) return `${iso[1]}-${String(iso[2]).padStart(2,'0')}-${String(iso[3]).padStart(2,'0')}`;
+  const dmy = text.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](20\d{2})\b/);
+  if (dmy) return `${dmy[3]}-${String(dmy[2]).padStart(2,'0')}-${String(dmy[1]).padStart(2,'0')}`;
+  const months = {enero:1,febrero:2,marzo:3,abril:4,mayo:5,junio:6,julio:7,agosto:8,septiembre:9,setiembre:9,octubre:10,noviembre:11,diciembre:12};
+  const named = text.toLowerCase().match(/\b(\d{1,2})\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)(?:\s+de\s+(20\d{2}))?\b/);
+  if (named) {
+    const year = Number(named[3] || new Date().getFullYear());
+    return `${year}-${String(months[named[2]]).padStart(2,'0')}-${String(named[1]).padStart(2,'0')}`;
+  }
+  return "";
+};
+const ocrGuessSubject = (text) => {
+  const m = text.match(/(?:asignatura|materia|clase)\s*[:\-]\s*([^\n,;]+)/i);
+  if (m) return m[1].trim().slice(0,70);
+  const known = ["Microbiología","Embriología","Fisiología","Enfermería","Investigación","Nutrición","Epidemiología","Anatomía","Histología","Semiología"];
+  return known.find(s => new RegExp(s,"i").test(text)) || "";
+};
+const ocrGuessType = (text) => {
+  if (/\b(examen|parcial|evaluaci[oó]n)\b/i.test(text)) return "Examen";
+  if (/\b(proyecto|informe|investigaci[oó]n|exposici[oó]n|trabajo)\b/i.test(text)) return "Trabajo";
+  if (/\b(lectura|leer|cap[ií]tulo)\b/i.test(text)) return "Lectura";
+  return "Tarea";
+};
+const ocrGuessTitle = (text) => {
+  const lines = text.split(/\n/).map(x=>x.replace(/\s+/g," ").trim()).filter(x=>x.length>5);
+  const candidate = lines.find(x => /\b(tarea|actividad|asignaci[oó]n|trabajo|informe|proyecto|realizar|elaborar|entregar|investigar|examen|parcial)\b/i.test(x) && x.length>=12);
+  const fallback = lines.find(x=>x.length>=18 && !/^(inicio|men[uú]|campus|bienvenid[oa]|inicio de sesi[oó]n)$/i.test(x));
+  return (candidate || fallback || "").slice(0,150);
+};
+const makeOcrEvidence = async (file) => new Promise((resolve,reject)=>{
+  const url=URL.createObjectURL(file), img=new Image();
+  img.onload=()=>{
+    const scale=Math.min(1,1400/Math.max(img.width,img.height));
+    const canvas=document.createElement("canvas");
+    canvas.width=Math.max(1,Math.round(img.width*scale)); canvas.height=Math.max(1,Math.round(img.height*scale));
+    canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+    URL.revokeObjectURL(url); resolve(canvas.toDataURL("image/jpeg",.72));
+  };
+  img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("No se pudo leer la imagen."));};
+  img.src=url;
+});
+// MSB Intelligence: conexión local con Ollama (sin API ni facturación por uso).
+const MSB_OLLAMA_URL="http://127.0.0.1:11434/api/chat";
+function aiModelName(){return ($("aiModel")?.value||"qwen3:1.7b").trim();}
+function parseAIJson(content){
+  let s=(content||"").trim().replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/i,"");
+  const a=s.indexOf("{"), b=s.lastIndexOf("}");
+  if(a>=0&&b>a)s=s.slice(a,b+1);
+  return JSON.parse(s);
+}
+async function callMSBAI(instruction, source){
+  const response=await fetch(MSB_OLLAMA_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+    model:aiModelName(),stream:false,format:"json",keep_alive:"5m",
+    messages:[{role:"system",content:"Eres MSB Intelligence, un motor de organización académica. Responde exclusivamente con JSON válido. No inventes datos. Usa solo la fuente entregada. Si un dato no está claro, devuelve cadena vacía o marca needs_review. No agregues contenido externo. /no_think"},{role:"user",content:instruction+"\n\nFUENTE:\n"+source} ],
+    options:{temperature:0.1,num_ctx:4096,num_predict:1400}
+  })});
+  if(!response.ok)throw new Error("Ollama respondió con error HTTP "+response.status);
+  const data=await response.json();
+  if(!data.message?.content)throw new Error("El modelo no devolvió contenido.");
+  return parseAIJson(data.message.content);
+}
+async function checkMSBAI(showAlert=false){
+  const badge=$("aiStatus"),msg=$("aiMessage");
+  if(badge){badge.textContent="Comprobando…";badge.className="pill amber";}
+  try{
+    const r=await fetch("http://127.0.0.1:11434/api/tags");
+    if(!r.ok)throw new Error("No responde Ollama");
+    const d=await r.json(), names=(d.models||[]).map(x=>x.name);
+    const model=aiModelName();
+    const found=names.some(n=>n===model||n.startsWith(model+":"));
+    if(badge){badge.textContent=found?"Conectada":"Ollama activo";badge.className="pill";}
+    if(msg)msg.textContent=found?"Conexión correcta. Modelo disponible: "+model:"Ollama está abierto, pero falta descargar el modelo "+model+". Ejecuta: ollama pull "+model;
+    if(showAlert)alert(found?"MSB Intelligence está lista para trabajar.":"Ollama está activo, pero falta el modelo.\n\nAbre CMD y ejecuta:\nollama pull "+model);
+    return found;
+  }catch(e){
+    if(badge){badge.textContent="Sin conectar";badge.className="pill amber";}
+    if(msg)msg.textContent="No se pudo conectar. Abre Ollama y comprueba que esté ejecutándose. Detalle: "+e.message;
+    if(showAlert)alert("No pude conectar con Ollama. Asegúrate de que esté instalado y abierto.");
+    return false;
+  }
+}
+$("testAI").onclick=()=>checkMSBAI(true);
+setTimeout(()=>checkMSBAI(false),900);
+
+$("chooseOcrImage").onclick=()=> $("ocrImage").click();
+$("takeOcrPhoto").onclick=()=> $("ocrCamera").click();
+$("ocrCamera").addEventListener("change", e=>{
+  if(e.target.files?.[0]){
+    const dt=new DataTransfer(); dt.items.add(e.target.files[0]); $("ocrImage").files=dt.files;
+    $("ocrImage").dispatchEvent(new Event("change"));
+  }
+});
+$("ocrImage").addEventListener("change", async (e)=>{
+  ocrSelectedFile=e.target.files?.[0]||null;
+  $("analyzeImage").disabled=!ocrSelectedFile;
+  $("ocrReview").classList.add("hidden");
+  $("ocrPreview").innerHTML="";
+  ocrEvidenceData=null;
+  if(!ocrSelectedFile)return;
+  if(!ocrSelectedFile.type.startsWith("image/")) {
+    $("ocrPreview").textContent="Este lector acepta imágenes. Si tienes un PDF, toma una captura de la página que contiene la tarea.";
+    $("analyzeImage").disabled=true; return;
+  }
+  const img=document.createElement("img");
+  img.src=URL.createObjectURL(ocrSelectedFile);
+  img.style="display:block;max-width:100%;max-height:220px;border-radius:10px;margin-top:8px";
+  $("ocrPreview").append(img);
+  try { ocrEvidenceData=await makeOcrEvidence(ocrSelectedFile); } catch(e) { $("ocrPreview").textContent=e.message; }
+});
+$("analyzeImage").addEventListener("click", async ()=>{
+  if(!ocrSelectedFile)return;
+  if(!window.Tesseract){alert("No se pudo cargar el lector OCR. Comprueba tu conexión a internet y vuelve a intentarlo.");return;}
+  $("analyzeImage").disabled=true;
+  $("ocrProgressWrap").classList.remove("hidden");
+  $("ocrStatus").textContent="Cargando el idioma español…";
+  $("ocrProgress").style.width="0%"; $("ocrPercent").textContent="0%";
+  try {
+    // Preprocesamiento: ampliar, pasar a escala de grises y elevar contraste.
+    const preparedCanvas = await new Promise((resolve,reject)=>{
+      const url=URL.createObjectURL(ocrSelectedFile), img=new Image();
+      img.onload=()=>{
+        const maxSide=2600, scale=Math.min(2.5,maxSide/Math.max(img.width,img.height));
+        const c=document.createElement("canvas");
+        c.width=Math.max(1,Math.round(img.width*scale)); c.height=Math.max(1,Math.round(img.height*scale));
+        const ctx=c.getContext("2d",{willReadFrequently:true});
+        ctx.drawImage(img,0,0,c.width,c.height);
+        const frame=ctx.getImageData(0,0,c.width,c.height), d=frame.data;
+        // Grayscale + contraste moderado: evita destruir trazos finos de letras.
+        for(let i=0;i<d.length;i+=4){
+          let gray=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];
+          gray=(gray-128)*1.35+128;
+          gray=Math.max(0,Math.min(255,gray));
+          d[i]=d[i+1]=d[i+2]=gray;
+        }
+        ctx.putImageData(frame,0,0);
+        URL.revokeObjectURL(url); resolve(c);
+      };
+      img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("No se pudo preparar la imagen."));};
+      img.src=url;
+    });
+    const result=await Tesseract.recognize(preparedCanvas,"spa",{
+      logger:m=>{
+        if(m.status) $("ocrStatus").textContent=m.status==="recognizing text"?"Leyendo imagen mejorada…":m.status;
+        if(typeof m.progress==="number"){
+          const pct=Math.round(m.progress*100);
+          $("ocrProgress").style.width=pct+"%"; $("ocrPercent").textContent=pct+"%";
+        }
+      },
+      tessedit_pageseg_mode: 6,
+      preserve_interword_spaces: "1"
+    });
+    const text=(result.data.text||"").trim();
+    if(!text){alert("No pude reconocer texto. Prueba con una imagen más nítida, recta y con buena iluminación.");return;}
+    const words=result.data.words||[];
+    const confident=words.filter(w=>typeof w.confidence==="number" && w.confidence>=55);
+    const avg=words.length ? Math.round(words.reduce((s,w)=>s+(w.confidence||0),0)/words.length) : 0;
+    const doubtful = words.filter(w=>typeof w.confidence==="number" && w.confidence<55).map(w=>w.text).filter(Boolean).slice(0,18);
+    $("ocrConfidence").textContent = words.length
+      ? `Confianza aproximada del OCR: ${avg}%. ${confident.length} de ${words.length} palabras tienen confianza de 55% o más.` + (doubtful.length ? ` Palabras dudosas para revisar: ${doubtful.join(", ")}.` : " No se detectaron palabras de baja confianza.")
+      : "No se pudo calcular la confianza de lectura. Revisa todo el texto.";
+    $("ocrRawText").value=text;
+    $("ocrTaskTitle").value=ocrGuessTitle(text);
+    $("ocrSubject").value=ocrGuessSubject(text);
+    $("ocrDate").value=ocrDateFromText(text);
+    $("ocrType").value=ocrGuessType(text);
+    $("ocrStatus").textContent="Texto leído. MSB Intelligence está interpretando la tarea…";
+    try{
+      const ai=await callMSBAI("Extrae una sola tarea académica. Devuelve JSON con claves title, subject, due_date (YYYY-MM-DD o vacío), task_type (Tarea, Examen, Trabajo, Lectura o Personal). Si hay varias actividades, elige la principal y no inventes fechas. Si no se identifica un dato, déjalo vacío.",text);
+      if(ai.title)$("ocrTaskTitle").value=ai.title;
+      if(ai.subject)$("ocrSubject").value=ai.subject;
+      if(/^\d{4}-\d{2}-\d{2}$/.test(ai.due_date||""))$("ocrDate").value=ai.due_date;
+      if(["Tarea","Examen","Trabajo","Lectura","Personal"].includes(ai.task_type))$("ocrType").value=ai.task_type;
+      $("ocrStatus").textContent="MSB Intelligence interpretó la actividad. Revisa los campos antes de guardar.";
+    }catch(aiErr){$("ocrStatus").textContent="OCR terminado; IA local no disponible. Se muestran las sugerencias básicas. "+aiErr.message;}
+    $("ocrReview").classList.remove("hidden");
+    $("ocrProgress").style.width="100%"; $("ocrPercent").textContent="100%";
+  } catch(err) {
+    alert("No se pudo leer la imagen: "+(err.message||err));
+    $("ocrStatus").textContent="No se pudo completar la lectura.";
+  } finally {
+    $("analyzeImage").disabled=false;
+  }
+});
+$("saveOcrTask").addEventListener("click", ()=>{
+  const name=$("ocrTaskTitle").value.trim();
+  if(!name)return alert("Escribe o corrige el nombre de la tarea antes de guardarla.");
+  tasks.unshift({
+    id:Date.now(),client_uid:crypto.randomUUID?crypto.randomUUID():("msb-"+Date.now()),name,subject:$("ocrSubject").value.trim(),date:$("ocrDate").value,
+    type:$("ocrType").value,done:false,evidence:ocrEvidenceData,
+    evidenceName:ocrSelectedFile?.name||"captura-analizada"
+  });
+  write("msb_tasks",tasks);
+  renderTasks();
+  scheduleCloudSync(100);
+  $("ocrImage").value=""; $("ocrPreview").textContent="Imagen procesada. Puedes subir otra captura.";
+  $("ocrReview").classList.add("hidden"); ocrSelectedFile=null; ocrEvidenceData=null;
+  alert("Tarea guardada. Se sincronizará automáticamente cuando tengas conexión.");
+});
+
+
+// Lector de horarios: normaliza horas de 12 y 24 horas a HH:MM.
+function scheduleTimeTo24(raw, suffix=''){
+  if(!raw) return null;
+  let t=raw.trim().toLowerCase().replace(/[.]/g,'').replace(/\s+/g,'');
+  let ampm=(t.match(/(am|pm)$/)||[])[1] || suffix.toLowerCase().replace(/[.]/g,'');
+  t=t.replace(/(am|pm)$/,'').replace(/[^\d:]/g,'');
+  let h,m;
+  if(t.includes(':')) [h,m]=t.split(':'); else { if(t.length<3)return null; h=t.slice(0,-2);m=t.slice(-2); }
+  h=Number(h);m=Number(m||0);
+  if(!Number.isFinite(h)||!Number.isFinite(m)||m>59||h>24||h<0)return null;
+  if(ampm==='pm' && h<12)h+=12;
+  if(ampm==='am' && h===12)h=0;
+  if(h===24 && m===0)return '00:00';
+  if(h>23)return null;
+  return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+}
+function parseScheduleText(raw){
+  const dayMap=[
+    ['lunes',/lunes|lun\b/i],['martes',/martes|mar\b/i],['miércoles',/miércoles|miercoles|mi[eé]r\b/i],
+    ['jueves',/jueves|jue\b/i],['viernes',/viernes|vie\b/i],['sábado',/sábado|sabado|sáb\b/i],['domingo',/domingo|dom\b/i]
+  ];
+  const lines=raw.split(/\n+/).map(x=>x.replace(/[|¦]/g,' ').replace(/\s+/g,' ').trim()).filter(Boolean);
+  const out=[];
+  for(const line of lines){
+    const day=dayMap.find(d=>d[1].test(line));
+    if(!day) continue;
+    const timeRegex=/(\d{1,2}(?::\d{2})?\s*(?:a\.?\s*m\.?|p\.?\s*m\.?)?)/gi;
+    const matches=[...line.matchAll(timeRegex)];
+    const times=[];
+    for(let j=0;j<matches.length;j++){
+      const rawTime=matches[j][1];
+      const suffix=(line.slice(matches[j].index+rawTime.length).match(/^\s*(a\.?\s*m\.?|p\.?\s*m\.?)/i)||[])[1]||'';
+      const converted=scheduleTimeTo24(rawTime,suffix);
+      if(converted && !times.includes(converted)) times.push(converted);
+    }
+    if(!times.length) continue;
+    // Remove day and time tokens; remaining words are a best-effort subject guess.
+    let subject=line.replace(day[1],' ').replace(timeRegex,' ').replace(/\b(am|pm)\b/gi,' ').replace(/[\d:]+/g,' ').replace(/\s+/g,' ').trim();
+    subject=subject.replace(/^[\-–—:;,]+|[\-–—:;,]+$/g,'').trim();
+    if(!subject) subject='Materia por confirmar';
+    out.push({day:day[0][0].toUpperCase()+day[0].slice(1),name:subject,start:times[0],end:times[1]||'',selected:true,source:line});
+  }
+  return out;
+}
+let scheduleImageFile=null, scheduleRowsDraft=[];
+function setScheduleImage(file){
+  scheduleImageFile=file||null;
+  $('scheduleReview').classList.add('hidden');
+  $('analyzeSchedule').disabled=!file || !file.type.startsWith('image/');
+  $('schedulePreview').innerHTML='';
+  if(!file)return;
+  if(!file.type.startsWith('image/')){$('schedulePreview').textContent='Selecciona una imagen JPG, PNG o WebP.';return;}
+  const im=document.createElement('img'); im.src=URL.createObjectURL(file);
+  im.style='display:block;max-width:100%;max-height:230px;border-radius:10px;margin-top:8px';
+  $('schedulePreview').append(im);
+  const label=document.createElement('div');label.className='muted small';label.textContent=file.name;$('schedulePreview').append(label);
+}
+$('chooseScheduleImage').onclick=()=>$('scheduleImage').click();
+$('takeSchedulePhoto').onclick=()=>$('scheduleCamera').click();
+$('scheduleCamera').addEventListener('change',e=>{if(e.target.files?.[0])setScheduleImage(e.target.files[0]);});
+$('scheduleImage').addEventListener('change',e=>setScheduleImage(e.target.files?.[0]));
+$('analyzeSchedule').addEventListener('click',async()=>{
+  if(!scheduleImageFile)return;
+  if(!window.Tesseract){alert('No se pudo cargar el lector OCR. Comprueba tu conexión.');return;}
+  $('analyzeSchedule').disabled=true;$('scheduleProgress').textContent='Leyendo imagen y detectando días y horas…';
+  try{
+    const result=await Tesseract.recognize(scheduleImageFile,'spa',{logger:m=>{if(m.status)$('scheduleProgress').textContent=m.status==='recognizing text'?'Reconociendo texto del horario…':m.status;}});
+    const recognized=(result.data.text||"").trim();
+    scheduleRowsDraft=[];
+    try{
+      $("scheduleProgress").textContent="OCR listo. MSB Intelligence está organizando los días, materias y horas…";
+      const ai=await callMSBAI("Interpreta este horario semanal. Devuelve JSON con clave classes: arreglo de objetos {day,name,start,end}. day debe ser Lunes, Martes, Miércoles, Jueves, Viernes, Sábado o Domingo. start y end en HH:MM formato 24 horas. Convierte AM/PM correctamente. No inventes filas ni combines clases distintas. Si una hora o materia no es legible, deja ese campo vacío. Solo incluye clases sustentadas por el texto.",recognized);
+      if(Array.isArray(ai.classes))scheduleRowsDraft=ai.classes.map(c=>({day:c.day||"",name:c.name||"",start:c.start||"",end:c.end||"",selected:true,source:"Interpretado por MSB Intelligence"})).filter(c=>c.name&&["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"].includes(c.day));
+      if(scheduleRowsDraft.length)$("scheduleProgress").textContent="MSB Intelligence encontró posibles clases. Revisa cada dato antes de guardar.";
+    }catch(aiErr){$("scheduleProgress").textContent="IA local no disponible o no pudo interpretar la tabla; usaré el lector básico. "+aiErr.message;}
+    if(!scheduleRowsDraft.length)scheduleRowsDraft=parseScheduleText(recognized);
+    $("scheduleRows").innerHTML="";
+    if(!scheduleRowsDraft.length){
+      $('scheduleProgress').textContent='No pude separar las clases automáticamente. Prueba una imagen más nítida, tomada de frente, o revisa que los días y horas aparezcan escritos.';
+      $('scheduleReview').classList.add('hidden');return;
+    }
+    scheduleRowsDraft.forEach((r,i)=>{
+      const wrap=document.createElement('div');wrap.className='card';wrap.style.margin='10px 0';
+      const check=document.createElement('input');check.type='checkbox';check.checked=true;check.onchange=()=>r.selected=check.checked;
+      const title=document.createElement('div');title.className='row';title.append(check);
+      const name=document.createElement('input');name.value=r.name;name.placeholder='Materia';name.oninput=()=>r.name=name.value;
+      const day=document.createElement('select');['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'].forEach(d=>{const o=document.createElement('option');o.textContent=d;o.value=d;day.append(o)});day.value=r.day;day.onchange=()=>r.day=day.value;
+      const start=document.createElement('input');start.type='time';start.value=r.start;start.onchange=()=>r.start=start.value;
+      const end=document.createElement('input');end.type='time';end.value=r.end;end.onchange=()=>r.end=end.value;
+      const label=document.createElement('label');label.textContent='Guardar esta clase';title.append(label);
+      const l1=document.createElement('label');l1.textContent='Materia';const l2=document.createElement('label');l2.textContent='Día';const l3=document.createElement('label');l3.textContent='Hora de inicio';const l4=document.createElement('label');l4.textContent='Hora de finalización';
+      wrap.append(title,l1,name,l2,day,l3,start,l4,end);
+      const src=document.createElement('p');src.className='muted small';src.textContent='Texto leído: '+r.source;wrap.append(src);
+      $('scheduleRows').append(wrap);
+    });
+    $('scheduleProgress').textContent=`Encontré ${scheduleRowsDraft.length} posible(s) clase(s). Revisa los datos antes de guardar.`;
+    $('scheduleReview').classList.remove('hidden');
+  }catch(err){$('scheduleProgress').textContent='No se pudo leer la imagen: '+(err.message||err);}
+  finally{$('analyzeSchedule').disabled=false;}
+});
+$('saveScheduleRows').onclick=()=>{
+  const selected=scheduleRowsDraft.filter(r=>r.selected && r.name.trim() && r.day && r.end);
+  if(!selected.length)return alert('Marca al menos una clase y confirma su materia, día y hora de finalización.');
+  selected.forEach(r=>classes.push({id:Date.now()+Math.random(),name:r.name.trim(),day:r.day,end:r.end,start:r.start||''}));
+  write('msb_classes',classes);renderClasses();
+  $('scheduleProgress').textContent=`Se guardaron ${selected.length} clase(s) en tu agenda.`;
+  $('scheduleReview').classList.add('hidden');
+};
+// Generación de temarios desde imágenes: OCR local + estructuración con MSB Intelligence.
+let studySelectedFiles=[];
+$("chooseStudyImages").onclick=()=>$("studyFiles").click();
+$("takeStudyPhoto").onclick=()=>$("studyCamera").click();
+$("studyCamera").addEventListener("change",e=>{if(e.target.files?.[0]){studySelectedFiles=[e.target.files[0]];$("studyFileInfo").textContent="1 fotografía seleccionada: "+e.target.files[0].name;$("analyzeStudyImages").disabled=false;}});
+$("studyFiles").addEventListener("change",e=>{studySelectedFiles=Array.from(e.target.files||[]);$("studyFileInfo").textContent=studySelectedFiles.length+" imagen(es) seleccionada(s).";$("analyzeStudyImages").disabled=!studySelectedFiles.length;});
+$("analyzeStudyImages").addEventListener("click",async()=>{
+  if(!studySelectedFiles.length)return;
+  if(!window.Tesseract)return alert("No se pudo cargar Tesseract. Comprueba tu conexión a internet.");
+  $("analyzeStudyImages").disabled=true;$("studyAIStatus").textContent="Leyendo tus imágenes…";
+  try{
+    const chunks=[];
+    for(let i=0;i<studySelectedFiles.length;i++){
+      const f=studySelectedFiles[i];if(!f.type.startsWith("image/"))continue;
+      $("studyAIStatus").textContent=`Leyendo imagen ${i+1} de ${studySelectedFiles.length}…`;
+      const r=await Tesseract.recognize(f,"spa");
+      const txt=(r.data.text||"").trim();if(txt)chunks.push("[IMAGEN "+(i+1)+"]\n"+txt);
+    }
+    const source=chunks.join("\n\n").slice(0,18000);
+    if(!source)throw new Error("No pude reconocer texto en las imágenes seleccionadas.");
+    $("studyAIStatus").textContent="Texto extraído. MSB Intelligence está organizando el temario…";
+    const ai=await callMSBAI("Crea un temario académico ordenado usando EXCLUSIVAMENTE la fuente. No añadas datos, conceptos, unidades o subtemas que no aparezcan en el material. Conserva la terminología del documento. Devuelve JSON con title, outline (arreglo de objetos {heading,items:[...]}) y source_notes (lista breve de partes ilegibles o incompletas). Si el material no permite organizar subtemas, conserva solo los encabezados que sí aparezcan. Materia indicada por el usuario: "+$("subject").value+". Si el usuario escribió título: "+($("topic").value.trim()||"sin título indicado")+".",source);
+    let lines=[];lines.push(ai.title||$("topic").value.trim()||"Temario de "+$("subject").value);
+    (ai.outline||[]).forEach((section,i)=>{lines.push("\n"+(i+1)+". "+(section.heading||"Tema por revisar"));(section.items||[]).forEach((it,j)=>lines.push("   "+(i+1)+"."+(j+1)+" "+it));});
+    if(ai.source_notes?.length){lines.push("\nNotas de revisión:");ai.source_notes.forEach(n=>lines.push("- "+n));}
+    $("topic").value=ai.title||$("topic").value;
+    $("studyOutlineText").value=lines.join("\n");$("studyOutlineReview").classList.remove("hidden");
+    $("studyAIStatus").textContent="Temario preparado. Revísalo y corrige cualquier error antes de guardarlo.";
+    window.msbStudySourceText=source;
+  }catch(err){$("studyAIStatus").textContent="No se pudo crear el temario: "+err.message;}
+  finally{$("analyzeStudyImages").disabled=false;}
+});
+$("saveAIStudyTopic").onclick=()=>{
+  const outline=$("studyOutlineText").value.trim();if(!outline)return alert("No hay un temario para guardar.");
+  topics.unshift({subject:$("subject").value,topic:$("topic").value.trim()||"Temario generado",files:studySelectedFiles.length,outline,sourceText:window.msbStudySourceText||""});
+  write("msb_topics",topics);renderTopics();$("studyOutlineReview").classList.add("hidden");$("studyAIStatus").textContent="Temario guardado en este dispositivo.";
+};
+
+renderTasks();renderClasses();renderTopics();showTimer();cloudRefreshSession();
+</script>
+
+<style>
+#msbPwaNotice{position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;display:none;background:#20364d;color:#fff;padding:12px 14px;border-radius:14px;box-shadow:0 8px 30px #0003;align-items:center;gap:10px}
+#msbPwaNotice button{border:0;border-radius:9px;padding:9px 12px;font-weight:700;background:#fff;color:#20364d}
+#msbPwaNotice span{flex:1;font-size:13px}
+</style>
+<div id="msbPwaNotice"><span id="msbPwaMessage">Hay una actualización disponible.</span><button id="msbPwaAction">Actualizar</button><button id="msbPwaClose" aria-label="Cerrar">×</button></div>
+<script>
+(function(){
+ let waitingWorker=null, installPrompt=null;
+ const notice=document.getElementById('msbPwaNotice');
+ const msg=document.getElementById('msbPwaMessage');
+ const action=document.getElementById('msbPwaAction');
+ const close=document.getElementById('msbPwaClose');
+ function show(text,label,fn){msg.textContent=text;action.textContent=label;action.onclick=fn;notice.style.display='flex';}
+ close.onclick=()=>notice.style.display='none';
+ if('serviceWorker' in navigator && location.protocol!=='file:'){
+   window.addEventListener('load',async()=>{
+     try{
+       const reg=await navigator.serviceWorker.register('/sw.js',{scope:'/'});
+       if(reg.waiting){waitingWorker=reg.waiting;show('Hay una nueva versión de Mi Segundo Cerebro.','Actualizar',()=>waitingWorker.postMessage({type:'SKIP_WAITING'}));}
+       reg.addEventListener('updatefound',()=>{
+         const worker=reg.installing;
+         if(worker)worker.addEventListener('statechange',()=>{
+           if(worker.state==='installed' && navigator.serviceWorker.controller){
+             waitingWorker=worker;show('Nueva versión lista. Tus datos guardados en Supabase se conservan.','Actualizar',()=>worker.postMessage({type:'SKIP_WAITING'}));
+           }
+         });
+       });
+       // Check for updates when returning to the app.
+       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{});});
+       let refreshed=false;
+       navigator.serviceWorker.addEventListener('controllerchange',()=>{
+         if(!refreshed){refreshed=true;location.reload();}
+       });
+     }catch(e){console.warn('No se pudo registrar el service worker',e);}
+   });
+ }
+ window.addEventListener('beforeinstallprompt',e=>{
+   e.preventDefault();installPrompt=e;
+   show('Podés instalar Mi Segundo Cerebro en este dispositivo.','Instalar',async()=>{
+     if(!installPrompt)return;
+     installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;notice.style.display='none';
+   });
+ });
+})();
+</script>
+\n</body></html>
