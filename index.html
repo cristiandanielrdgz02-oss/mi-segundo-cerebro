@@ -40,7 +40,7 @@ footer{text-align:center;color:#81909e;font-size:11px;padding:20px}
 </head>
 <body>
 <header>
- <div class="headrow"><div class="logo">🧠</div><div><h1>Mi Segundo Cerebro</h1><p>Tu organizador personal · MSB Intelligence local</p></div></div>
+ <div class="headrow"><div class="logo">🧠</div><div><h1>Mi Segundo Cerebro</h1><p>Tu organizador personal · MSB Intelligence en la nube</p></div></div>
  <div id="headerDashboard" class="header-dashboard">
   <div class="hello">¡Hola! Vamos paso a paso.</div><div style="color:#d5e0e9;font-size:13px">No tienes que resolverlo todo hoy. Solo elegir el siguiente paso.</div>
   <div class="stats"><div class="stat"><strong id="pendingCount">0</strong><span>Pendientes abiertos</span></div><div class="stat"><strong id="doneCount">0</strong><span>Completados</span></div></div>
@@ -76,12 +76,12 @@ footer{text-align:center;color:#81909e;font-size:11px;padding:20px}
  <p class="muted small">Los pendientes se sincronizan automáticamente entre dispositivos. Las capturas adjuntas, el horario y los temas de estudio siguen guardados localmente en esta versión. Las grabaciones de voz se guardan en la nube cuando terminas de grabar con sesión iniciada.</p>
  </div>
  <div class="card" id="msbAIConfig">
-  <div class="row between"><h3>🧠 MSB Intelligence local</h3><span id="aiStatus" class="pill amber">Sin conectar</span></div>
-  <p class="muted">Motor local en esta computadora. No requiere API pagada. Se usa para interpretar horarios, extraer tareas y organizar temarios a partir del texto reconocido en imágenes.</p>
-  <label for="aiModel">Modelo local</label><input id="aiModel" value="qwen3:1.7b" autocomplete="off">
-  <button id="testAI">Comprobar conexión con la IA</button>
-  <p id="aiMessage" class="muted small">Primero instala Ollama y descarga el modelo. La IA solo estará disponible cuando Ollama esté abierto en esta computadora.</p>
-  <p class="muted small">Privacidad: el análisis local se ejecuta en tu PC. El texto extraído de tus imágenes se envía a Ollama en tu propia computadora, no a una API externa.</p>
+  <div class="row between"><h3>🧠 MSB Intelligence en la nube</h3><span id="aiStatus" class="pill amber">Pendiente de configurar</span></div>
+  <p class="muted">El análisis se realiza en un servicio seguro para que funcione en celulares y computadoras sin instalar Ollama.</p>
+  <label for="aiEndpoint">Dirección del servicio MSB</label><input id="aiEndpoint" type="url" placeholder="Se configurará al publicar el servicio" autocomplete="url">
+  <button id="testAI">Comprobar servicio de IA</button>
+  <p id="aiMessage" class="muted small">El servicio en la nube debe publicarse y conectarse antes de habilitar el análisis para todos los usuarios.</p>
+  <p class="muted small">Las imágenes se envían para su análisis y no se almacenan en el servicio de IA. Las claves privadas permanecen en Cloudflare, nunca en esta aplicación.</p>
  </div>
 </section>
 
@@ -100,7 +100,7 @@ footer{text-align:center;color:#81909e;font-size:11px;padding:20px}
 <section id="tasks" class="panel">
  <h2>Mis pendientes</h2><p class="muted">Tus tareas importantes, con su estado siempre visible y sincronizado.</p>
  <div class="card">
-  <div class="row between"><h3>📷 Leer una captura o fotografía</h3><span class="pill">OCR + IA local</span></div>
+  <div class="row between"><h3>📷 Leer una captura o fotografía</h3><span class="pill">IA visual en la nube</span></div>
   <p class="muted">Sube una imagen de Moodle, WhatsApp, una pizarra o una diapositiva. Antes de leerla, el sistema mejorará el contraste y ampliará el texto para reducir errores.</p><p class="notice">Consejo: recorta la captura para dejar solamente el texto de la actividad. Evita fondos decorativos, fotografías y zonas que no contienen instrucciones.</p>
   <div class="upload-actions">
    <button type="button" class="upload-choice" id="chooseOcrImage">📁 Elegir imagen o captura</button>
@@ -116,12 +116,12 @@ footer{text-align:center;color:#81909e;font-size:11px;padding:20px}
   </div>
   <div id="ocrReview" class="ocr-result hidden">
    <h3>Revisa lo que encontré</h3>
-   <p class="muted small">El reconocimiento puede equivocarse. Las palabras dudosas se marcarán para que las revises antes de guardar.</p><div id="ocrConfidence" class="muted small"></div>
+   <p class="muted small">La IA puede equivocarse. Las palabras dudosas se marcarán para que las revises antes de guardar.</p><div id="ocrConfidence" class="muted small"></div>
    <div id="ocrTaskList"></div>
    <details style="margin-top:12px"><summary>Ver texto completo reconocido</summary><textarea id="ocrRawText" rows="7" placeholder="Texto reconocido de la imagen"></textarea></details>
    <button id="saveOcrTask">Guardar actividades seleccionadas en Pendientes</button>
   </div>
-  <p class="muted small">El OCR lee el texto y MSB Intelligence propone los datos de la tarea. Revisa la información antes de guardarla.</p>
+  <p class="muted small">La IA visual analiza la captura completa y propone todas las actividades. Revisa la información antes de guardarla.</p>
  </div>
  <div class="card">
   <label for="taskName">¿Qué tienes que hacer?</label><input id="taskName" placeholder="Ej. Estudiar resistencia bacteriana">
@@ -144,7 +144,7 @@ footer{text-align:center;color:#81909e;font-size:11px;padding:20px}
 <section id="agenda" class="panel">
  <h2>Mi agenda</h2><p class="muted">Registra tus clases para organizar los avisos al finalizar.</p>
  <div class="card">
-  <div class="row between"><h3>📸 Leer mi horario desde una imagen</h3><span class="pill">OCR</span></div>
+  <div class="row between"><h3>📸 Leer mi horario desde una imagen</h3><span class="pill">IA visual</span></div>
   <p class="muted">Toma una foto de tu horario impreso o selecciona una captura de pantalla. Intentaré reconocer los días, las materias y las horas, tanto en formato de 12 horas (AM/PM) como de 24 horas (militar).</p>
   <div class="upload-actions">
    <button type="button" class="upload-choice" id="chooseScheduleImage">📁 Elegir captura o imagen</button>
@@ -161,7 +161,7 @@ footer{text-align:center;color:#81909e;font-size:11px;padding:20px}
    <div id="scheduleRows"></div>
    <button id="saveScheduleRows">＋ Guardar clases seleccionadas</button>
   </div>
-  <p class="muted small">Primero se reconoce el texto y después MSB Intelligence intenta comprender la estructura del horario. Revisa siempre las materias y horas antes de guardarlas.</p>
+  <p class="muted small">La IA visual interpreta las filas, columnas, días y horas. Revisa siempre las materias y horas antes de guardarlas.</p>
  </div>
  <div class="card">
   <label>Materia o actividad</label><input id="className" placeholder="Ej. Embriología">
@@ -198,7 +198,7 @@ footer{text-align:center;color:#81909e;font-size:11px;padding:20px}
   <div class="row"><button class="secondary duration" data-min="15">15 min</button><button class="duration" data-min="25">25 min</button><button class="secondary duration" data-min="40">40 min</button></div>
   <div class="timer" id="timer">25:00</div><div class="row"><button id="timerStart">Iniciar</button><button class="secondary" id="timerReset">Reiniciar</button></div><p class="muted small" id="timerStatus">Una sesión a la vez. Puedes pausar cuando lo necesites.</p>
  </div>
- <div class="notice">La creación de temarios usa OCR y un modelo local. La ampliación con bibliografía y la generación automática de cuestionarios se añadirán después.</div>
+ <div class="notice">La creación de temarios usa IA visual en la nube. La ampliación con bibliografía y la generación automática de cuestionarios se añadirán después.</div>
 </section>
 
 <section id="voice" class="panel">
@@ -217,7 +217,7 @@ footer{text-align:center;color:#81909e;font-size:11px;padding:20px}
  <div class="notice">El audio se procesa localmente en esta demostración y puedes descargarlo. No se transcribe ni se resume automáticamente todavía. La transcripción con IA, detección de tareas y búsqueda por voz son integraciones pendientes. Verifica las normas de tu universidad y solicita consentimiento antes de grabar.</div>
 </section>
 </main>
-<footer>Mi Segundo Cerebro · Versión 3.7 · MSB Intelligence local por módulos y sincronización automática.</footer>
+<footer>Mi Segundo Cerebro · Versión 4.0 · MSB Intelligence en la nube · Integración piloto.</footer>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>\n<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL = "https://wgkduvgciqzbvsvwxbvo.supabase.co";
@@ -572,48 +572,48 @@ const makeOcrEvidence = async (file) => new Promise((resolve,reject)=>{
   img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("No se pudo leer la imagen."));};
   img.src=url;
 });
-// MSB Intelligence: conexión local con Ollama (sin API ni facturación por uso).
-const MSB_OLLAMA_URL="http://127.0.0.1:11434/api/chat";
-function aiModelName(){return ($("aiModel")?.value||"qwen3:1.7b").trim();}
-function parseAIJson(content){
-  let s=(content||"").trim().replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/i,"");
-  const a=s.indexOf("{"), b=s.lastIndexOf("}");
-  if(a>=0&&b>a)s=s.slice(a,b+1);
-  return JSON.parse(s);
+// MSB Intelligence Cloud: todas las llamadas pasan por Cloudflare Worker.
+const MSB_AI_ENDPOINT_KEY="msb_ai_endpoint_v1";
+function msbAIEndpoint(){return (localStorage.getItem(MSB_AI_ENDPOINT_KEY)||$("aiEndpoint")?.value||"https://msb-ai-api.cristiandanielrdgz02.workers.dev").trim().replace(/\/$/,"");}
+function setMSBAIStatus(label,ok=false){const b=$("aiStatus"),m=$("aiMessage");if(b){b.textContent=label;b.className=ok?"pill":"pill amber";}if(m)m.textContent=ok?"Servicio de IA disponible. El procesamiento se realiza en la nube.":label;}
+async function msbAuthToken(){
+  if(!cloudClient)throw new Error("No se pudo inicializar Supabase.");
+  const {data,error}=await cloudClient.auth.getSession();
+  if(error)throw error;
+  const token=data.session?.access_token;
+  if(!token)throw new Error("Inicia sesión en tu cuenta MSB antes de usar la IA.");
+  return token;
 }
-async function callMSBAI(instruction, source){
-  const response=await fetch(MSB_OLLAMA_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
-    model:aiModelName(),stream:false,format:"json",keep_alive:"5m",
-    messages:[{role:"system",content:"Eres MSB Intelligence, un motor de organización académica. Responde exclusivamente con JSON válido. No inventes datos. Usa solo la fuente entregada. Si un dato no está claro, devuelve cadena vacía o marca needs_review. No agregues contenido externo. /no_think"},{role:"user",content:instruction+"\n\nFUENTE:\n"+source} ],
-    options:{temperature:0.1,num_ctx:4096,num_predict:1400}
-  })});
-  if(!response.ok)throw new Error("Ollama respondió con error HTTP "+response.status);
-  const data=await response.json();
-  if(!data.message?.content)throw new Error("El modelo no devolvió contenido.");
-  return parseAIJson(data.message.content);
+function dataUrlParts(dataUrl){
+  const m=String(dataUrl||"").match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+  if(!m)throw new Error("La imagen no tiene un formato compatible. Usa JPG, PNG o WebP.");
+  return {mimeType:m[1],data:m[2]};
+}
+async function callMSBCloudAI({mode,instruction,imageData=null,imageDatas=null,sourceText=""}){
+  const endpoint=msbAIEndpoint();
+  if(!endpoint)throw new Error("El servicio de IA todavía no está configurado. Falta publicar el Worker de Cloudflare.");
+  const token=await msbAuthToken();
+  const images=(imageDatas|| (imageData?[imageData]:[])).map(dataUrlParts);
+  const response=await fetch(endpoint+"/analyze",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({mode,instruction,images,sourceText})});
+  let payload={};try{payload=await response.json();}catch{}
+  if(!response.ok)throw new Error(payload.error||("Servicio de IA respondió HTTP "+response.status));
+  if(!payload.result||typeof payload.result!=="object")throw new Error("La IA no devolvió un resultado válido.");
+  return payload.result;
 }
 async function checkMSBAI(showAlert=false){
-  const badge=$("aiStatus"),msg=$("aiMessage");
-  if(badge){badge.textContent="Comprobando…";badge.className="pill amber";}
+  const endpoint=msbAIEndpoint();
+  if(!endpoint){setMSBAIStatus("Falta configurar la dirección del Worker.");if(showAlert)alert("Primero debemos publicar el Worker de Cloudflare y colocar aquí su dirección.");return false;}
   try{
-    const r=await fetch("http://127.0.0.1:11434/api/tags");
-    if(!r.ok)throw new Error("No responde Ollama");
-    const d=await r.json(), names=(d.models||[]).map(x=>x.name);
-    const model=aiModelName();
-    const found=names.some(n=>n===model||n.startsWith(model+":"));
-    if(badge){badge.textContent=found?"Conectada":"Ollama activo";badge.className="pill";}
-    if(msg)msg.textContent=found?"Conexión correcta. Modelo disponible: "+model:"Ollama está abierto, pero falta descargar el modelo "+model+". Ejecuta: ollama pull "+model;
-    if(showAlert)alert(found?"MSB Intelligence está lista para trabajar.":"Ollama está activo, pero falta el modelo.\n\nAbre CMD y ejecuta:\nollama pull "+model);
-    return found;
-  }catch(e){
-    if(badge){badge.textContent="Sin conectar";badge.className="pill amber";}
-    if(msg)msg.textContent="No se pudo conectar. Abre Ollama y comprueba que esté ejecutándose. Detalle: "+e.message;
-    if(showAlert)alert("No pude conectar con Ollama. Asegúrate de que esté instalado y abierto.");
-    return false;
-  }
+    const token=await msbAuthToken();
+    const r=await fetch(endpoint+"/health",{headers:{Authorization:"Bearer "+token}});
+    const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||"El servicio no respondió correctamente.");
+    if(!d.aiConfigured)throw new Error("El Worker responde, pero falta configurar GEMINI_API_KEY en Cloudflare.");
+    setMSBAIStatus("Conectada · "+(d.model||"Gemini"),true);if(showAlert)alert("MSB Intelligence está conectada y Gemini está configurado.");return true;
+  }catch(e){setMSBAIStatus(e.message);if(showAlert)alert("No se pudo conectar MSB Intelligence: "+e.message);return false;}
 }
+$("aiEndpoint").value=localStorage.getItem(MSB_AI_ENDPOINT_KEY)||"https://msb-ai-api.cristiandanielrdgz02.workers.dev";
+$("aiEndpoint").addEventListener("change",()=>{localStorage.setItem(MSB_AI_ENDPOINT_KEY,$("aiEndpoint").value.trim());checkMSBAI(false);});
 $("testAI").onclick=()=>checkMSBAI(true);
-setTimeout(()=>checkMSBAI(false),900);
 
 $("chooseOcrImage").onclick=()=> $("ocrImage").click();
 $("takeOcrPhoto").onclick=()=> $("ocrCamera").click();
@@ -642,67 +642,30 @@ $("ocrImage").addEventListener("change", async (e)=>{
 });
 $("analyzeImage").addEventListener("click", async ()=>{
   if(!ocrSelectedFile)return;
-  if(!window.Tesseract){alert("No se pudo cargar el lector OCR. Comprueba tu conexión a internet y vuelve a intentarlo.");return;}
   $("analyzeImage").disabled=true;
   $("ocrProgressWrap").classList.remove("hidden");
   $("ocrStatus").textContent="Cargando el idioma español…";
   $("ocrProgress").style.width="0%"; $("ocrPercent").textContent="0%";
   try {
-    // Preprocesamiento: ampliar, pasar a escala de grises y elevar contraste.
-    const preparedCanvas = await new Promise((resolve,reject)=>{
-      const url=URL.createObjectURL(ocrSelectedFile), img=new Image();
-      img.onload=()=>{
-        const maxSide=2600, scale=Math.min(2.5,maxSide/Math.max(img.width,img.height));
-        const c=document.createElement("canvas");
-        c.width=Math.max(1,Math.round(img.width*scale)); c.height=Math.max(1,Math.round(img.height*scale));
-        const ctx=c.getContext("2d",{willReadFrequently:true});
-        ctx.drawImage(img,0,0,c.width,c.height);
-        const frame=ctx.getImageData(0,0,c.width,c.height), d=frame.data;
-        // Grayscale + contraste moderado: evita destruir trazos finos de letras.
-        for(let i=0;i<d.length;i+=4){
-          let gray=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];
-          gray=(gray-128)*1.35+128;
-          gray=Math.max(0,Math.min(255,gray));
-          d[i]=d[i+1]=d[i+2]=gray;
-        }
-        ctx.putImageData(frame,0,0);
-        URL.revokeObjectURL(url); resolve(c);
-      };
-      img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("No se pudo preparar la imagen."));};
-      img.src=url;
-    });
-    const result=await Tesseract.recognize(preparedCanvas,"spa",{
-      logger:m=>{
-        if(m.status) $("ocrStatus").textContent=m.status==="recognizing text"?"Leyendo imagen mejorada…":m.status;
-        if(typeof m.progress==="number"){
-          const pct=Math.round(m.progress*100);
-          $("ocrProgress").style.width=pct+"%"; $("ocrPercent").textContent=pct+"%";
-        }
-      },
-      tessedit_pageseg_mode: 6,
-      preserve_interword_spaces: "1"
-    });
-    const text=(result.data.text||"").trim();
-    if(!text){alert("No pude reconocer texto. Prueba con una imagen más nítida, recta y con buena iluminación.");return;}
-    const words=result.data.words||[];
-    const confident=words.filter(w=>typeof w.confidence==="number" && w.confidence>=55);
-    const avg=words.length ? Math.round(words.reduce((s,w)=>s+(w.confidence||0),0)/words.length) : 0;
-    const doubtful = words.filter(w=>typeof w.confidence==="number" && w.confidence<55).map(w=>w.text).filter(Boolean).slice(0,18);
-    $("ocrConfidence").textContent = words.length
-      ? `Confianza aproximada del OCR: ${avg}%. ${confident.length} de ${words.length} palabras tienen confianza de 55% o más.` + (doubtful.length ? ` Palabras dudosas para revisar: ${doubtful.join(", ")}.` : " No se detectaron palabras de baja confianza.")
-      : "No se pudo calcular la confianza de lectura. Revisa todo el texto.";
-    $("ocrRawText").value=text;
-    $("ocrRawText").value=text;
-    $("ocrStatus").textContent="Texto leído. MSB Intelligence está identificando todas las actividades…";
-    let detected=[];
+    $("ocrStatus").textContent="Enviando captura a MSB Intelligence en la nube…";
+    let detected=[]; let usedVision=false; let text="";
     try{
-      const ai=await callMSBAI("Analiza TODO el texto de una captura académica y extrae TODAS las actividades independientes que una persona deba realizar o atender. No elijas solo la principal ni combines actividades distintas. Devuelve JSON con clave tasks: arreglo de objetos {title, subject, due_date, task_type, description, due_time, confidence, needs_review}. due_date en YYYY-MM-DD o cadena vacía; due_time HH:MM o vacío; task_type solo Tarea, Examen, Trabajo, Lectura o Personal. Cada examen, entrega, lectura, foro, cuestionario o actividad distinta debe ser un elemento separado. Ignora navegación, botones y avisos que no requieran acción. No inventes fechas, horas, materias ni detalles; si hay duda usa cadena vacía y needs_review=true. Si el mismo pendiente aparece repetido, evita duplicarlo. Si no hay actividades, devuelve tasks: [].",text);
+      const ai=await callMSBCloudAI({mode:"tasks",imageData:ocrEvidenceData,instruction:"Analiza visualmente la captura completa. Extrae TODAS las actividades académicas independientes que requieran una acción. Lee la estructura y el contexto visual; ignora menús, botones, navegación y elementos decorativos. No unas actividades distintas. No inventes datos. Si una fecha, hora o materia no está claramente visible, déjala vacía y marca needs_review. Devuelve cada actividad por separado."});
+      detected=Array.isArray(ai.tasks)?ai.tasks:[]; usedVision=true;
+      text=String(ai.source_text||ai.ocr_text||"");
+      $("ocrStatus").textContent="La IA visual encontró "+detected.length+" posible(s) actividad(es). Revisá los resultados.";
+    }catch(visionErr){
+      if(!window.Tesseract)throw visionErr;
+      $("ocrStatus").textContent="La lectura visual no respondió. Activando OCR de respaldo…";
+      const result=await Tesseract.recognize(ocrSelectedFile,"spa",{logger:m=>{if(m.status)$("ocrStatus").textContent=m.status==="recognizing text"?"Leyendo texto de respaldo…":m.status;}});
+      text=(result.data.text||"").trim();
+      if(!text)throw new Error("No se pudo leer la imagen ni activar el respaldo OCR. "+visionErr.message);
+      const ai=await callMSBCloudAI({mode:"tasks",sourceText:text,instruction:"Extrae TODAS las actividades independientes del texto OCR. Ignora navegación, botones y menús. No inventes fechas, horas ni materias. Devuelve tareas separadas y marca datos dudosos para revisión."});
       detected=Array.isArray(ai.tasks)?ai.tasks:[];
-      $("ocrStatus").textContent="MSB Intelligence encontró "+detected.length+" actividad(es). Revisa y corrige antes de guardar.";
-    }catch(aiErr){
-      detected=[{title:ocrGuessTitle(text),subject:ocrGuessSubject(text),due_date:ocrDateFromText(text),task_type:ocrGuessType(text),description:"",due_time:"",needs_review:true}];
-      $("ocrStatus").textContent="OCR terminado, pero la IA local no respondió. Se muestra una sugerencia básica para revisar. "+aiErr.message;
+      $("ocrStatus").textContent="Se utilizó OCR de respaldo y la IA encontró "+detected.length+" actividad(es).";
     }
+    $("ocrConfidence").textContent=usedVision?"Lectura visual con IA: se analizó la imagen directamente. Revisa los campos marcados como dudosos.":"Lectura mediante OCR de respaldo y estructuración en la nube.";
+    $("ocrRawText").value=text||"La IA visual interpretó la imagen directamente; no se generó una transcripción OCR independiente.";
     detected=detected.filter(t=>String(t.title||t.description||"").trim()).map(t=>({title:String(t.title||t.description||"Actividad sin título"),subject:String(t.subject||""),due_date:/^\d{4}-\d{2}-\d{2}$/.test(t.due_date||"")?t.due_date:"",task_type:["Tarea","Examen","Trabajo","Lectura","Personal"].includes(t.task_type)?t.task_type:"Tarea",description:String(t.description||""),due_time:/^([01]\d|2[0-3]):[0-5]\d$/.test(t.due_time||"")?t.due_time:"",needs_review:!!t.needs_review}));
     renderOcrTaskReview(detected);
     $("ocrReview").classList.remove("hidden");
@@ -800,40 +763,41 @@ $('scheduleCamera').addEventListener('change',e=>{if(e.target.files?.[0])setSche
 $('scheduleImage').addEventListener('change',e=>setScheduleImage(e.target.files?.[0]));
 $('analyzeSchedule').addEventListener('click',async()=>{
   if(!scheduleImageFile)return;
-  if(!window.Tesseract){alert('No se pudo cargar el lector OCR. Comprueba tu conexión.');return;}
-  $('analyzeSchedule').disabled=true;$('scheduleProgress').textContent='Leyendo imagen y detectando días y horas…';
+  $('analyzeSchedule').disabled=true;$('scheduleProgress').textContent='Analizando visualmente la tabla del horario…';
   try{
-    const result=await Tesseract.recognize(scheduleImageFile,'spa',{logger:m=>{if(m.status)$('scheduleProgress').textContent=m.status==='recognizing text'?'Reconociendo texto del horario…':m.status;}});
-    const recognized=(result.data.text||"").trim();
     scheduleRowsDraft=[];
     try{
-      $("scheduleProgress").textContent="OCR listo. MSB Intelligence está organizando los días, materias y horas…";
-      const ai=await callMSBAI("Interpreta este horario semanal. Devuelve JSON con clave classes: arreglo de objetos {day,name,start,end}. day debe ser Lunes, Martes, Miércoles, Jueves, Viernes, Sábado o Domingo. start y end en HH:MM formato 24 horas. Convierte AM/PM correctamente. No inventes filas ni combines clases distintas. Si una hora o materia no es legible, deja ese campo vacío. Solo incluye clases sustentadas por el texto.",recognized);
-      if(Array.isArray(ai.classes))scheduleRowsDraft=ai.classes.map(c=>({day:c.day||"",name:c.name||"",start:c.start||"",end:c.end||"",selected:true,source:"Interpretado por MSB Intelligence"})).filter(c=>c.name&&["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"].includes(c.day));
-      if(scheduleRowsDraft.length)$("scheduleProgress").textContent="MSB Intelligence encontró posibles clases. Revisa cada dato antes de guardar.";
-    }catch(aiErr){$("scheduleProgress").textContent="IA local no disponible o no pudo interpretar la tabla; usaré el lector básico. "+aiErr.message;}
-    if(!scheduleRowsDraft.length)scheduleRowsDraft=parseScheduleText(recognized);
-    $("scheduleRows").innerHTML="";
-    if(!scheduleRowsDraft.length){
-      $('scheduleProgress').textContent='No pude separar las clases automáticamente. Prueba una imagen más nítida, tomada de frente, o revisa que los días y horas aparezcan escritos.';
-      $('scheduleReview').classList.add('hidden');return;
+      const imageData=await makeOcrEvidence(scheduleImageFile);
+      const ai=await callMSBCloudAI({mode:"schedule",imageData,instruction:"Interpreta visualmente todas las tablas del horario. Cada fila de clase o laboratorio es un registro independiente. Relaciona correctamente las columnas de materia, días, hora inicial y final. Convierte AM/PM a formato 24 horas HH:MM. Ignora filas de encabezado y botones. No inventes valores; deja vacíos los campos dudosos."});
+      if(Array.isArray(ai.classes))scheduleRowsDraft=ai.classes.map(c=>({day:c.day||"",name:c.name||"",start:c.start||"",end:c.end||"",selected:true,source:"Interpretación visual de MSB Intelligence"})).filter(c=>c.name&&["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"].includes(c.day));
+      $('scheduleProgress').textContent="IA visual terminó de interpretar el horario.";
+    }catch(visionErr){
+      if(!window.Tesseract)throw visionErr;
+      $('scheduleProgress').textContent='IA visual no disponible; usando OCR de respaldo…';
+      const result=await Tesseract.recognize(scheduleImageFile,'spa');
+      const recognized=(result.data.text||"").trim();
+      if(recognized){
+        try{
+          const ai=await callMSBCloudAI({mode:"schedule",sourceText:recognized,instruction:"Organiza el texto OCR de un horario en filas de clases. No inventes datos ni combines clases."});
+          if(Array.isArray(ai.classes))scheduleRowsDraft=ai.classes.map(c=>({day:c.day||"",name:c.name||"",start:c.start||"",end:c.end||"",selected:true,source:"OCR + IA"})).filter(c=>c.name&&["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"].includes(c.day));
+        }catch(_){scheduleRowsDraft=parseScheduleText(recognized);}
+      }
     }
+    $('scheduleRows').innerHTML="";
+    if(!scheduleRowsDraft.length){$('scheduleProgress').textContent='No pude separar las clases automáticamente. Revisa la nitidez y la orientación de la imagen.';$('scheduleReview').classList.add('hidden');return;}
     scheduleRowsDraft.forEach((r,i)=>{
       const wrap=document.createElement('div');wrap.className='card';wrap.style.margin='10px 0';
       const check=document.createElement('input');check.type='checkbox';check.checked=true;check.onchange=()=>r.selected=check.checked;
       const title=document.createElement('div');title.className='row';title.append(check);
       const name=document.createElement('input');name.value=r.name;name.placeholder='Materia';name.oninput=()=>r.name=name.value;
       const day=document.createElement('select');['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'].forEach(d=>{const o=document.createElement('option');o.textContent=d;o.value=d;day.append(o)});day.value=r.day;day.onchange=()=>r.day=day.value;
-      const start=document.createElement('input');start.type='time';start.value=r.start;start.onchange=()=>r.start=start.value;
+      const startTime=document.createElement('input');startTime.type='time';startTime.value=r.start;startTime.onchange=()=>r.start=startTime.value;
       const end=document.createElement('input');end.type='time';end.value=r.end;end.onchange=()=>r.end=end.value;
       const label=document.createElement('label');label.textContent='Guardar esta clase';title.append(label);
       const l1=document.createElement('label');l1.textContent='Materia';const l2=document.createElement('label');l2.textContent='Día';const l3=document.createElement('label');l3.textContent='Hora de inicio';const l4=document.createElement('label');l4.textContent='Hora de finalización';
-      wrap.append(title,l1,name,l2,day,l3,start,l4,end);
-      const src=document.createElement('p');src.className='muted small';src.textContent='Texto leído: '+r.source;wrap.append(src);
-      $('scheduleRows').append(wrap);
+      wrap.append(title,l1,name,l2,day,l3,startTime,l4,end);$('scheduleRows').append(wrap);
     });
-    $('scheduleProgress').textContent=`Encontré ${scheduleRowsDraft.length} posible(s) clase(s). Revisa los datos antes de guardar.`;
-    $('scheduleReview').classList.remove('hidden');
+    $('scheduleProgress').textContent=`Encontré ${scheduleRowsDraft.length} posible(s) clase(s). Revisa los datos antes de guardar.`;$('scheduleReview').classList.remove('hidden');
   }catch(err){$('scheduleProgress').textContent='No se pudo leer la imagen: '+(err.message||err);}
   finally{$('analyzeSchedule').disabled=false;}
 });
@@ -853,27 +817,16 @@ $("studyCamera").addEventListener("change",e=>{if(e.target.files?.[0]){studySele
 $("studyFiles").addEventListener("change",e=>{studySelectedFiles=Array.from(e.target.files||[]);$("studyFileInfo").textContent=studySelectedFiles.length+" imagen(es) seleccionada(s).";$("analyzeStudyImages").disabled=!studySelectedFiles.length;});
 $("analyzeStudyImages").addEventListener("click",async()=>{
   if(!studySelectedFiles.length)return;
-  if(!window.Tesseract)return alert("No se pudo cargar Tesseract. Comprueba tu conexión a internet.");
-  $("analyzeStudyImages").disabled=true;$("studyAIStatus").textContent="Leyendo tus imágenes…";
+  $("analyzeStudyImages").disabled=true;$("studyAIStatus").textContent="Analizando material de estudio…";
   try{
-    const chunks=[];
-    for(let i=0;i<studySelectedFiles.length;i++){
-      const f=studySelectedFiles[i];if(!f.type.startsWith("image/"))continue;
-      $("studyAIStatus").textContent=`Leyendo imagen ${i+1} de ${studySelectedFiles.length}…`;
-      const r=await Tesseract.recognize(f,"spa");
-      const txt=(r.data.text||"").trim();if(txt)chunks.push("[IMAGEN "+(i+1)+"]\n"+txt);
-    }
-    const source=chunks.join("\n\n").slice(0,18000);
-    if(!source)throw new Error("No pude reconocer texto en las imágenes seleccionadas.");
-    $("studyAIStatus").textContent="Texto extraído. MSB Intelligence está organizando el temario…";
-    const ai=await callMSBAI("Crea un temario académico ordenado usando EXCLUSIVAMENTE la fuente. No añadas datos, conceptos, unidades o subtemas que no aparezcan en el material. Conserva la terminología del documento. Devuelve JSON con title, outline (arreglo de objetos {heading,items:[...]}) y source_notes (lista breve de partes ilegibles o incompletas). Si el material no permite organizar subtemas, conserva solo los encabezados que sí aparezcan. Materia indicada por el usuario: "+$("subject").value+". Si el usuario escribió título: "+($("topic").value.trim()||"sin título indicado")+".",source);
+    const images=[];for(const f of studySelectedFiles){if(!f.type.startsWith("image/"))continue;images.push(await makeOcrEvidence(f));}
+    if(!images.length)throw new Error("Selecciona imágenes JPG, PNG o WebP.");
+    const ai=await callMSBCloudAI({mode:"study",imageDatas:images,instruction:"Organiza un temario académico usando exclusivamente el contenido visible en las imágenes. Conserva la terminología del material. No agregues conceptos externos. Devuelve title, outline (secciones con heading e items) y source_notes para partes ilegibles. Materia indicada: "+$("subject").value+". Título indicado: "+($("topic").value.trim()||"sin título")+"."});
     let lines=[];lines.push(ai.title||$("topic").value.trim()||"Temario de "+$("subject").value);
     (ai.outline||[]).forEach((section,i)=>{lines.push("\n"+(i+1)+". "+(section.heading||"Tema por revisar"));(section.items||[]).forEach((it,j)=>lines.push("   "+(i+1)+"."+(j+1)+" "+it));});
     if(ai.source_notes?.length){lines.push("\nNotas de revisión:");ai.source_notes.forEach(n=>lines.push("- "+n));}
-    $("topic").value=ai.title||$("topic").value;
-    $("studyOutlineText").value=lines.join("\n");$("studyOutlineReview").classList.remove("hidden");
-    $("studyAIStatus").textContent="Temario preparado. Revísalo y corrige cualquier error antes de guardarlo.";
-    window.msbStudySourceText=source;
+    $("topic").value=ai.title||$("topic").value;$("studyOutlineText").value=lines.join("\n");$("studyOutlineReview").classList.remove("hidden");
+    $("studyAIStatus").textContent="Temario preparado mediante lectura visual. Revísalo antes de guardarlo.";window.msbStudySourceText=ai.source_text||"Imágenes analizadas directamente por MSB Intelligence.";
   }catch(err){$("studyAIStatus").textContent="No se pudo crear el temario: "+err.message;}
   finally{$("analyzeStudyImages").disabled=false;}
 });
@@ -883,7 +836,7 @@ $("saveAIStudyTopic").onclick=()=>{
   write("msb_topics",topics);renderTopics();$("studyOutlineReview").classList.add("hidden");$("studyAIStatus").textContent="Temario guardado en este dispositivo.";
 };
 
-renderTasks();renderClasses();renderTopics();showTimer();cloudRefreshSession();
+renderTasks();renderClasses();renderTopics();showTimer();cloudRefreshSession();checkMSBAI(false);
 </script>
 
 <style>
