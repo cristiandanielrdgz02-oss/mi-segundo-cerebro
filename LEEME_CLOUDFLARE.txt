@@ -1,7 +1,7 @@
-# Mi Segundo Cerebro — paquete Cloudflare Pages / PWA 3.8
+# Mi Segundo Cerebro — paquete Cloudflare Pages / PWA 3.9
 
 ## Qué contiene
-- `index.html`: la aplicación actual (basada en MSB Intelligence 3.7), con registro PWA y aviso de actualización.
+- `index.html`: la aplicación actual (con extracción automática de múltiples actividades mediante OCR + Qwen3), con registro PWA y aviso de actualización.
 - `manifest.webmanifest`: metadatos de instalación.
 - `sw.js`: caché de respaldo offline y actualización controlada.
 - `icons/`: iconos de instalación.
@@ -21,7 +21,7 @@ Usar Cloudflare Pages conectado a GitHub (no Direct Upload), para que cada `push
 Cloudflare Pages entrega un dominio `*.pages.dev`. Después se puede conectar un dominio propio si se desea.
 
 ## Cómo actualizar
-Editar/reemplazar `index.html` y aumentar el nombre de caché en `sw.js` (por ejemplo `msb-shell-v3-9`), hacer commit y push a `main`. Cloudflare desplegará automáticamente. Cuando el usuario vuelva a abrir la app, el service worker detectará la nueva versión y ofrecerá actualizar.
+Editar/reemplazar `index.html` y aumentar el nombre de caché en `sw.js` en cada actualización, hacer commit y push a `main`. Cloudflare desplegará automáticamente. Cuando el usuario vuelva a abrir la app, el service worker detectará la nueva versión y ofrecerá actualizar.
 
 ## Datos y seguridad
 - Este paquete no modifica ni migra tablas de Supabase.
@@ -33,3 +33,12 @@ Editar/reemplazar `index.html` y aumentar el nombre de caché en `sw.js` (por ej
 
 ## Limitación de este paquete
 Es una preparación para publicación, no está publicado todavía. No crea la cuenta de Cloudflare ni GitHub, no conecta el repositorio y no realiza un despliegue en nombre del usuario.
+
+
+## Cambio de esta versión 3.9
+- Una imagen ahora se procesa para detectar todas las actividades independientes.
+- Cada actividad aparece en una tarjeta editable con selección individual, materia, fecha, tipo y hora si se reconoce.
+- Se pueden desmarcar actividades antes de guardar todas las seleccionadas.
+- Si la IA local falla, se muestra una sugerencia básica marcada para revisión.
+- No se modifican tablas ni políticas de Supabase.
+- La interpretación con Qwen3 requiere Ollama ejecutándose en la computadora que abre MSB; esta versión no expone Ollama a internet.

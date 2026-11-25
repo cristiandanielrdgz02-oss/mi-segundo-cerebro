@@ -117,11 +117,9 @@ footer{text-align:center;color:#81909e;font-size:11px;padding:20px}
   <div id="ocrReview" class="ocr-result hidden">
    <h3>Revisa lo que encontré</h3>
    <p class="muted small">El reconocimiento puede equivocarse. Las palabras dudosas se marcarán para que las revises antes de guardar.</p><div id="ocrConfidence" class="muted small"></div>
-   <label for="ocrTaskTitle">Nombre de la tarea</label><input id="ocrTaskTitle" placeholder="Tarea identificada">
-   <div class="grid"><div><label for="ocrSubject">Materia</label><input id="ocrSubject" placeholder="Confirma la materia"></div><div><label for="ocrDate">Fecha límite</label><input id="ocrDate" type="date"></div></div>
-   <label for="ocrType">Tipo</label><select id="ocrType"><option>Tarea</option><option>Examen</option><option>Trabajo</option><option>Lectura</option><option>Personal</option></select>
-   <label for="ocrRawText">Texto reconocido (puedes corregirlo)</label><textarea id="ocrRawText" rows="6" placeholder="Aquí aparecerá el texto de la imagen"></textarea>
-   <button id="saveOcrTask">Guardar tarea en mis pendientes</button>
+   <div id="ocrTaskList"></div>
+   <details style="margin-top:12px"><summary>Ver texto completo reconocido</summary><textarea id="ocrRawText" rows="7" placeholder="Texto reconocido de la imagen"></textarea></details>
+   <button id="saveOcrTask">Guardar actividades seleccionadas en Pendientes</button>
   </div>
   <p class="muted small">El OCR lee el texto y MSB Intelligence propone los datos de la tarea. Revisa la información antes de guardarla.</p>
  </div>
@@ -694,19 +692,19 @@ $("analyzeImage").addEventListener("click", async ()=>{
       ? `Confianza aproximada del OCR: ${avg}%. ${confident.length} de ${words.length} palabras tienen confianza de 55% o más.` + (doubtful.length ? ` Palabras dudosas para revisar: ${doubtful.join(", ")}.` : " No se detectaron palabras de baja confianza.")
       : "No se pudo calcular la confianza de lectura. Revisa todo el texto.";
     $("ocrRawText").value=text;
-    $("ocrTaskTitle").value=ocrGuessTitle(text);
-    $("ocrSubject").value=ocrGuessSubject(text);
-    $("ocrDate").value=ocrDateFromText(text);
-    $("ocrType").value=ocrGuessType(text);
-    $("ocrStatus").textContent="Texto leído. MSB Intelligence está interpretando la tarea…";
+    $("ocrRawText").value=text;
+    $("ocrStatus").textContent="Texto leído. MSB Intelligence está identificando todas las actividades…";
+    let detected=[];
     try{
-      const ai=await callMSBAI("Extrae una sola tarea académica. Devuelve JSON con claves title, subject, due_date (YYYY-MM-DD o vacío), task_type (Tarea, Examen, Trabajo, Lectura o Personal). Si hay varias actividades, elige la principal y no inventes fechas. Si no se identifica un dato, déjalo vacío.",text);
-      if(ai.title)$("ocrTaskTitle").value=ai.title;
-      if(ai.subject)$("ocrSubject").value=ai.subject;
-      if(/^\d{4}-\d{2}-\d{2}$/.test(ai.due_date||""))$("ocrDate").value=ai.due_date;
-      if(["Tarea","Examen","Trabajo","Lectura","Personal"].includes(ai.task_type))$("ocrType").value=ai.task_type;
-      $("ocrStatus").textContent="MSB Intelligence interpretó la actividad. Revisa los campos antes de guardar.";
-    }catch(aiErr){$("ocrStatus").textContent="OCR terminado; IA local no disponible. Se muestran las sugerencias básicas. "+aiErr.message;}
+      const ai=await callMSBAI("Analiza TODO el texto de una captura académica y extrae TODAS las actividades independientes que una persona deba realizar o atender. No elijas solo la principal ni combines actividades distintas. Devuelve JSON con clave tasks: arreglo de objetos {title, subject, due_date, task_type, description, due_time, confidence, needs_review}. due_date en YYYY-MM-DD o cadena vacía; due_time HH:MM o vacío; task_type solo Tarea, Examen, Trabajo, Lectura o Personal. Cada examen, entrega, lectura, foro, cuestionario o actividad distinta debe ser un elemento separado. Ignora navegación, botones y avisos que no requieran acción. No inventes fechas, horas, materias ni detalles; si hay duda usa cadena vacía y needs_review=true. Si el mismo pendiente aparece repetido, evita duplicarlo. Si no hay actividades, devuelve tasks: [].",text);
+      detected=Array.isArray(ai.tasks)?ai.tasks:[];
+      $("ocrStatus").textContent="MSB Intelligence encontró "+detected.length+" actividad(es). Revisa y corrige antes de guardar.";
+    }catch(aiErr){
+      detected=[{title:ocrGuessTitle(text),subject:ocrGuessSubject(text),due_date:ocrDateFromText(text),task_type:ocrGuessType(text),description:"",due_time:"",needs_review:true}];
+      $("ocrStatus").textContent="OCR terminado, pero la IA local no respondió. Se muestra una sugerencia básica para revisar. "+aiErr.message;
+    }
+    detected=detected.filter(t=>String(t.title||t.description||"").trim()).map(t=>({title:String(t.title||t.description||"Actividad sin título"),subject:String(t.subject||""),due_date:/^\d{4}-\d{2}-\d{2}$/.test(t.due_date||"")?t.due_date:"",task_type:["Tarea","Examen","Trabajo","Lectura","Personal"].includes(t.task_type)?t.task_type:"Tarea",description:String(t.description||""),due_time:/^([01]\d|2[0-3]):[0-5]\d$/.test(t.due_time||"")?t.due_time:"",needs_review:!!t.needs_review}));
+    renderOcrTaskReview(detected);
     $("ocrReview").classList.remove("hidden");
     $("ocrProgress").style.width="100%"; $("ocrPercent").textContent="100%";
   } catch(err) {
@@ -716,20 +714,26 @@ $("analyzeImage").addEventListener("click", async ()=>{
     $("analyzeImage").disabled=false;
   }
 });
+function escapeOcrHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function renderOcrTaskReview(items){
+  const host=$("ocrTaskList");
+  if(!items.length){host.innerHTML='<p class="notice">No se identificaron actividades claras. Revisa el texto reconocido o intenta con una captura más nítida.</p>';return;}
+  host.innerHTML='<p class="muted small">Separa cada actividad. Desmarca las que no quieras guardar.</p>'+items.map((t,i)=>`<div class="card" style="margin:10px 0;padding:12px"><label><input type="checkbox" class="ocr-include" data-i="${i}" checked> Incluir actividad ${i+1}</label><label>Actividad</label><input class="ocr-title" data-i="${i}" value="${escapeOcrHtml(t.title)}"><div class="grid"><div><label>Materia</label><input class="ocr-subject" data-i="${i}" value="${escapeOcrHtml(t.subject)}" placeholder="Sin identificar"></div><div><label>Fecha límite</label><input type="date" class="ocr-date" data-i="${i}" value="${escapeOcrHtml(t.due_date)}"></div></div><div class="grid"><div><label>Tipo</label><select class="ocr-type" data-i="${i}">${["Tarea","Examen","Trabajo","Lectura","Personal"].map(x=>`<option ${t.task_type===x?'selected':''}>${x}</option>`).join('')}</select></div><div><label>Hora (si aparece)</label><input class="ocr-time" data-i="${i}" type="time" value="${escapeOcrHtml(t.due_time)}"></div></div>${t.description?`<p class="muted small">${escapeOcrHtml(t.description)}</p>`:''}${t.needs_review?'<p class="notice">Revisar: hay datos incompletos o dudosos.</p>':''}</div>`).join('');
+}
 $("saveOcrTask").addEventListener("click", ()=>{
-  const name=$("ocrTaskTitle").value.trim();
-  if(!name)return alert("Escribe o corrige el nombre de la tarea antes de guardarla.");
-  tasks.unshift({
-    id:Date.now(),client_uid:crypto.randomUUID?crypto.randomUUID():("msb-"+Date.now()),name,subject:$("ocrSubject").value.trim(),date:$("ocrDate").value,
-    type:$("ocrType").value,done:false,evidence:ocrEvidenceData,
-    evidenceName:ocrSelectedFile?.name||"captura-analizada"
+  const cards=[...$("ocrTaskList").querySelectorAll(".card")];
+  const selected=cards.filter(card=>card.querySelector(".ocr-include")?.checked);
+  if(!selected.length)return alert("Selecciona al menos una actividad para guardar.");
+  const newTasks=[];
+  selected.forEach((card,i)=>{
+    const name=card.querySelector(".ocr-title")?.value.trim(); if(!name)return;
+    newTasks.push({id:Date.now()+i,client_uid:crypto.randomUUID?crypto.randomUUID():("msb-"+Date.now()+"-"+i),name,subject:card.querySelector(".ocr-subject")?.value.trim()||"",date:card.querySelector(".ocr-date")?.value||"",type:card.querySelector(".ocr-type")?.value||"Tarea",done:false,evidence:ocrEvidenceData,evidenceName:ocrSelectedFile?.name||"captura-analizada"});
   });
-  write("msb_tasks",tasks);
-  renderTasks();
-  scheduleCloudSync(100);
+  if(!newTasks.length)return alert("Añade un nombre a por lo menos una actividad.");
+  tasks.unshift(...newTasks); write("msb_tasks",tasks); renderTasks(); scheduleCloudSync(100);
   $("ocrImage").value=""; $("ocrPreview").textContent="Imagen procesada. Puedes subir otra captura.";
   $("ocrReview").classList.add("hidden"); ocrSelectedFile=null; ocrEvidenceData=null;
-  alert("Tarea guardada. Se sincronizará automáticamente cuando tengas conexión.");
+  alert(newTasks.length+" actividad(es) guardada(s) en tus pendientes. Se sincronizarán automáticamente cuando tengas conexión.");
 });
 
 
