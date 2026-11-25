@@ -30,15 +30,43 @@ input,select,textarea{width:100%;padding:12px;border:1px solid #d9e1e8;border-ra
 textarea{min-height:85px;resize:vertical}label{font-size:13px;font-weight:650;color:#415365}
 .task{display:flex;align-items:flex-start;gap:12px;padding:14px 12px;border:1px solid var(--line);border-left:5px solid #d69a36;border-radius:13px;margin:9px 0;background:#fff}.task.done{border-left-color:#287653;background:#f7fbf8}.task input{width:21px;height:21px;accent-color:#287653;flex:0 0 auto;margin:2px 0 0}.taskname{font-weight:650}.upload-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.upload-choice{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;border:1px solid #cbd7e1;border-radius:14px;background:#f7fafc;color:#29445b;font-weight:700;padding:12px;text-align:center}.upload-choice:active{background:#eaf1f6}.upload-hint{font-size:12px;color:var(--muted);margin-top:5px}.task:last-child{border:0}.task input{width:auto;margin:4px 0 0}.task.done .taskname{text-decoration:line-through;color:#83909c}
 .pill{font-size:11px;padding:4px 8px;border-radius:30px;background:#eaf3ee;color:var(--green);font-weight:700}.pill.amber{background:#fff3df;color:var(--amber)}
+#classList>.card{box-shadow:none;background:#fbfcfd}.class-session{border-top:1px solid var(--line)}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tile{background:#f7f9fb;border:1px solid var(--line);border-radius:14px;padding:14px}.tile b{display:block;margin:5px 0}
 .hidden{display:none!important}.notice{background:#fff8e9;border:1px solid #f1dfb9;border-radius:12px;padding:11px;font-size:13px;color:#71521c}.ocr-result{background:#f7f9fb;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}.progress{height:8px;background:#e7edf2;border-radius:20px;overflow:hidden}.progress>div{height:100%;width:0;background:#287653;transition:width .2s}
 .timer{font-size:42px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;margin:12px}
 .recording{color:#b43e3e;font-weight:750}.small{font-size:12px}.filelist{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 footer{text-align:center;color:#81909e;font-size:11px;padding:20px}
 @media(max-width:420px){.grid{grid-template-columns:1fr}.hello{font-size:23px}}
+
+/* Acceso obligatorio antes de mostrar las funciones de MSB */
+.auth-gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:22px;background:linear-gradient(145deg,#20364d,#315b79)}
+.auth-card{width:min(100%,430px);background:#fff;border-radius:22px;padding:26px;box-shadow:0 18px 55px #10243855}
+.auth-brand{display:flex;align-items:center;gap:12px;margin-bottom:25px}.auth-brand p{margin:3px 0 0;color:var(--muted);font-size:13px}.auth-card h2{margin:0 0 8px}.auth-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:8px 0 12px}
+body:not(.authenticated) header,body:not(.authenticated) nav,body:not(.authenticated) main,body:not(.authenticated) footer{display:none!important}
+body.authenticated #authGate{display:none}
+
 </style>
 </head>
 <body>
+
+<div id="authGate" class="auth-gate">
+ <div class="auth-card">
+  <div class="auth-brand"><div class="logo">🧠</div><div><h1>Mi Segundo Cerebro</h1><p>Tu vida académica, organizada.</p></div></div>
+  <h2>Bienvenido a tu segundo cerebro</h2>
+  <p class="muted">Inicia sesión o crea tu cuenta para entrar a tus tareas, horarios y herramientas de estudio.</p>
+  <label for="cloudEmail">Correo electrónico</label>
+  <input id="cloudEmail" type="email" autocomplete="username" placeholder="tu correo" required>
+  <label for="cloudPassword">Contraseña</label>
+  <input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Mínimo 8 caracteres" required>
+  <div class="auth-actions">
+   <button id="cloudSignIn">Iniciar sesión</button>
+   <button id="cloudSignUp" class="secondary">Crear cuenta</button>
+  </div>
+  <p id="authMessage" class="muted small" aria-live="polite">Tus datos estarán asociados a tu cuenta para que puedas acceder desde tus dispositivos.</p>
+  <p class="muted small">Al crear tu cuenta, utiliza un correo al que tengas acceso. Si se solicita confirmación, revisa tu bandeja de entrada.</p>
+ </div>
+</div>
+
 <header>
  <div class="headrow"><div class="logo">🧠</div><div><h1>Mi Segundo Cerebro</h1><p>Tu organizador personal · MSB Intelligence en la nube</p></div></div>
  <div id="headerDashboard" class="header-dashboard">
@@ -57,14 +85,8 @@ footer{text-align:center;color:#81909e;font-size:11px;padding:20px}
  <div id="cloudAccount" class="card">
  <div class="row between"><h3>☁️ Sincronización en la nube</h3><span id="cloudStatus" class="pill amber">Sin conectar</span></div>
  <p class="muted" id="cloudHint">Inicia sesión para sincronizar tus pendientes entre dispositivos.</p>
- <div id="cloudAuth">
-  <label for="cloudEmail">Correo electrónico</label><input id="cloudEmail" type="email" autocomplete="email" placeholder="tu correo">
-  <label for="cloudPassword">Contraseña</label><input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Crea una contraseña segura">
-  <div class="row" style="flex-wrap:wrap">
-   <button id="cloudSignIn">Iniciar sesión</button>
-   <button id="cloudSignUp" class="secondary">Crear cuenta</button>
-  </div>
-  <p class="muted small">Usa la misma cuenta en tu celular y computadora. Si Supabase solicita confirmar el correo, revisa tu bandeja de entrada.</p>
+ <div id="cloudAuth" class="hidden">
+  <p class="muted small">Cierra tu sesión para volver a la pantalla de acceso.</p>
  </div>
  <div id="cloudLogged" class="hidden">
   <p id="cloudUser" class="muted"></p>
@@ -164,11 +186,13 @@ footer{text-align:center;color:#81909e;font-size:11px;padding:20px}
   <p class="muted small">La IA visual interpreta las filas, columnas, días y horas. Revisa siempre las materias y horas antes de guardarlas.</p>
  </div>
  <div class="card">
-  <label>Materia o actividad</label><input id="className" placeholder="Ej. Embriología">
-  <div class="grid"><div><label>Día</label><select id="classDay"><option>Lunes</option><option>Martes</option><option>Miércoles</option><option>Jueves</option><option>Viernes</option><option>Sábado</option><option>Domingo</option></select></div><div><label>Hora de finalización</label><input id="classEnd" type="time"></div></div>
+  <h3>＋ Agregar una clase</h3>
+  <label for="className">Materia o actividad</label><input id="className" placeholder="Ej. Embriología">
+  <div class="grid"><div><label for="classDay">Día</label><select id="classDay"><option>Lunes</option><option>Martes</option><option>Miércoles</option><option>Jueves</option><option>Viernes</option><option>Sábado</option><option>Domingo</option></select></div><div><label for="classType">Tipo de sesión</label><select id="classType"><option value="Presencial">Presencial</option><option value="Virtual">Virtual</option><option value="Laboratorio">Laboratorio</option></select></div></div>
+  <div class="grid"><div><label for="classStart">Hora de inicio</label><input id="classStart" type="time"></div><div><label for="classEnd">Hora de finalización</label><input id="classEnd" type="time"></div></div>
   <button id="addClass">＋ Agregar a mi horario</button>
  </div>
- <div class="card"><h3>Clases registradas</h3><div id="classList" class="muted">Todavía no has agregado clases.</div></div>
+ <div class="card"><div class="row between"><h3>Mi horario</h3><span class="pill" id="classCount">0 sesiones</span></div><p class="muted small">Las sesiones se agrupan por materia. Puedes quitar un día sin eliminar los demás.</p><div id="classList" class="muted">Todavía no has agregado clases.</div></div>
  <div class="notice">Esta versión guarda tu horario, pero todavía no envía notificaciones automáticas al salir del aula. Esa función requiere integración móvil y permisos de notificación.</div>
 </section>
 
@@ -219,7 +243,7 @@ footer{text-align:center;color:#81909e;font-size:11px;padding:20px}
  <div class="notice">La transcripción se procesa en la nube cuando termina la grabación. Puedes revisar el texto y detectar tareas mencionadas. Para grabar clases completas, obtén autorización del docente y respeta las normas de tu universidad. Las grabaciones extensas pueden necesitar dividirse en fragmentos.</div>
 </section>
 </main>
-<footer>Mi Segundo Cerebro · Versión 4.1 · IA multimodelo, horarios y memoria de voz.</footer>
+<footer>Mi Segundo Cerebro · Versión 4.2 · Agenda agrupada y modalidades de clase.</footer>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>\n<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL = "https://wgkduvgciqzbvsvwxbvo.supabase.co";
@@ -240,6 +264,9 @@ async function cloudRefreshSession() {
   const { data, error } = await cloudClient.auth.getSession();
   if (error) { cloudMessage(error.message); return; }
   cloudUser = data.session?.user || null;
+  document.body.classList.toggle("authenticated", !!cloudUser);
+  const gateMessage = document.getElementById("authMessage");
+  if (gateMessage && cloudUser) gateMessage.textContent = "Sesión iniciada correctamente.";
   document.getElementById("cloudAuth").classList.toggle("hidden", !!cloudUser);
   document.getElementById("cloudLogged").classList.toggle("hidden", !cloudUser);
   if (cloudUser) {
@@ -436,8 +463,24 @@ $('takeTaskPhoto').onclick=()=>$('taskCamera').click();
 $('taskCamera').onchange=()=>{if($('taskCamera').files?.[0]){const transfer=new DataTransfer();transfer.items.add($('taskCamera').files[0]);$('taskEvidence').files=transfer.files;$('taskEvidence').dispatchEvent(new Event('change'));}};
 $('taskEvidence').onchange=async()=>{const file=$('taskEvidence').files[0];evidenceData=null;evidenceName=file?.name||'';$('evidencePreview').innerHTML='';if(!file)return;let info=document.createElement('div');info.textContent='Archivo seleccionado: '+file.name;$('evidencePreview').append(info);if(file.type.startsWith('image/')){try{const data=await new Promise((resolve,reject)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const scale=Math.min(1,1400/Math.max(img.width,img.height));const canvas=document.createElement('canvas');canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);URL.revokeObjectURL(url);resolve(canvas.toDataURL('image/jpeg',.72))};img.onerror=reject;img.src=url});evidenceData=data;let preview=document.createElement('img');preview.src=data;preview.style='display:block;max-width:100%;max-height:190px;border-radius:10px;margin-top:8px';$('evidencePreview').append(preview)}catch(e){info.textContent+=' · No se pudo mostrar la vista previa.'}}};
 $('addTask').onclick=()=>{let name=$('taskName').value.trim();if(!name)return alert('Escribe el nombre del pendiente.');tasks.unshift({id:Date.now(),client_uid:crypto.randomUUID?crypto.randomUUID():('msb-'+Date.now()),name,subject:$('taskSubject').value.trim(),date:$('taskDate').value,type:$('taskType').value,done:false,evidence:evidenceData,evidenceName});write('msb_tasks',tasks);scheduleCloudSync();$('taskName').value='';$('taskSubject').value='';$('taskDate').value='';$('taskEvidence').value='';$('evidencePreview').textContent='Puedes subir una captura de Moodle/Mode, Classroom, WhatsApp, una pizarra o un documento.';evidenceData=null;evidenceName='';renderTasks()};
-function renderClasses(){$('classList').innerHTML='';if(!classes.length){$('classList').textContent='Todavía no has agregado clases.';return}classes.forEach(c=>{let p=document.createElement('p');p.textContent=`${c.day} · ${c.start ? c.start+'–' : ''}${c.end} — ${c.name} `;let b=document.createElement('button');b.className='danger';b.textContent='Quitar';b.onclick=()=>{classes=classes.filter(x=>x.id!==c.id);write('msb_classes',classes);renderClasses()};p.append(b);$('classList').append(p)})}
-$('addClass').onclick=()=>{let name=$('className').value.trim(),end=$('classEnd').value;if(!name||!end)return alert('Completa la materia y la hora de finalización.');classes.push({id:Date.now(),name,day:$('classDay').value,end});write('msb_classes',classes);$('className').value='';$('classEnd').value='';renderClasses()};
+const classDayOrder=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+function classKind(c){return c.type||c.modality||'Por confirmar'}
+function renderClasses(){
+ const root=$('classList');root.innerHTML='';$('classCount').textContent=classes.length+' sesiones';
+ if(!classes.length){root.textContent='Todavía no has agregado clases.';return;}
+ const groups=new Map();
+ classes.forEach(c=>{const key=(c.name||'Sin nombre').trim().toLocaleLowerCase('es')+'|'+classKind(c);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(c)});
+ [...groups.values()].sort((a,b)=>(a[0].name||'').localeCompare(b[0].name||'','es')).forEach(sessions=>{
+  const card=document.createElement('div');card.className='card';card.style.margin='10px 0';
+  const head=document.createElement('div');head.className='row between';
+  const name=document.createElement('strong');name.textContent=sessions[0].name||'Materia sin nombre';
+  const kind=document.createElement('span');kind.className='pill';kind.textContent=classKind(sessions[0]);head.append(name,kind);card.append(head);
+  sessions.sort((a,b)=>classDayOrder.indexOf(a.day)-classDayOrder.indexOf(b.day)||(a.start||'').localeCompare(b.start||''));
+  sessions.forEach(c=>{const line=document.createElement('div');line.className='row between';line.style.cssText='padding:9px 0;border-top:1px solid var(--line);gap:8px';const info=document.createElement('div');info.style.flex='1';const day=document.createElement('strong');day.textContent=c.day||'Día sin definir';const time=document.createElement('div');time.className='muted small';time.textContent=(c.start||c.end)?((c.start||'Hora no definida')+(c.end?'–'+c.end:'')):'Horario por confirmar';info.append(day,time);const del=document.createElement('button');del.className='danger';del.textContent='Quitar día';del.setAttribute('aria-label','Quitar '+c.day+' de '+(c.name||'la materia'));del.onclick=()=>{classes=classes.filter(x=>x.id!==c.id);write('msb_classes',classes);renderClasses()};line.append(info,del);card.append(line)});
+  root.append(card);
+ });
+}
+$('addClass').onclick=()=>{let name=$('className').value.trim(),start=$('classStart').value,end=$('classEnd').value;if(!name||!end)return alert('Completa la materia y la hora de finalización.');if(start&&end<=start)return alert('La hora de finalización debe ser posterior a la de inicio.');classes.push({id:Date.now()+Math.random(),name,day:$('classDay').value,start,end,type:$('classType').value});write('msb_classes',classes);$('className').value='';$('classStart').value='';$('classEnd').value='';renderClasses()};
 function renderTopics(){$('topicList').innerHTML='';if(!topics.length){$('topicList').textContent='Todavía no hay temas registrados.';return}topics.forEach(t=>{let p=document.createElement('div');p.className='card';let b=document.createElement('b');b.textContent=t.subject+' — '+t.topic;p.append(b);let s=document.createElement('div');s.className='muted small';s.textContent=t.files?'('+t.files+' imagen(es) de origen)':'';p.append(s);if(t.outline){let details=document.createElement('details');details.style.marginTop='8px';let summary=document.createElement('summary');summary.textContent='Ver temario guardado';let pre=document.createElement('pre');pre.style='white-space:pre-wrap;font:inherit;font-size:13px;margin-top:8px';pre.textContent=t.outline;details.append(summary,pre);p.append(details)}$('topicList').append(p)})}
 $('saveTopic').onclick=()=>{let topic=$('topic').value.trim();if(!topic)return alert('Escribe el título o tema.');let f=$('studyFiles').files.length;topics.unshift({subject:$('subject').value,topic,files:f});write('msb_topics',topics);$('topic').value='';$('studyFiles').value='';renderTopics();alert('Tema registrado. Los archivos no se suben a un servidor en esta versión.')};
 let selectedMin=25,remaining=1500,interval=null;
@@ -451,23 +494,41 @@ $('fullMode').onclick=()=>{if(recorder?.state==='recording')return;recordMode='c
 $('recordStart').onclick=async()=>{try{if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw new Error('Este navegador no permite grabar audio desde esta página. Prueba en Chrome y abre el archivo desde un contexto compatible.');stream=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];recorder=new MediaRecorder(stream);recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=async()=>{let blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});let filename='clase-'+new Date().toISOString().replace(/[:.]/g,'-')+'.webm';let url=URL.createObjectURL(blob);let a=document.createElement('a');a.href=url;a.download=filename;a.textContent='Descargar grabación ('+recordMode+')';a.style.display='block';a.style.margin='8px 0';$('recordings').prepend(a);stream?.getTracks().forEach(t=>t.stop());$('recordStatus').textContent='Grabación lista. Transcribiendo con IA…';$('voiceTranscriptPanel').classList.remove('hidden');try{const transcript=await transcribeMSBAudio(blob);$('voiceTranscript').value=transcript;$('recordStatus').textContent=transcript?'Transcripción lista. Revísala y detecta tareas si corresponde.':'No se detectó voz clara en la grabación.';}catch(txErr){$('recordStatus').textContent='No se pudo transcribir: '+txErr.message+' La grabación descargada se conserva.';}if(cloudUser){try{const path=cloudUser.id+'/'+crypto.randomUUID()+'.webm';const {error:upErr}=await cloudClient.storage.from('voice-recordings').upload(path,blob,{contentType:blob.type||'audio/webm',upsert:false});if(upErr)throw upErr;const duration=Math.round((Date.now()-startedAt)/1000);const {error:metaErr}=await cloudClient.from('voice_recordings').insert({user_id:cloudUser.id,file_path:path,file_name:filename,recording_mode:recordMode,duration_seconds:duration,markers:marks.slice()});if(metaErr){await cloudClient.storage.from('voice-recordings').remove([path]);throw metaErr;}$('recordStatus').textContent='Grabación guardada en la nube. Ya podrás escucharla desde tu teléfono y computadora.';await loadCloudRecordings();}catch(err){$('recordStatus').textContent='No se pudo guardar en la nube: '+err.message+' Puedes descargar el audio como respaldo.';}}};startedAt=Date.now();recorder.start();$('recordStart').disabled=true;$('recordStop').disabled=false;$('markImportant').disabled=false;$('recordStatus').innerHTML='<span class="recording">● Grabando: '+recordMode+'</span>'}catch(e){alert(e.message)}};
 $('recordStop').onclick=()=>{if(recorder&&recorder.state==='recording'){recorder.stop();$('recordStart').disabled=false;$('recordStop').disabled=true;$('markImportant').disabled=true}};
 $('markImportant').onclick=()=>{if(!recorder||recorder.state!=='recording')return;let sec=Math.floor((Date.now()-startedAt)/1000);let m=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');marks.push(m);let p=document.createElement('p');p.textContent='⭐ Momento importante · '+m;$('markers').append(p)};
+const authFeedback = (message) => {
+  const el = $("authMessage");
+  if (el) el.textContent = message;
+};
 document.getElementById("cloudSignUp").onclick = async () => {
+  if (!cloudClient) return authFeedback("No se pudo conectar con el servicio de cuentas. Comprueba tu conexión e inténtalo de nuevo.");
   const email=$("cloudEmail").value.trim(), password=$("cloudPassword").value;
-  if(!email || password.length < 8) return alert("Escribe tu correo y una contraseña de al menos 8 caracteres.");
-  const { error } = await cloudClient.auth.signUp({ email, password });
-  if(error) return alert("No se pudo crear la cuenta: " + error.message);
-  alert("Cuenta creada. Si Supabase solicita confirmación, revisa tu correo y confirma la dirección antes de iniciar sesión.");
-  await cloudRefreshSession();
-  setupTaskRealtime();
-  await cloudSyncAll();
+  if(!email || password.length < 8) return authFeedback("Escribe un correo válido y una contraseña de al menos 8 caracteres.");
+  const button=$("cloudSignUp"); button.disabled=true; authFeedback("Creando tu cuenta…");
+  try {
+    const { data, error } = await cloudClient.auth.signUp({ email, password });
+    if(error) throw error;
+    if (data.session) {
+      await cloudRefreshSession();
+      setupTaskRealtime();
+      await cloudSyncAll();
+    } else {
+      authFeedback("Cuenta creada. Revisa tu correo, confirma la dirección y después inicia sesión.");
+    }
+  } catch (e) { authFeedback("No se pudo crear la cuenta: " + e.message); }
+  finally { button.disabled=false; }
 };
 document.getElementById("cloudSignIn").onclick = async () => {
+  if (!cloudClient) return authFeedback("No se pudo conectar con el servicio de cuentas. Comprueba tu conexión e inténtalo de nuevo.");
   const email=$("cloudEmail").value.trim(), password=$("cloudPassword").value;
-  const { error } = await cloudClient.auth.signInWithPassword({ email, password });
-  if(error) return alert("No se pudo iniciar sesión: " + error.message);
-  await cloudRefreshSession();
-  setupTaskRealtime();
-  await cloudSyncAll();
+  if(!email || !password) return authFeedback("Escribe tu correo y contraseña.");
+  const button=$("cloudSignIn"); button.disabled=true; authFeedback("Iniciando sesión…");
+  try {
+    const { error } = await cloudClient.auth.signInWithPassword({ email, password });
+    if(error) throw error;
+    await cloudRefreshSession();
+    setupTaskRealtime();
+    await cloudSyncAll();
+  } catch (e) { authFeedback("No se pudo iniciar sesión: " + e.message); }
+  finally { button.disabled=false; }
 };
 document.getElementById("cloudSignOut").onclick = async () => {
   await cloudClient.auth.signOut();
@@ -786,8 +847,8 @@ $('analyzeSchedule').addEventListener('click',async()=>{
     scheduleRowsDraft=[];
     try{
       const imageData=await makeOcrEvidence(scheduleImageFile);
-      const ai=await callMSBCloudAI({mode:"schedule",imageData,instruction:"Interpreta visualmente todas las tablas del horario. Cada fila de clase o laboratorio es un registro independiente. Relaciona correctamente las columnas de materia, días, hora inicial y final. Convierte AM/PM a formato 24 horas HH:MM. Ignora filas de encabezado y botones. No inventes valores; deja vacíos los campos dudosos."});
-      if(Array.isArray(ai.classes))scheduleRowsDraft=ai.classes.map(c=>({day:c.day||"",name:c.name||"",start:c.start||"",end:c.end||"",selected:true,source:"Interpretación visual de MSB Intelligence"})).filter(c=>c.name&&["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"].includes(c.day));
+      const ai=await callMSBCloudAI({mode:"schedule",imageData,instruction:"Interpreta visualmente todas las tablas del horario. Devuelve cada sesión con name, day, start, end y type. type debe ser Presencial, Virtual o Laboratorio solo cuando la imagen lo indique; si no se puede determinar, usa Presencial únicamente si está explícito y, si no, deja type vacío. Cada fila de clase o laboratorio es un registro independiente. Relaciona correctamente materia, días, hora inicial y final; si una materia tiene varios días, crea una sesión por día. Convierte AM/PM a HH:MM. No inventes datos; deja vacíos los campos dudosos."});
+      if(Array.isArray(ai.classes))scheduleRowsDraft=ai.classes.map(c=>({day:c.day||"",name:c.name||"",start:c.start||"",end:c.end||"",type:c.type||c.modality||"Por confirmar",selected:true,source:"Interpretación visual de MSB Intelligence"})).filter(c=>c.name&&["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"].includes(c.day));
       $('scheduleProgress').textContent="IA visual terminó de interpretar el horario.";
     }catch(visionErr){
       if(!window.Tesseract)throw visionErr;
@@ -796,8 +857,8 @@ $('analyzeSchedule').addEventListener('click',async()=>{
       const recognized=(result.data.text||"").trim();
       if(recognized){
         try{
-          const ai=await callMSBCloudAI({mode:"schedule",sourceText:recognized,instruction:"Organiza el texto OCR de un horario en filas de clases. No inventes datos ni combines clases."});
-          if(Array.isArray(ai.classes))scheduleRowsDraft=ai.classes.map(c=>({day:c.day||"",name:c.name||"",start:c.start||"",end:c.end||"",selected:true,source:"OCR + IA"})).filter(c=>c.name&&["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"].includes(c.day));
+          const ai=await callMSBCloudAI({mode:"schedule",sourceText:recognized,instruction:"Organiza el texto OCR de un horario en sesiones con name, day, start, end y type (Presencial, Virtual o Laboratorio solo si aparece indicado). Una sesión por día. No inventes datos ni combines clases."});
+          if(Array.isArray(ai.classes))scheduleRowsDraft=ai.classes.map(c=>({day:c.day||"",name:c.name||"",start:c.start||"",end:c.end||"",type:c.type||c.modality||"Por confirmar",selected:true,source:"OCR + IA"})).filter(c=>c.name&&["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"].includes(c.day));
         }catch(_){scheduleRowsDraft=parseScheduleText(recognized);}
       }
     }
@@ -811,9 +872,10 @@ $('analyzeSchedule').addEventListener('click',async()=>{
       const day=document.createElement('select');['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'].forEach(d=>{const o=document.createElement('option');o.textContent=d;o.value=d;day.append(o)});day.value=r.day;day.onchange=()=>r.day=day.value;
       const startTime=document.createElement('input');startTime.type='time';startTime.value=r.start;startTime.onchange=()=>r.start=startTime.value;
       const end=document.createElement('input');end.type='time';end.value=r.end;end.onchange=()=>r.end=end.value;
+      const type=document.createElement('select');['Por confirmar','Presencial','Virtual','Laboratorio'].forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;type.append(o)});type.value=r.type||'Por confirmar';type.onchange=()=>r.type=type.value;
       const label=document.createElement('label');label.textContent='Guardar esta clase';title.append(label);
-      const l1=document.createElement('label');l1.textContent='Materia';const l2=document.createElement('label');l2.textContent='Día';const l3=document.createElement('label');l3.textContent='Hora de inicio';const l4=document.createElement('label');l4.textContent='Hora de finalización';
-      wrap.append(title,l1,name,l2,day,l3,startTime,l4,end);$('scheduleRows').append(wrap);
+      const l1=document.createElement('label');l1.textContent='Materia';const l2=document.createElement('label');l2.textContent='Día';const l3=document.createElement('label');l3.textContent='Hora de inicio';const l4=document.createElement('label');l4.textContent='Hora de finalización';const l5=document.createElement('label');l5.textContent='Tipo de sesión';
+      wrap.append(title,l1,name,l2,day,l3,startTime,l4,end,l5,type);$('scheduleRows').append(wrap);
     });
     $('scheduleProgress').textContent=`Encontré ${scheduleRowsDraft.length} posible(s) clase(s). Revisa los datos antes de guardar.`;$('scheduleReview').classList.remove('hidden');
   }catch(err){$('scheduleProgress').textContent='No se pudo leer la imagen: '+(err.message||err);}
@@ -822,7 +884,7 @@ $('analyzeSchedule').addEventListener('click',async()=>{
 $('saveScheduleRows').onclick=()=>{
   const selected=scheduleRowsDraft.filter(r=>r.selected && r.name.trim() && r.day && r.end);
   if(!selected.length)return alert('Marca al menos una clase y confirma su materia, día y hora de finalización.');
-  selected.forEach(r=>classes.push({id:Date.now()+Math.random(),name:r.name.trim(),day:r.day,end:r.end,start:r.start||''}));
+  selected.forEach(r=>classes.push({id:Date.now()+Math.random(),name:r.name.trim(),day:r.day,end:r.end,start:r.start||'',type:r.type||'Por confirmar'}));
   write('msb_classes',classes);renderClasses();
   $('scheduleProgress').textContent=`Se guardaron ${selected.length} clase(s) en tu agenda.`;
   $('scheduleReview').classList.add('hidden');
@@ -854,7 +916,8 @@ $("saveAIStudyTopic").onclick=()=>{
   write("msb_topics",topics);renderTopics();$("studyOutlineReview").classList.add("hidden");$("studyAIStatus").textContent="Temario guardado en este dispositivo.";
 };
 
-renderTasks();renderClasses();renderTopics();showTimer();cloudRefreshSession();checkMSBAI(false);
+renderTasks();renderClasses();renderTopics();showTimer();
+(async()=>{ await cloudRefreshSession(); if(cloudUser){ setupTaskRealtime(); await cloudSyncAll().catch(e=>console.warn("No se pudo completar la sincronización inicial:",e)); checkMSBAI(false); } })();
 </script>
 
 <style>
