@@ -761,19 +761,85 @@ $('taskEvidence').onchange=async()=>{const file=$('taskEvidence').files[0];evide
 $('addTask').onclick=()=>{let name=$('taskName').value.trim();if(!name)return alert('Escribe el nombre del pendiente.');tasks.unshift({id:Date.now(),client_uid:crypto.randomUUID?crypto.randomUUID():('msb-'+Date.now()),name,subject:$('taskSubject').value.trim(),date:$('taskDate').value,type:$('taskType').value,done:false,evidence:evidenceData,evidenceName});write('msb_tasks',tasks);scheduleCloudSync();$('taskName').value='';$('taskSubject').value='';$('taskDate').value='';$('taskEvidence').value='';$('evidencePreview').textContent='Puedes subir una captura de Moodle/Mode, Classroom, WhatsApp, una pizarra o un documento.';evidenceData=null;evidenceName='';renderTasks()};
 const classDayOrder=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
 function classKind(c){return c.type||c.modality||'Por confirmar'}
+function queueClassDeletion(c){
+ if(c.cloudId||c.client_uid){
+  const q=readForUser('msb_class_deletions',[],cloudUser?.id);
+  q.push({cloudId:c.cloudId||null,client_uid:c.client_uid||null});
+  writeForUser('msb_class_deletions',q,cloudUser?.id);
+ }
+}
 function renderClasses(){
  if(typeof calendarRender==='function')calendarRender();
  const root=$('classList');root.innerHTML='';$('classCount').textContent=classes.length+' sesiones';
  if(!classes.length){root.textContent='Todavía no has agregado clases.';return;}
  const groups=new Map();
- classes.forEach(c=>{const key=(c.name||'Sin nombre').trim().toLocaleLowerCase('es')+'|'+classKind(c);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(c)});
+ classes.forEach(c=>{
+  const key=(c.name||'Sin nombre').trim().toLocaleLowerCase('es')+'|'+classKind(c)+'|'+(c.start||'')+'|'+(c.end||'');
+  if(!groups.has(key))groups.set(key,[]);groups.get(key).push(c);
+ });
  [...groups.values()].sort((a,b)=>(a[0].name||'').localeCompare(b[0].name||'','es')).forEach(sessions=>{
-  const card=document.createElement('div');card.className='card';card.style.margin='10px 0';
+  sessions.sort((a,b)=>classDayOrder.indexOf(a.day)-classDayOrder.indexOf(b.day));
+  const first=sessions[0],card=document.createElement('div');card.className='card';card.style.margin='10px 0';
   const head=document.createElement('div');head.className='row between';
-  const name=document.createElement('strong');name.textContent=sessions[0].name||'Materia sin nombre';
-  const kind=document.createElement('span');kind.className='pill';kind.textContent=classKind(sessions[0]);head.append(name,kind);card.append(head);
-  sessions.sort((a,b)=>classDayOrder.indexOf(a.day)-classDayOrder.indexOf(b.day)||(a.start||'').localeCompare(b.start||''));
-  sessions.forEach(c=>{const line=document.createElement('div');line.className='row between';line.style.cssText='padding:9px 0;border-top:1px solid var(--line);gap:8px';const info=document.createElement('div');info.style.flex='1';const day=document.createElement('strong');day.textContent=c.day||'Día sin definir';const time=document.createElement('div');time.className='muted small';time.textContent=(c.start||c.end)?((c.start||'Hora no definida')+(c.end?'–'+c.end:'')):'Horario por confirmar';info.append(day,time);const del=document.createElement('button');del.className='danger';del.textContent='Quitar día';del.setAttribute('aria-label','Quitar '+c.day+' de '+(c.name||'la materia'));del.onclick=()=>{if(c.cloudId||c.client_uid){const q=readForUser('msb_class_deletions',[],cloudUser?.id);q.push({cloudId:c.cloudId||null,client_uid:c.client_uid||null});writeForUser('msb_class_deletions',q,cloudUser?.id);}classes=classes.filter(x=>x.id!==c.id);write('msb_classes',classes);renderClasses();if(cloudUser)scheduleCloudSync(200);};line.append(info,del);card.append(line)});
+  const title=document.createElement('div');title.style.flex='1';
+  const name=document.createElement('strong');name.textContent=first.name||'Materia sin nombre';
+  const kind=document.createElement('span');kind.className='pill';kind.textContent=classKind(first);
+  title.append(name);head.append(title,kind);card.append(head);
+  const days=document.createElement('div');days.className='row';days.style.cssText='gap:6px;flex-wrap:wrap;margin:10px 0';
+  sessions.forEach(c=>{const b=document.createElement('span');b.className='pill';b.textContent=c.day||'Día pendiente';days.append(b);});
+  card.append(days);
+  const time=document.createElement('div');time.className='muted small';time.textContent=(first.start||'Hora no definida')+(first.end?' – '+first.end:'');card.append(time);
+  const actions=document.createElement('div');actions.className='row';actions.style.cssText='gap:8px;flex-wrap:wrap;margin-top:12px';
+  const edit=document.createElement('button');edit.className='secondary';edit.textContent='Editar materia';
+  const remove=document.createElement('button');remove.className='danger';remove.textContent='Eliminar materia';
+  actions.append(edit,remove);card.append(actions);
+  remove.onclick=()=>{
+   if(!confirm('¿Eliminar '+(first.name||'esta materia')+' y todas sus sesiones ('+sessions.length+')?'))return;
+   sessions.forEach(queueClassDeletion);
+   const ids=new Set(sessions.map(c=>c.id));classes=classes.filter(c=>!ids.has(c.id));
+   write('msb_classes',classes);renderClasses();if(cloudUser)scheduleCloudSync(0);
+  };
+  edit.onclick=()=>{
+   if(card.querySelector('.class-edit-panel'))return;
+   const panel=document.createElement('div');panel.className='class-edit-panel';panel.style.cssText='border-top:1px solid var(--line);margin-top:12px;padding-top:12px';
+   const addField=(labelText,el)=>{const l=document.createElement('label');l.textContent=labelText;panel.append(l,el);};
+   const nameInput=document.createElement('input');nameInput.value=first.name||'';addField('Nombre de la materia',nameInput);
+   const dayWrap=document.createElement('div');dayWrap.className='row';dayWrap.style.cssText='gap:8px;flex-wrap:wrap;margin:8px 0';
+   const selectedDays=new Set(sessions.map(c=>c.day));
+   ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'].forEach(d=>{
+    const l=document.createElement('label');l.style.cssText='display:flex;align-items:center;gap:4px';
+    const cb=document.createElement('input');cb.type='checkbox';cb.value=d;cb.checked=selectedDays.has(d);l.append(cb,document.createTextNode(d.slice(0,3)));dayWrap.append(l);
+   });
+   addField('Días de clase',dayWrap);
+   const startInput=document.createElement('input');startInput.type='time';startInput.value=first.start||'';addField('Hora de inicio',startInput);
+   const endInput=document.createElement('input');endInput.type='time';endInput.value=first.end||'';addField('Hora de finalización',endInput);
+   const typeSelect=document.createElement('select');
+   ['Presencial','Virtual','Laboratorio','Por confirmar'].forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;typeSelect.append(o)});
+   typeSelect.value=classKind(first);addField('Tipo de sesión',typeSelect);
+   const buttons=document.createElement('div');buttons.className='row';buttons.style.cssText='gap:8px;margin-top:12px';
+   const save=document.createElement('button');save.textContent='Guardar cambios';
+   const cancel=document.createElement('button');cancel.className='secondary';cancel.textContent='Cancelar';buttons.append(save,cancel);panel.append(buttons);card.append(panel);
+   cancel.onclick=()=>panel.remove();
+   save.onclick=()=>{
+    const newName=nameInput.value.trim(),newStart=startInput.value,newEnd=endInput.value;
+    const days=Array.from(dayWrap.querySelectorAll('input:checked')).map(x=>x.value);
+    if(!newName)return alert('Escribe el nombre de la materia.');
+    if(!days.length)return alert('Selecciona al menos un día.');
+    if(!newEnd)return alert('Indica la hora de finalización.');
+    if(newStart&&newEnd<=newStart)return alert('La hora de finalización debe ser posterior a la de inicio.');
+    const oldByDay=new Map(sessions.map(c=>[c.day,c]));
+    const retained=[];
+    days.forEach(day=>{
+     const old=oldByDay.get(day);
+     if(old){old.name=newName;old.start=newStart;old.end=newEnd;old.type=typeSelect.value;retained.push(old);}
+     else retained.push({id:Date.now()+Math.random(),client_uid:msbNewUid(),name:newName,day,start:newStart,end:newEnd,type:typeSelect.value});
+    });
+    sessions.filter(c=>!days.includes(c.day)).forEach(queueClassDeletion);
+    const sessionIds=new Set(sessions.map(c=>c.id));
+    classes=classes.filter(c=>!sessionIds.has(c.id)).concat(retained);
+    write('msb_classes',classes);renderClasses();if(cloudUser)scheduleCloudSync(0);
+   };
+  };
   root.append(card);
  });
 }
