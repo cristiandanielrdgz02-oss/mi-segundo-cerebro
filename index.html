@@ -280,7 +280,12 @@ footer{color:#858db5}
   <div id="scheduleProgress" class="muted small"></div>
   <div id="scheduleReview" class="hidden">
    <h3>Revisa las clases identificadas</h3>
-   <p class="muted small">Comprueba cada materia, día y hora. El OCR puede confundir números o columnas; solo se guardarán las filas que marques.</p>
+   <p class="muted small">Comprueba cada materia, día y hora. Solo se guardarán las filas que marques.</p>
+   <div class="row" style="gap:8px;flex-wrap:wrap;margin:10px 0">
+    <button type="button" class="secondary" id="scheduleSelectAll">✓ Seleccionar todas</button>
+    <button type="button" class="secondary" id="scheduleSelectNone">Quitar selección</button>
+    <span class="muted small" id="scheduleSelectionCount" aria-live="polite"></span>
+   </div>
    <div id="scheduleRows"></div>
    <button id="saveScheduleRows">＋ Guardar clases seleccionadas</button>
   </div>
@@ -1006,36 +1011,42 @@ const makeOcrEvidence = async (file) => new Promise((resolve,reject)=>{
   img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("No se pudo leer la imagen."));};
   img.src=url;
 });
-// Evidencia de alta resolución para horarios: evita reducir tablas pequeñas a 1400 px.
-// Mantiene proporción, mejora legibilidad y limita el tamaño del payload para el Worker.
+// Evidencia visual avanzada para horarios complejos: vista general + 3 recortes ampliados.
+// Los recortes se solapan para no cortar encabezados o filas entre segmentos.
 const makeScheduleEvidence = async (file) => new Promise((resolve,reject)=>{
   const url=URL.createObjectURL(file), img=new Image();
   img.onload=()=>{
     try{
-      const maxSide=2600, scale=Math.min(1,maxSide/Math.max(img.width,img.height));
-      const canvas=document.createElement('canvas');
-      canvas.width=Math.max(1,Math.round(img.width*scale));
-      canvas.height=Math.max(1,Math.round(img.height*scale));
-      const ctx=canvas.getContext('2d',{alpha:false});
-      ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-      ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
-      ctx.drawImage(img,0,0,canvas.width,canvas.height);
-      URL.revokeObjectURL(url);
-      let quality=.9, data=canvas.toDataURL('image/jpeg',quality);
-      // 8 MB es el límite por imagen del Worker; conservar calidad siempre que sea posible.
-      while(data.length>Math.ceil(8*1024*1024*4/3) && quality>.68){quality-=.06;data=canvas.toDataURL('image/jpeg',quality);}
-      if(data.length>Math.ceil(8*1024*1024*4/3)) throw new Error('La imagen sigue siendo demasiado grande. Recorta el horario y vuelve a intentarlo.');
-      resolve(data);
+      const maxSide=2200, maxImageChars=Math.ceil(5.2*1024*1024);
+      const encodeCrop=(sx,sy,sw,sh,upscale=true)=>{
+        const scale=Math.min(maxSide/Math.max(sw,sh),upscale?3:1);
+        const canvas=document.createElement('canvas');
+        canvas.width=Math.max(1,Math.round(sw*scale)); canvas.height=Math.max(1,Math.round(sh*scale));
+        const ctx=canvas.getContext('2d',{alpha:false}); ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
+        ctx.fillStyle='#fff'; ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.drawImage(img,sx,sy,sw,sh,0,0,canvas.width,canvas.height);
+        let quality=.86,data=canvas.toDataURL('image/jpeg',quality);
+        while(data.length>maxImageChars&&quality>.62){quality-=.06;data=canvas.toDataURL('image/jpeg',quality);}
+        if(data.length>maxImageChars)throw new Error('Uno de los recortes supera el límite de tamaño. Recorta la imagen y vuelve a intentarlo.');
+        return data;
+      };
+      const overview=encodeCrop(0,0,img.width,img.height,false);
+      const band=Math.ceil(img.height/3), overlap=Math.max(12,Math.round(band*.08)), tiles=[];
+      for(let i=0;i<3;i++){const sy=Math.max(0,i*band-overlap),ey=Math.min(img.height,(i+1)*band+overlap);tiles.push(encodeCrop(0,sy,img.width,ey-sy,true));}
+      URL.revokeObjectURL(url); resolve([overview,...tiles]);
     }catch(e){URL.revokeObjectURL(url);reject(e);}
   };
-  img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('No se pudo leer la imagen del horario.'));};
-  img.src=url;
+  img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('No se pudo leer la imagen del horario.'));}; img.src=url;
 });
-function msbNormalizeScheduleDay(value){
-  const v=String(value||'').trim().toLowerCase().replace(/[.]/g,'');
-  const days={lu:'Lunes',lun:'Lunes',lunes:'Lunes',ma:'Martes',mar:'Martes',martes:'Martes',mi:'Miércoles',mie:'Miércoles',miércoles:'Miércoles',miercoles:'Miércoles',ju:'Jueves',jue:'Jueves',jueves:'Jueves',vi:'Viernes',vie:'Viernes',viernes:'Viernes',sa:'Sábado',sab:'Sábado',sábado:'Sábado',domingo:'Domingo',do:'Domingo'};
-  return days[v]||'';
+function msbNormalizeScheduleDays(value){
+  const raw=String(value||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const tokens=[['miercoles','Miércoles'],['miércoles','Miércoles'],['martes','Martes'],['jueves','Jueves'],['viernes','Viernes'],['domingo','Domingo'],['sabado','Sábado'],['lunes','Lunes'],['lun','Lunes'],['mar','Martes'],['mie','Miércoles'],['jue','Jueves'],['vie','Viernes'],['sab','Sábado'],['dom','Domingo'],['lu','Lunes'],['ma','Martes'],['mi','Miércoles'],['ju','Jueves'],['vi','Viernes'],['sa','Sábado'],['do','Domingo']].sort((a,b)=>b[0].length-a[0].length);
+  const compact=raw.replace(/[^a-z]/g,'');
+  const days=[];let i=0;
+  while(i<compact.length){const hit=tokens.find(([key])=>compact.startsWith(key,i));if(!hit)return [];if(!days.includes(hit[1]))days.push(hit[1]);i+=hit[0].length;}
+  return days;
 }
+function msbNormalizeScheduleDay(value){return msbNormalizeScheduleDays(value)[0]||'';}
 function msbNormalizeScheduleTime(value){
   const v=String(value||'').trim().toUpperCase().replace(/\s+/g,'');
   if(!v)return '';
@@ -1047,12 +1058,12 @@ function msbNormalizeScheduleTime(value){
 }
 function msbNormalizeScheduleRows(classes,source){
   if(!Array.isArray(classes))return [];
-  const rows=classes.map(c=>{
-    const day=msbNormalizeScheduleDay(c.day||c.day_name||c.dia);
+  const rows=classes.flatMap(c=>{
+    const days=msbNormalizeScheduleDays(c.day||c.day_name||c.dia);
     const name=String(c.name||c.subject||c.course||c.materia||c.activity||'').trim();
     const rawType=String(c.type||c.modality||c.kind||c.session_type||'').toLowerCase();
     const type=/laborat|lab/.test(rawType)?'Laboratorio':/virtual|online|en.linea/.test(rawType)?'Virtual':/presencial|in.person/.test(rawType)?'Presencial':'Por confirmar';
-    return {day,name,start:msbNormalizeScheduleTime(c.start||c.start_time||c.hora_inicio),end:msbNormalizeScheduleTime(c.end||c.end_time||c.hora_fin),type,selected:true,source};
+    return days.map(day=>({day,name,start:msbNormalizeScheduleTime(c.start||c.start_time||c.hora_inicio),end:msbNormalizeScheduleTime(c.end||c.end_time||c.hora_fin),type,selected:true,source}));
   }).filter(c=>c.name&&c.day);
   const seen=new Set();
   return rows.filter(c=>{const k=[c.day,c.name.toLowerCase(),c.start,c.end,c.type].join('|');if(seen.has(k))return false;seen.add(k);return true;});
@@ -1269,10 +1280,10 @@ $('analyzeSchedule').addEventListener('click',async()=>{
   $('scheduleProgress').textContent='Preparando imagen en alta resolución…';
   let visualError=null, ocrError=null, usedFallback=false;
   try{
-    const imageData=await makeScheduleEvidence(scheduleImageFile);
-    $('scheduleProgress').textContent='Enviando imagen completa a MSB Intelligence…';
+    const imageDatas=await makeScheduleEvidence(scheduleImageFile);
+    $('scheduleProgress').textContent='Preparé una vista general y 3 ampliaciones. Enviando las tablas a MSB Intelligence…';
     try{
-      const ai=await callMSBCloudAI({mode:'schedule',imageData,instruction:'Eres un lector experto de horarios universitarios. Examina visualmente la imagen completa, incluyendo encabezados, todas las tablas, filas y columnas. Devuelve TODAS las sesiones académicas como objetos {day,name,start,end,modality,kind,code,section,building,room}. Relaciona cada materia con sus días y horas según las celdas y encabezados; nunca asignes una hora a una materia de otra fila. Expande abreviaturas de días a nombres completos. Si una materia aparece en varios días, crea una sesión independiente por día. Convierte horas AM/PM y de 24 horas a HH:MM. Identifica laboratorio o virtual solo cuando esté indicado. No inventes datos: omite sesiones si no puedes determinar el día o la materia y deja vacías las horas dudosas. Devuelve todas las filas legibles, no solo la primera tabla.'});
+      const ai=await callMSBCloudAI({mode:'schedule',imageDatas,instruction:'Eres un lector experto de horarios universitarios. Recibirás una vista general y recortes ampliados de la misma imagen; no dupliques sesiones que aparezcan en más de un recorte. Examina encabezados, todas las tablas, filas y columnas. Devuelve TODAS las sesiones como {day,name,start,end,modality,kind,code,section,building,room}. Relaciona cada materia con su fila y columnas correctas. Los días pueden venir concatenados como LuMaMiJuVi o abreviados Lu, Ma, Mi, Ju, Vi, Sa, Do: expande cada día y crea una sesión independiente por día. Las horas pueden aparecer como 0900, 1000, 1300 o 09:00; interprétalas como HH:MM de 24 horas. No confundas sección con hora. Si una materia aparece en una tabla de modalidad presencial, virtual o laboratorios, conserva ese tipo. En laboratorios usa el día y las horas de la tabla de laboratorios, no las de la tabla presencial. No inventes datos; omite sesiones cuyo día o materia no se pueda determinar. Devuelve todas las filas legibles de todas las tablas.'});
       scheduleRowsDraft=msbNormalizeScheduleRows(ai.classes,'IA visual de MSB Intelligence');
       if(!scheduleRowsDraft.length)throw new Error('La IA respondió, pero no pudo identificar sesiones con materia y día válidos.');
       $('scheduleProgress').textContent='Lectura visual completada. Revisa las sesiones antes de guardarlas.';
@@ -1308,7 +1319,12 @@ $('analyzeSchedule').addEventListener('click',async()=>{
       for(const [txt,el] of [['Materia',name],['Día',day],['Hora de inicio',startTime],['Hora de finalización',finish],['Tipo de sesión',type]]){const l=document.createElement('label');l.textContent=txt;wrap.append(l,el);}
       wrap.prepend(title);$('scheduleRows').append(wrap);
     });
-    $('scheduleProgress').textContent=(usedFallback?'Se utilizó OCR de respaldo. ':'')+'Encontré '+scheduleRowsDraft.length+' sesión(es). Revisa materia, día y horas antes de guardar.';
+    const updateScheduleSelection=()=>{const n=scheduleRowsDraft.filter(r=>r.selected).length;$('scheduleSelectionCount').textContent=n+' de '+scheduleRowsDraft.length+' seleccionadas';};
+    $('scheduleSelectAll').onclick=()=>{scheduleRowsDraft.forEach(r=>r.selected=true);$('scheduleRows').querySelectorAll('input[type=checkbox]').forEach(c=>c.checked=true);updateScheduleSelection();};
+    $('scheduleSelectNone').onclick=()=>{scheduleRowsDraft.forEach(r=>r.selected=false);$('scheduleRows').querySelectorAll('input[type=checkbox]').forEach(c=>c.checked=false);updateScheduleSelection();};
+    $('scheduleRows').querySelectorAll('input[type=checkbox]').forEach(c=>c.addEventListener('change',updateScheduleSelection));
+    updateScheduleSelection();
+    $('scheduleProgress').textContent=(usedFallback?'Se utilizó OCR de respaldo. ':'')+'Encontré '+scheduleRowsDraft.length+' sesión(es). Puedes seleccionar todas o elegir individualmente.';
     $('scheduleReview').classList.remove('hidden');
   }catch(err){$('scheduleProgress').textContent='No se pudo leer el horario: '+(err.message||err);}
   finally{button.disabled=false;}
