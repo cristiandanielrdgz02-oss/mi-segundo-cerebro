@@ -627,7 +627,7 @@ async function cloudUploadTasks(userId, taskSnapshot) {
 async function cloudDownloadTasks(userId = cloudUser?.id) {
   if (!userId || cloudUser?.id !== userId) return;
   const { data, error } = await cloudClient.from("tasks")
-    .select("id,client_uid,title,description,task_type,due_at,status,subjects(name)")
+    .select("id,client_uid,title,description,task_type,due_at,status")
     .eq("user_id", userId)
     .order("created_at", { ascending: false });
   if (cloudUser?.id !== userId) return;
@@ -1008,7 +1008,13 @@ const makeOcrEvidence = async (file) => new Promise((resolve,reject)=>{
 });
 // MSB Intelligence Cloud: todas las llamadas pasan por Cloudflare Worker.
 const MSB_AI_ENDPOINT_KEY="msb_ai_endpoint_v1";
-function msbAIEndpoint(){return (localStorage.getItem(MSB_AI_ENDPOINT_KEY)||$("aiEndpoint")?.value||"https://msb-ai-api.cristiandanielrdgz02.workers.dev").trim().replace(/\/$/,"");}
+try {
+  const savedEndpoint = localStorage.getItem(MSB_AI_ENDPOINT_KEY);
+  if (savedEndpoint === "https://msb-ai-api.cristiandanielrdgz02.workers.dev") {
+    localStorage.setItem(MSB_AI_ENDPOINT_KEY, "https://msb-ai-api.cristiandanielrdgz.workers.dev");
+  }
+} catch (e) { console.warn("No se pudo actualizar la dirección guardada del servicio MSB:", e); }
+function msbAIEndpoint(){return (localStorage.getItem(MSB_AI_ENDPOINT_KEY)||$("aiEndpoint")?.value||"https://msb-ai-api.cristiandanielrdgz.workers.dev").trim().replace(/\/$/,"");}
 function setMSBAIStatus(label,ok=false){const b=$("aiStatus"),m=$("aiMessage");if(b){b.textContent=label;b.className=ok?"pill":"pill amber";}if(m)m.textContent=ok?"Servicio de IA disponible. El procesamiento se realiza en la nube.":label;}
 async function msbAuthToken(){
   if(!cloudClient)throw new Error("No se pudo inicializar Supabase.");
@@ -1061,7 +1067,7 @@ async function checkMSBAI(showAlert=false){
     const label=d.openaiFallbackConfigured?"Gemini + respaldo OpenAI":"Gemini";setMSBAIStatus("Conectada · "+label,true);if(showAlert)alert("MSB Intelligence está conectada. Proveedores configurados: "+label+". Transcripción: "+(d.transcriptionConfigured?"disponible":"pendiente de OpenAI")+".");return true;
   }catch(e){setMSBAIStatus(e.message);if(showAlert)alert("No se pudo conectar MSB Intelligence: "+e.message);return false;}
 }
-$("aiEndpoint").value=localStorage.getItem(MSB_AI_ENDPOINT_KEY)||"https://msb-ai-api.cristiandanielrdgz02.workers.dev";
+$("aiEndpoint").value=localStorage.getItem(MSB_AI_ENDPOINT_KEY)||"https://msb-ai-api.cristiandanielrdgz.workers.dev";
 $("aiEndpoint").addEventListener("change",()=>{localStorage.setItem(MSB_AI_ENDPOINT_KEY,$("aiEndpoint").value.trim());checkMSBAI(false);});
 $("testAI").onclick=()=>checkMSBAI(true);
 
