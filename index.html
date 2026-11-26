@@ -9,7 +9,7 @@
 <link rel="icon" href="/icons/icon-192.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/icon-192.svg">
 
-<title>Mi Segundo Cerebro 4.9</title>
+<title>Mi Segundo Cerebro 4.9.3</title>
 <style>
 :root{--navy:#20364d;--blue:#315b79;--bg:#f4f6f8;--card:#fff;--ink:#182534;--muted:#667586;--line:#e4e9ee;--green:#287653;--amber:#9b6818}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -47,7 +47,7 @@ body:not(.authenticated) header,body:not(.authenticated) nav,body:not(.authentic
 body.authenticated #authGate{display:none}
 
 
-/* ===== MSB 4.8 · identidad visual nocturna ===== */
+/* ===== MSB 4.9.3 · identidad visual nocturna ===== */
 :root{
  --navy:#090d20;--blue:#17264a;--bg:#090d1c;--card:#141a34;--ink:#f4f2ff;
  --muted:#a6accb;--line:#30375a;--green:#38d99b;--amber:#ffbf55;
@@ -337,12 +337,39 @@ footer{color:#858db5}
   <button id="saveTopic" class="secondary">Guardar solo el título manualmente</button>
  </div>
  <div class="card"><h3>Mi temario</h3><div id="topicList" class="muted">Todavía no hay temas registrados.</div></div>
+ <div class="card" id="quizStudio">
+  <h3>🧠 Centro de exámenes</h3>
+  <p class="muted">Crea cuestionarios manualmente o genera preguntas con IA a partir de tu temario. Revisa las preguntas antes de guardarlas.</p>
+  <label for="quizTitle">Nombre del examen</label><input id="quizTitle" placeholder="Ej. Repaso de la segunda semana">
+  <label for="quizSubject">Materia</label><input id="quizSubject" placeholder="Ej. Embriología">
+  <div class="grid">
+   <div><label for="quizCount">Cantidad de preguntas para IA</label><select id="quizCount"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></div>
+   <div><label for="quizDifficulty">Dificultad</label><select id="quizDifficulty"><option>Fácil</option><option selected>Intermedia</option><option>Difícil</option><option>Mixta</option></select></div>
+  </div>
+  <label for="quizSource">Material base para IA</label><select id="quizSource"><option value="current">Temario que estoy editando</option><option value="saved">Último temario guardado</option></select>
+  <button id="generateQuizAI" type="button">✨ Generar examen con IA</button>
+  <p id="quizAIStatus" class="muted small" aria-live="polite"></p>
+  <div class="notice">La generación automática debe usar únicamente el material seleccionado. Si falta información para una respuesta, la IA debe indicarlo en lugar de inventarla.</div>
+  <details style="margin-top:14px"><summary><b>Crear pregunta manualmente</b></summary>
+   <label for="manualQuestion">Pregunta</label><textarea id="manualQuestion" rows="2" placeholder="Escribe la pregunta"></textarea>
+   <label for="manualOptions">Opciones (una por línea; mínimo dos)</label><textarea id="manualOptions" rows="4" placeholder="Opción A
+Opción B
+Opción C
+Opción D"></textarea>
+   <label for="manualCorrect">Respuesta correcta (copia exactamente una opción)</label><input id="manualCorrect" placeholder="Respuesta correcta">
+   <label for="manualExplanation">Explicación (opcional)</label><textarea id="manualExplanation" rows="2" placeholder="Explica brevemente por qué es correcta"></textarea>
+   <button id="addManualQuestion" type="button" class="secondary">Añadir pregunta al examen</button>
+  </details>
+  <div id="quizDraftList" class="muted small">Todavía no hay preguntas en el examen.</div>
+  <button id="saveQuiz" type="button" disabled>Guardar examen</button>
+ </div>
+ <div class="card"><h3>Mis exámenes</h3><div id="quizList" class="muted">Todavía no has creado exámenes.</div></div>
  <div class="card">
   <h3>Modo concentración</h3><p class="muted">Elige una sesión corta para comenzar.</p>
   <div class="row"><button class="secondary duration" data-min="15">15 min</button><button class="duration" data-min="25">25 min</button><button class="secondary duration" data-min="40">40 min</button></div>
   <div class="timer" id="timer">25:00</div><div class="row"><button id="timerStart">Iniciar</button><button class="secondary" id="timerReset">Reiniciar</button></div><p class="muted small" id="timerStatus">Una sesión a la vez. Puedes pausar cuando lo necesites.</p>
  </div>
- <div class="notice">La creación de temarios usa IA visual en la nube. La ampliación con bibliografía y la generación automática de cuestionarios se añadirán después.</div>
+ <div class="notice">Los temarios y cuestionarios generados con IA deben revisarse antes de guardarse. Los exámenes se almacenan localmente en este dispositivo en esta versión.</div>
 </section>
 
 <section id="voice" class="panel">
@@ -363,7 +390,7 @@ footer{color:#858db5}
  <div class="notice">La transcripción se procesa en la nube cuando termina la grabación. Puedes revisar el texto y detectar tareas mencionadas. Para grabar clases completas, obtén autorización del docente y respeta las normas de tu universidad. Las grabaciones extensas pueden necesitar dividirse en fragmentos.</div>
 </section>
 </main>
-<footer>Mi Segundo Cerebro · Versión 4.9 · Sincronización académica por cuenta.</footer>
+<footer>Mi Segundo Cerebro · Versión 4.9.3 · Sincronización académica por cuenta.</footer>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -401,6 +428,8 @@ async function cloudRefreshSession() {
       tasks = read("msb_tasks", []);
       classes = read("msb_classes", []);
       topics = read("msb_topics", []);
+      quizzes = read("msb_quizzes", []);
+      if (typeof renderQuizList === "function") renderQuizList();
       tasks.forEach(getTaskUid);
       write("msb_tasks", tasks);
       renderTasks();
@@ -447,7 +476,7 @@ const getTaskUid = (task) => {
   if (!task.client_uid) task.client_uid = (crypto.randomUUID ? crypto.randomUUID() : "msb-" + Date.now() + "-" + Math.random().toString(16).slice(2));
   return task.client_uid;
 };
-const accountScopedKeys = new Set(["msb_tasks","msb_classes","msb_topics","msb_task_deletions","msb_class_deletions","msb_voice_transcripts"]);
+const accountScopedKeys = new Set(["msb_tasks","msb_classes","msb_topics","msb_task_deletions","msb_class_deletions","msb_voice_transcripts","msb_quizzes"]);
 const localStorageKeyForUser = (key, userId) => accountScopedKeys.has(key) && userId
   ? key + "::" + userId
   : key;
@@ -462,6 +491,12 @@ const writeForUser = (key, value, userId) => {
 };
 const readDeletionQueue = (userId = cloudUser?.id) => readForUser("msb_task_deletions", [], userId);
 const writeDeletionQueue = (items, userId = cloudUser?.id) => writeForUser("msb_task_deletions", items, userId);
+const matchesDeletion = (record, item) => Boolean(
+  (item.client_uid && record.client_uid && item.client_uid === record.client_uid) ||
+  (item.cloudId && record.cloudId && String(item.cloudId) === String(record.cloudId))
+);
+const isTaskTombstoned = (record, userId) => readDeletionQueue(userId).some(item => matchesDeletion(record, item));
+const isClassTombstoned = (record, userId) => readForUser("msb_class_deletions", [], userId).some(item => matchesDeletion(record, item));
 
 async function cloudProcessDeletions(userId) {
   let queue = readDeletionQueue(userId);
@@ -513,7 +548,7 @@ const msbWeekdayToNumber = day => ({Domingo:0,Lunes:1,Martes:2,'Miércoles':3,Ju
 const msbNumberToWeekday = n => ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][Number(n)] || 'Lunes';
 async function cloudSyncAcademicData(userId){
   if(!userId || cloudUser?.id!==userId) return;
-  const classSnapshot=readForUser('msb_classes',[],userId).map(c=>({...c,client_uid:c.client_uid||msbNewUid()}));
+  const classSnapshot=readForUser('msb_classes',[],userId).filter(c=>!isClassTombstoned(c,userId)).map(c=>({...c,client_uid:c.client_uid||msbNewUid()}));
   const topicSnapshot=readForUser('msb_topics',[],userId).map(t=>({...t,client_uid:t.client_uid||msbNewUid()}));
   writeForUser('msb_classes',classSnapshot,userId);
   writeForUser('msb_topics',topicSnapshot,userId);
@@ -534,6 +569,7 @@ async function cloudSyncAcademicData(userId){
 
   for(const c of classSnapshot){
     if(cloudUser?.id!==userId)return;
+    if(isClassTombstoned(c,userId)) continue;
     const weekday=msbWeekdayToNumber(c.day);
     if(weekday===undefined || !c.name?.trim() || !c.end) continue;
     const subjectId=await ensureCloudSubject(userId,c.name);
@@ -574,10 +610,10 @@ async function cloudSyncAcademicData(userId){
   if(cloudUser?.id!==userId)return;
 
   const remoteClassList=(remoteClasses||[]).map(r=>({id:'cloud-'+r.id,cloudId:r.id,client_uid:r.client_uid,
-    name:r.subjects?.name||'Materia',day:msbNumberToWeekday(r.weekday),start:r.start_time||'',end:r.end_time||'',type:r.session_type||'Por confirmar'}));
+    name:r.subjects?.name||'Materia',day:msbNumberToWeekday(r.weekday),start:r.start_time||'',end:r.end_time||'',type:r.session_type||'Por confirmar'})).filter(c=>!isClassTombstoned(c,userId));
   const remoteTopicList=(remoteTopics||[]).map(r=>({id:'cloud-'+r.id,cloudId:r.id,client_uid:r.client_uid,
     subject:r.subjects?.name||'',topic:r.title,outline:r.notes||'',files:0,progress:r.progress||0}));
-  const localClasses=readForUser('msb_classes',[],userId);
+  const localClasses=readForUser('msb_classes',[],userId).filter(c=>!isClassTombstoned(c,userId));
   const localTopics=readForUser('msb_topics',[],userId);
   const classUids=new Set(remoteClassList.map(x=>x.client_uid).filter(Boolean));
   const topicUids=new Set(remoteTopicList.map(x=>x.client_uid).filter(Boolean));
@@ -594,6 +630,8 @@ async function cloudUploadTasks(userId, taskSnapshot) {
   if (!userId || cloudUser?.id !== userId) return;
   for (const t of taskSnapshot) {
     if (cloudUser?.id !== userId) return;
+    // Una eliminación pendiente siempre gana frente a una copia antigua del snapshot.
+    if (isTaskTombstoned(t, userId)) continue;
     const uid = getTaskUid(t);
     const subjectId = await ensureCloudSubject(userId, t.subject);
     if (cloudUser?.id !== userId) return;
@@ -638,8 +676,9 @@ async function cloudUploadTasks(userId, taskSnapshot) {
   }
   // Solo guardar el resultado local si sigue activa la misma cuenta.
   if (cloudUser?.id === userId) {
-    tasks = taskSnapshot;
-    writeForUser("msb_tasks", taskSnapshot, userId);
+    const safeCurrentSnapshot = taskSnapshot.filter(t => !isTaskTombstoned(t, userId));
+    tasks = safeCurrentSnapshot;
+    writeForUser("msb_tasks", safeCurrentSnapshot, userId);
   }
 }
 
@@ -660,12 +699,12 @@ async function cloudDownloadTasks(userId = cloudUser?.id) {
       type: r.task_type || "Tarea", done: r.status === "completada",
       evidenceName: "", evidence: null
     };
-  });
+  }).filter(t => !isTaskTombstoned(t, userId));
   const currentLocal = readForUser("msb_tasks", [], userId);
   const remoteUids = new Set(remote.map(t => t.client_uid).filter(Boolean));
   const remoteIds = new Set(remote.map(t => String(t.cloudId)));
   const localOnly = currentLocal.filter(t =>
-    !remoteUids.has(t.client_uid) && !(t.cloudId && remoteIds.has(String(t.cloudId)))
+    !isTaskTombstoned(t, userId) && !remoteUids.has(t.client_uid) && !(t.cloudId && remoteIds.has(String(t.cloudId)))
   );
   if (cloudUser?.id !== userId) return;
   applyingCloudChanges = true;
@@ -691,7 +730,9 @@ async function cloudSyncAll() {
     cloudStatus("Sincronizando…");
     await cloudProcessDeletions(userId);
     if (cloudUser?.id !== userId) return;
-    await cloudUploadTasks(userId, taskSnapshot);
+    // El snapshot se toma antes de procesar la cola; filtrar tombstones evita resucitar tareas borradas.
+    const safeTaskSnapshot = taskSnapshot.filter(t => !isTaskTombstoned(t, userId));
+    await cloudUploadTasks(userId, safeTaskSnapshot);
     if (cloudUser?.id !== userId) return;
     await cloudDownloadTasks(userId);
     if (cloudUser?.id !== userId) return;
@@ -1456,6 +1497,57 @@ $("saveAIStudyTopic").onclick=()=>{
   topics.unshift({subject:$("subject").value,topic:$("topic").value.trim()||"Temario generado",files:studySelectedFiles.length,outline,sourceText:window.msbStudySourceText||""});
   write("msb_topics",topics);renderTopics();$("studyOutlineReview").classList.add("hidden");$("studyAIStatus").textContent="Temario guardado en este dispositivo.";
 };
+
+// Centro de exámenes 4.9.3. Los cuestionarios se guardan localmente por cuenta;
+// la sincronización entre dispositivos requiere una tabla Supabase específica y se deja explícita como pendiente.
+let quizDraftQuestions=[];
+let quizzes=read("msb_quizzes",[]);
+function renderQuizDraft(){
+ const host=$("quizDraftList");host.innerHTML="";
+ if(!quizDraftQuestions.length){host.textContent="Todavía no hay preguntas en el examen.";$ ("saveQuiz").disabled=true;return;}
+ quizDraftQuestions.forEach((q,i)=>{const box=document.createElement("div");box.className="ocr-result";const title=document.createElement("b");title.textContent=(i+1)+". "+q.question;const meta=document.createElement("p");meta.className="muted small";meta.textContent=q.options.length+" opciones · Correcta: "+q.answer;const del=document.createElement("button");del.type="button";del.className="danger";del.textContent="Quitar";del.onclick=()=>{quizDraftQuestions.splice(i,1);renderQuizDraft();};box.append(title,meta,del);host.append(box);});
+ $("saveQuiz").disabled=false;
+}
+function renderQuizList(){
+ const host=$("quizList");host.innerHTML="";
+ if(!quizzes.length){host.textContent="Todavía no has creado exámenes.";return;}
+ quizzes.forEach((quiz,index)=>{const box=document.createElement("div");box.className="ocr-result";const title=document.createElement("b");title.textContent=quiz.title;const meta=document.createElement("p");meta.className="muted small";meta.textContent=(quiz.subject||"Sin materia")+" · "+quiz.questions.length+" preguntas"+(quiz.lastScore!=null?" · Último resultado: "+quiz.lastScore+"%":"");const start=document.createElement("button");start.type="button";start.textContent="Resolver examen";start.onclick=()=>startQuizAttempt(quiz.id);const remove=document.createElement("button");remove.type="button";remove.className="danger";remove.style.marginLeft="7px";remove.textContent="Eliminar";remove.onclick=()=>{if(!confirm("¿Eliminar este examen de este dispositivo?"))return;quizzes=quizzes.filter(q=>q.id!==quiz.id);write("msb_quizzes",quizzes);renderQuizList();};box.append(title,meta,start,remove);host.append(box);});
+}
+$("addManualQuestion").onclick=()=>{
+ const question=$("manualQuestion").value.trim();const options=$("manualOptions").value.split("\n").map(x=>x.trim()).filter(Boolean);const answer=$("manualCorrect").value.trim();
+ if(!question||options.length<2||!answer)return alert("Completa la pregunta, al menos dos opciones y la respuesta correcta.");
+ if(!options.includes(answer))return alert("La respuesta correcta debe coincidir exactamente con una de las opciones.");
+ quizDraftQuestions.push({question,options,answer,explanation:$("manualExplanation").value.trim()});
+ $("manualQuestion").value="";$("manualOptions").value="";$("manualCorrect").value="";$("manualExplanation").value="";renderQuizDraft();
+};
+$("generateQuizAI").onclick=async()=>{
+ const status=$("quizAIStatus");let source="";
+ if($("quizSource").value==="current") source=$("studyOutlineText").value.trim();
+ else {const topic=topics.find(t=>t.outline);source=topic?.outline||"";if(topic&&!$("quizSubject").value)$("quizSubject").value=topic.subject||"";}
+ if(!source)return status.textContent="Primero genera o guarda un temario con contenido para usarlo como base.";
+ $("generateQuizAI").disabled=true;status.textContent="Preparando preguntas a partir del material…";
+ try{
+  const count=Number($("quizCount").value);const difficulty=$("quizDifficulty").value;
+  const result=await callMSBCloudAI({mode:"study",sourceText:source,instruction:"Crea un examen académico basado EXCLUSIVAMENTE en el material fuente. No uses conocimientos externos ni inventes. Devuelve un objeto JSON con title y questions; cada pregunta debe incluir question (texto), options (array de 4 opciones), answer (texto idéntico a una opción) y explanation (explicación basada en el material). Genera exactamente "+count+" preguntas de dificultad "+difficulty+". Varía los conceptos y evita duplicados. Si el material no permite crear suficientes preguntas válidas, devuelve solo las que sí estén sustentadas y explica la limitación en source_notes."});
+  const incoming=Array.isArray(result.questions)?result.questions:[];
+  const valid=incoming.filter(q=>q&&typeof q.question==="string"&&Array.isArray(q.options)&&q.options.length>=2&&q.options.includes(q.answer)).map(q=>({question:q.question.trim(),options:q.options.map(String),answer:String(q.answer),explanation:String(q.explanation||"")}));
+  if(!valid.length)throw new Error("La IA no devolvió preguntas con opciones y respuestas válidas. Intenta de nuevo o crea preguntas manualmente.");
+  quizDraftQuestions.push(...valid);if(!$("quizTitle").value.trim())$("quizTitle").value=result.title||"Examen de estudio";status.textContent="Se prepararon "+valid.length+" preguntas. Revísalas y elimina las que no correspondan antes de guardar."+(result.source_notes?.length?" Observaciones: "+result.source_notes.join("; "):"");renderQuizDraft();
+ }catch(err){status.textContent="No se pudo generar el examen: "+err.message;}
+ finally{$("generateQuizAI").disabled=false;}
+};
+$("saveQuiz").onclick=()=>{
+ if(!quizDraftQuestions.length)return;const title=$("quizTitle").value.trim()||"Examen sin título";
+ quizzes.unshift({id:msbNewUid(),title,subject:$("quizSubject").value.trim(),questions:quizDraftQuestions.map(q=>({...q})),createdAt:new Date().toISOString(),lastScore:null});
+ write("msb_quizzes",quizzes);quizDraftQuestions=[];$("quizTitle").value="";$("quizSubject").value="";renderQuizDraft();renderQuizList();alert("Examen guardado en este dispositivo.");
+};
+function startQuizAttempt(id){
+ const quiz=quizzes.find(q=>q.id===id);if(!quiz)return;const host=$("quizList");host.innerHTML="";const heading=document.createElement("h3");heading.textContent=quiz.title;host.append(heading);const form=document.createElement("div");const selects=[];
+ quiz.questions.forEach((q,i)=>{const block=document.createElement("div");block.className="ocr-result";const prompt=document.createElement("b");prompt.textContent=(i+1)+". "+q.question;const select=document.createElement("select");select.innerHTML='<option value="">Selecciona una respuesta</option>';q.options.forEach(option=>{const opt=document.createElement("option");opt.value=option;opt.textContent=option;select.append(opt);});selects.push(select);block.append(prompt,select);form.append(block);});
+ const submit=document.createElement("button");submit.type="button";submit.textContent="Entregar respuestas";submit.onclick=()=>{if(selects.some(x=>!x.value))return alert("Responde todas las preguntas antes de entregar.");let score=0;const feedback=document.createElement("div");quiz.questions.forEach((q,i)=>{const correct=selects[i].value===q.answer;if(correct)score++;const line=document.createElement("p");line.className="small";line.textContent=(i+1)+". "+(correct?"Correcto":"Incorrecto · Respuesta: "+q.answer)+(q.explanation?" — "+q.explanation:"");feedback.append(line);});const percent=Math.round(score/quiz.questions.length*100);quiz.lastScore=percent;quiz.lastAttemptAt=new Date().toISOString();write("msb_quizzes",quizzes);const result=document.createElement("div");result.className="notice";result.textContent="Resultado: "+score+" de "+quiz.questions.length+" («"+percent+"%»).";host.innerHTML="";host.append(heading,result,feedback);const back=document.createElement("button");back.type="button";back.className="secondary";back.textContent="Volver a mis exámenes";back.onclick=renderQuizList;host.append(back);};
+ const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="Cancelar";cancel.style.marginLeft="8px";cancel.onclick=renderQuizList;host.append(form,submit,cancel);
+}
+renderQuizDraft();renderQuizList();
 
 renderTasks();renderClasses();renderTopics();showTimer();calendarRender();
 (async()=>{ await cloudRefreshSession(); if(cloudUser){ setupTaskRealtime(); await cloudSyncAll().catch(e=>console.warn("No se pudo completar la sincronización inicial:",e)); checkMSBAI(false); } })();
