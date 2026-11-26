@@ -280,7 +280,7 @@ footer{color:#858db5}
   <div id="scheduleProgress" class="muted small"></div>
   <div id="scheduleReview" class="hidden">
    <h3>Revisa las clases identificadas</h3>
-   <p class="muted small">Comprueba cada materia, día y hora. Solo se guardarán las filas que marques.</p>
+   <p class="muted small">Comprueba cada materia, día y hora. Las materias virtuales con N/A se conservan para revisión; asigna un día y hora si tienen una sesión programada. Solo se guardarán las filas completas que marques.</p>
    <div class="row" style="gap:8px;flex-wrap:wrap;margin:10px 0">
     <button type="button" class="secondary" id="scheduleSelectAll">✓ Seleccionar todas</button>
     <button type="button" class="secondary" id="scheduleSelectNone">Quitar selección</button>
@@ -294,7 +294,21 @@ footer{color:#858db5}
  <div class="card">
   <h3>＋ Agregar una clase</h3>
   <label for="className">Materia o actividad</label><input id="className" placeholder="Ej. Embriología">
-  <div class="grid"><div><label for="classDay">Día</label><select id="classDay"><option>Lunes</option><option>Martes</option><option>Miércoles</option><option>Jueves</option><option>Viernes</option><option>Sábado</option><option>Domingo</option></select></div><div><label for="classType">Tipo de sesión</label><select id="classType"><option value="Presencial">Presencial</option><option value="Virtual">Virtual</option><option value="Laboratorio">Laboratorio</option></select></div></div>
+  <div class="grid">
+   <div>
+    <label>Días (puedes elegir varios)</label>
+    <div id="classDaysGroup" class="row" style="flex-wrap:wrap;gap:8px">
+     <label class="day-choice"><input type="checkbox" name="classDays" value="Lunes"> Lun</label>
+     <label class="day-choice"><input type="checkbox" name="classDays" value="Martes"> Mar</label>
+     <label class="day-choice"><input type="checkbox" name="classDays" value="Miércoles"> Mié</label>
+     <label class="day-choice"><input type="checkbox" name="classDays" value="Jueves"> Jue</label>
+     <label class="day-choice"><input type="checkbox" name="classDays" value="Viernes"> Vie</label>
+     <label class="day-choice"><input type="checkbox" name="classDays" value="Sábado"> Sáb</label>
+     <label class="day-choice"><input type="checkbox" name="classDays" value="Domingo"> Dom</label>
+    </div>
+   </div>
+   <div><label for="classType">Tipo de sesión</label><select id="classType"><option value="Presencial">Presencial</option><option value="Virtual">Virtual</option><option value="Laboratorio">Laboratorio</option></select></div>
+  </div>
   <div class="grid"><div><label for="classStart">Hora de inicio</label><input id="classStart" type="time"></div><div><label for="classEnd">Hora de finalización</label><input id="classEnd" type="time"></div></div>
   <button id="addClass">＋ Agregar a mi horario</button>
  </div>
@@ -763,7 +777,19 @@ function renderClasses(){
   root.append(card);
  });
 }
-$('addClass').onclick=()=>{let name=$('className').value.trim(),start=$('classStart').value,end=$('classEnd').value;if(!name||!end)return alert('Completa la materia y la hora de finalización.');if(start&&end<=start)return alert('La hora de finalización debe ser posterior a la de inicio.');classes.push({id:Date.now()+Math.random(),client_uid:msbNewUid(),name,day:$('classDay').value,start,end,type:$('classType').value});write('msb_classes',classes);if(cloudUser)scheduleCloudSync(250);$('className').value='';$('classStart').value='';$('classEnd').value='';renderClasses()};
+$('addClass').onclick=()=>{
+ let name=$('className').value.trim(),start=$('classStart').value,end=$('classEnd').value;
+ const days=Array.from(document.querySelectorAll('input[name="classDays"]:checked')).map(x=>x.value);
+ if(!name||!end)return alert('Completa la materia y la hora de finalización.');
+ if(!days.length)return alert('Selecciona al menos un día de clase.');
+ if(start&&end<=start)return alert('La hora de finalización debe ser posterior a la de inicio.');
+ const type=$('classType').value;
+ days.forEach(day=>classes.push({id:Date.now()+Math.random(),client_uid:msbNewUid(),name,day,start,end,type}));
+ write('msb_classes',classes);if(cloudUser)scheduleCloudSync(250);
+ $('className').value='';$('classStart').value='';$('classEnd').value='';
+ document.querySelectorAll('input[name="classDays"]').forEach(x=>x.checked=false);
+ renderClasses();
+};
 
 // Calendario académico visual: utiliza las clases y pendientes de la cuenta activa.
 let calendarCursor=new Date();calendarCursor.setHours(0,0,0,0);
@@ -1061,10 +1087,11 @@ function msbNormalizeScheduleRows(classes,source){
   const rows=classes.flatMap(c=>{
     const days=msbNormalizeScheduleDays(c.day||c.day_name||c.dia);
     const name=String(c.name||c.subject||c.course||c.materia||c.activity||'').trim();
-    const rawType=String(c.type||c.modality||c.kind||c.session_type||'').toLowerCase();
-    const type=/laborat|lab/.test(rawType)?'Laboratorio':/virtual|online|en.linea/.test(rawType)?'Virtual':/presencial|in.person/.test(rawType)?'Presencial':'Por confirmar';
-    return days.map(day=>({day,name,start:msbNormalizeScheduleTime(c.start||c.start_time||c.hora_inicio),end:msbNormalizeScheduleTime(c.end||c.end_time||c.hora_fin),type,selected:true,source}));
-  }).filter(c=>c.name&&c.day);
+    const rawType=[c.type,c.modality,c.kind,c.session_type,c.table,c.table_type,c.category,c.modality_section,c.section_type,c.source_table].filter(Boolean).join(' ').toLowerCase();
+    const type=/laborat|\blab\b/.test(rawType)?'Laboratorio':/virtual|online|en.linea|aula virtual/.test(rawType)?'Virtual':/presencial|in.person/.test(rawType)?'Presencial':'Por confirmar';
+    const rowDays=days.length?days:[''];
+    return rowDays.map(day=>({day,name,start:msbNormalizeScheduleTime(c.start||c.start_time||c.hora_inicio),end:msbNormalizeScheduleTime(c.end||c.end_time||c.hora_fin),type,selected:true,source,needsReview:!!c.needs_review||!day||!c.start&&!c.start_time&&!c.hora_inicio,sourceTable:c.source_table||c.table_type||c.table||''}));
+  }).filter(c=>c.name&&(c.day||c.type==='Virtual'||c.type==='Laboratorio'));
   const seen=new Set();
   return rows.filter(c=>{const k=[c.day,c.name.toLowerCase(),c.start,c.end,c.type].join('|');if(seen.has(k))return false;seen.add(k);return true;});
 }
@@ -1283,7 +1310,7 @@ $('analyzeSchedule').addEventListener('click',async()=>{
     const imageDatas=await makeScheduleEvidence(scheduleImageFile);
     $('scheduleProgress').textContent='Preparé una vista general y 3 ampliaciones. Enviando las tablas a MSB Intelligence…';
     try{
-      const ai=await callMSBCloudAI({mode:'schedule',imageDatas,instruction:'Eres un lector experto de horarios universitarios. Recibirás una vista general y recortes ampliados de la misma imagen; no dupliques sesiones que aparezcan en más de un recorte. Examina encabezados, todas las tablas, filas y columnas. Devuelve TODAS las sesiones como {day,name,start,end,modality,kind,code,section,building,room}. Relaciona cada materia con su fila y columnas correctas. Los días pueden venir concatenados como LuMaMiJuVi o abreviados Lu, Ma, Mi, Ju, Vi, Sa, Do: expande cada día y crea una sesión independiente por día. Las horas pueden aparecer como 0900, 1000, 1300 o 09:00; interprétalas como HH:MM de 24 horas. No confundas sección con hora. Si una materia aparece en una tabla de modalidad presencial, virtual o laboratorios, conserva ese tipo. En laboratorios usa el día y las horas de la tabla de laboratorios, no las de la tabla presencial. No inventes datos; omite sesiones cuyo día o materia no se pueda determinar. Devuelve todas las filas legibles de todas las tablas.'});
+      const ai=await callMSBCloudAI({mode:'schedule',imageDatas,instruction:`Actúa como extractor experto de comprobantes oficiales de matrícula de la UNAH. Recibirás una vista general y tres recortes ampliados de la misma imagen; son la misma página, así que evita duplicados. DEBES revisar y extraer por separado las TRES secciones si aparecen: (1) 'Modalidad Presencial', (2) 'UNAH Virtual' y (3) 'Laboratorios'. No te detengas después de la primera tabla. Cada fila de 'UNAH Virtual' debe convertirse en una sesión con modality='Virtual', aunque sus celdas de día, sección u horas digan N/A; en ese caso conserva la materia y deja día/start/end vacíos, con needs_review=true. Cada fila de 'Laboratorios' debe convertirse en sesión modality='Laboratorio', usando exclusivamente sus propias columnas HI, HF y Días; no omitas laboratorios aunque la materia también aparezca en presencial. Para presencial usa modality='Presencial'. Devuelve objetos con {day,name,start,end,modality,kind,code,section,building,room,needs_review,source_table}. La tabla virtual suele tener columnas Cod., Asignatura, UV y Modalidad; extrae todas sus asignaturas. La tabla de laboratorios suele tener Cod., Asignatura, Sección, HI, HF, Días, Edificio y Aula; extrae cada fila. Los días pueden venir concatenados como LuMaMiJuVi o abreviados Lu, Ma, Mi, Ju, Vi, Sa, Do: expande cada día y crea una sesión independiente por día. Horas como 0900, 1000, 1300 son HH:MM de 24 horas. No confundas sección con hora. Si faltan días u horas no descartes la materia: conserva la fila con datos vacíos para revisión. No inventes información. Devuelve TODAS las filas legibles de las tres secciones.`});
       scheduleRowsDraft=msbNormalizeScheduleRows(ai.classes,'IA visual de MSB Intelligence');
       if(!scheduleRowsDraft.length)throw new Error('La IA respondió, pero no pudo identificar sesiones con materia y día válidos.');
       $('scheduleProgress').textContent='Lectura visual completada. Revisa las sesiones antes de guardarlas.';
@@ -1300,7 +1327,7 @@ $('analyzeSchedule').addEventListener('click',async()=>{
         const recognized=(result.data.text||'').trim();
         if(!recognized)throw new Error('El OCR no pudo reconocer texto legible.');
         $('scheduleProgress').textContent='OCR completado. Organizando el texto reconocido con IA…';
-        const ai=await callMSBCloudAI({mode:'schedule',sourceText:recognized,instruction:'Organiza el texto OCR de un horario universitario en sesiones {day,name,start,end,modality,kind,code,section}. Relaciona solo datos que aparezcan asociados claramente. Expande abreviaturas de días. Una sesión por día. Convierte horas a HH:MM. No inventes ni combines clases. Si la relación entre materia, día y hora no es clara, omite esa sesión.'});
+        const ai=await callMSBCloudAI({mode:'schedule',sourceText:recognized,instruction:`Organiza el OCR de un comprobante de matrícula UNAH. Extrae por separado todas las filas de Modalidad Presencial, UNAH Virtual y Laboratorios. Conserva TODAS las asignaturas virtuales aunque tengan N/A en día u horas; marca needs_review=true y deja esos campos vacíos. Conserva cada laboratorio como modality='Laboratorio' y usa sus propias horas y días. Devuelve {day,name,start,end,modality,kind,code,section,needs_review,source_table}. Expande días concatenados, una sesión por día cuando sí existan días. No descartes filas por falta de hora. No inventes ni mezcles datos.`});
         scheduleRowsDraft=msbNormalizeScheduleRows(ai.classes,'OCR + IA (respaldo)');
         if(!scheduleRowsDraft.length)throw new Error('La IA no pudo estructurar las líneas reconocidas.');
       }catch(fallbackErr){ocrError=fallbackErr;throw new Error('Falló la IA visual: '+msg+'. También falló el respaldo OCR: '+(fallbackErr.message||fallbackErr));}
@@ -1312,7 +1339,7 @@ $('analyzeSchedule').addEventListener('click',async()=>{
       const title=document.createElement('div');title.className='row';title.append(check);
       const label=document.createElement('label');label.textContent='Guardar esta clase';title.append(label);
       const name=document.createElement('input');name.value=r.name;name.placeholder='Materia';name.oninput=()=>r.name=name.value;
-      const day=document.createElement('select');['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'].forEach(d=>{const o=document.createElement('option');o.textContent=d;o.value=d;day.append(o)});day.value=r.day;day.onchange=()=>r.day=day.value;
+      const day=document.createElement('select');const pendingDay=document.createElement('option');pendingDay.value='';pendingDay.textContent='Por confirmar';day.append(pendingDay);['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'].forEach(d=>{const o=document.createElement('option');o.textContent=d;o.value=d;day.append(o)});day.value=r.day||'';day.onchange=()=>r.day=day.value;
       const startTime=document.createElement('input');startTime.type='time';startTime.value=r.start;startTime.onchange=()=>r.start=startTime.value;
       const finish=document.createElement('input');finish.type='time';finish.value=r.end;finish.onchange=()=>r.end=finish.value;
       const type=document.createElement('select');['Por confirmar','Presencial','Virtual','Laboratorio'].forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;type.append(o)});type.value=r.type;type.onchange=()=>r.type=type.value;
@@ -1331,7 +1358,7 @@ $('analyzeSchedule').addEventListener('click',async()=>{
 });
 $('saveScheduleRows').onclick=()=>{
   const selected=scheduleRowsDraft.filter(r=>r.selected && r.name.trim() && r.day && r.end);
-  if(!selected.length)return alert('Marca al menos una clase y confirma su materia, día y hora de finalización.');
+  if(!selected.length)return alert('Marca al menos una clase y confirma su materia, día y hora de finalización. Las filas virtuales con N/A quedan en revisión hasta completar su horario.');
   selected.forEach(r=>classes.push({id:Date.now()+Math.random(),client_uid:msbNewUid(),name:r.name.trim(),day:r.day,end:r.end,start:r.start||'',type:r.type||'Por confirmar'}));
   write('msb_classes',classes);renderClasses();if(cloudUser)scheduleCloudSync(250);
   $('scheduleProgress').textContent=`Se guardaron ${selected.length} clase(s) en tu agenda.`;
