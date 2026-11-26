@@ -166,7 +166,7 @@ footer{color:#858db5}
  <p class="muted">Aquí puedes administrar tu sesión y la conexión entre dispositivos.</p>
  <div id="cloudAccount" class="card">
  <div class="row between"><h3>☁️ Sincronización en la nube</h3><span id="cloudStatus" class="pill amber">Sin conectar</span></div>
- <p class="muted" id="cloudHint">Inicia sesión para sincronizar tus pendientes entre dispositivos.</p>
+ <p class="muted" id="cloudHint">Inicia sesión para sincronizar tus datos académicos entre dispositivos.</p>
  <div id="cloudAuth" class="hidden">
   <p class="muted small">Cierra tu sesión para volver a la pantalla de acceso.</p>
  </div>
@@ -344,7 +344,7 @@ footer{color:#858db5}
  <div class="notice">La transcripción se procesa en la nube cuando termina la grabación. Puedes revisar el texto y detectar tareas mencionadas. Para grabar clases completas, obtén autorización del docente y respeta las normas de tu universidad. Las grabaciones extensas pueden necesitar dividirse en fragmentos.</div>
 </section>
 </main>
-<footer>Mi Segundo Cerebro · Versión 4.7 · Espacios independientes por cuenta.</footer>
+<footer>Mi Segundo Cerebro · Versión 4.9 · Sincronización académica por cuenta.</footer>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -404,13 +404,13 @@ async function cloudRefreshSession() {
   if (cloudUser) {
     cloudStatus("Conectado", true);
     document.getElementById("cloudUser").textContent = "Sesión iniciada: " + cloudUser.email;
-    cloudMessage("Cuenta conectada. La sincronización automática está activa.");
+    cloudMessage("Cuenta conectada. Pendientes, materias, horarios y temas se sincronizan automáticamente.");
     if(typeof loadCloudRecordings==="function") await loadCloudRecordings();
     setupTaskRealtime();
     scheduleCloudSync(250);
   } else {
     cloudStatus("Sin conectar");
-    cloudMessage("Inicia sesión para sincronizar tus pendientes entre dispositivos.");
+    cloudMessage("Inicia sesión para sincronizar tus datos académicos entre dispositivos.");
   }
 }
 
@@ -428,7 +428,7 @@ const getTaskUid = (task) => {
   if (!task.client_uid) task.client_uid = (crypto.randomUUID ? crypto.randomUUID() : "msb-" + Date.now() + "-" + Math.random().toString(16).slice(2));
   return task.client_uid;
 };
-const accountScopedKeys = new Set(["msb_tasks","msb_classes","msb_topics","msb_task_deletions","msb_voice_transcripts"]);
+const accountScopedKeys = new Set(["msb_tasks","msb_classes","msb_topics","msb_task_deletions","msb_class_deletions","msb_voice_transcripts"]);
 const localStorageKeyForUser = (key, userId) => accountScopedKeys.has(key) && userId
   ? key + "::" + userId
   : key;
@@ -461,14 +461,127 @@ async function cloudProcessDeletions(userId) {
   writeDeletionQueue(remaining, userId);
 }
 
+function msbNewUid(){
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16)});
+}
+async function ensureCloudSubject(userId, rawName){
+  const name=String(rawName||'').trim();
+  if(!name) return null;
+  if(cloudUser?.id!==userId) throw new Error('La cuenta cambió durante la sincronización.');
+  const {data:found,error:findError}=await cloudClient.from('subjects')
+    .select('id,name').eq('user_id',userId);
+  if(cloudUser?.id!==userId) throw new Error('La cuenta cambió durante la sincronización.');
+  if(findError) throw findError;
+  const normalized=name.trim().toLocaleLowerCase('es');
+  const match=(found||[]).find(x=>String(x.name||'').trim().toLocaleLowerCase('es')===normalized);
+  if(match) return match.id;
+  const {data:created,error:createError}=await cloudClient.from('subjects')
+    .insert({user_id:userId,name}).select('id').single();
+  if(cloudUser?.id!==userId) throw new Error('La cuenta cambió durante la sincronización.');
+  if(!createError) return created.id;
+  // Si otro dispositivo creó la misma materia simultáneamente, recuperarla.
+  if(createError.code==='23505'){
+    const {data:again,error:againError}=await cloudClient.from('subjects')
+      .select('id,name').eq('user_id',userId);
+    if(againError) throw againError;
+    const recovered=(again||[]).find(x=>String(x.name||'').trim().toLocaleLowerCase('es')===normalized);
+    if(recovered) return recovered.id;
+  }
+  throw createError;
+}
+const msbWeekdayToNumber = day => ({Domingo:0,Lunes:1,Martes:2,'Miércoles':3,Jueves:4,Viernes:5,Sábado:6})[day];
+const msbNumberToWeekday = n => ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][Number(n)] || 'Lunes';
+async function cloudSyncAcademicData(userId){
+  if(!userId || cloudUser?.id!==userId) return;
+  const classSnapshot=readForUser('msb_classes',[],userId).map(c=>({...c,client_uid:c.client_uid||msbNewUid()}));
+  const topicSnapshot=readForUser('msb_topics',[],userId).map(t=>({...t,client_uid:t.client_uid||msbNewUid()}));
+  writeForUser('msb_classes',classSnapshot,userId);
+  writeForUser('msb_topics',topicSnapshot,userId);
+
+  // Procesar eliminaciones de sesiones guardadas anteriormente en la nube.
+  const deletionQueue=readForUser('msb_class_deletions',[],userId), remaining=[];
+  for(const item of deletionQueue){
+    if(cloudUser?.id!==userId)return;
+    try{
+      let q=cloudClient.from('class_schedule').delete().eq('user_id',userId);
+      if(item.cloudId) q=q.eq('id',item.cloudId);
+      else if(item.client_uid) q=q.eq('client_uid',item.client_uid);
+      else continue;
+      const {error}=await q;if(error)throw error;
+    }catch(e){remaining.push(item)}
+  }
+  writeForUser('msb_class_deletions',remaining,userId);
+
+  for(const c of classSnapshot){
+    if(cloudUser?.id!==userId)return;
+    const weekday=msbWeekdayToNumber(c.day);
+    if(weekday===undefined || !c.name?.trim() || !c.end) continue;
+    const subjectId=await ensureCloudSubject(userId,c.name);
+    if(cloudUser?.id!==userId)return;
+    const row={user_id:userId,client_uid:c.client_uid,subject_id:subjectId,weekday,
+      start_time:c.start||null,end_time:c.end,location:null,
+      session_type:['Presencial','Virtual','Laboratorio'].includes(classKind(c))?classKind(c):'Por confirmar'};
+    const {data,error}=await cloudClient.from('class_schedule')
+      .upsert(row,{onConflict:'user_id,client_uid'}).select('id').single();
+    if(cloudUser?.id!==userId)return;
+    if(error)throw error;
+    c.cloudId=data.id;
+  }
+  for(const t of topicSnapshot){
+    if(cloudUser?.id!==userId)return;
+    if(!t.topic?.trim()) continue;
+    const subjectId=await ensureCloudSubject(userId,t.subject);
+    if(cloudUser?.id!==userId)return;
+    const notes=[t.outline||'',t.sourceText||''].filter(Boolean).join('\n\n')||null;
+    const row={user_id:userId,client_uid:t.client_uid,subject_id:subjectId,title:t.topic.trim(),notes,progress:0};
+    const {data,error}=await cloudClient.from('study_topics')
+      .upsert(row,{onConflict:'user_id,client_uid'}).select('id').single();
+    if(cloudUser?.id!==userId)return;
+    if(error)throw error;
+    t.cloudId=data.id;
+  }
+
+  if(cloudUser?.id!==userId)return;
+  const {data:remoteClasses,error:classError}=await cloudClient.from('class_schedule')
+    .select('id,client_uid,weekday,start_time,end_time,session_type,subjects(name)')
+    .eq('user_id',userId).order('weekday').order('start_time');
+  if(classError)throw classError;
+  if(cloudUser?.id!==userId)return;
+  const {data:remoteTopics,error:topicError}=await cloudClient.from('study_topics')
+    .select('id,client_uid,title,notes,progress,subjects(name)')
+    .eq('user_id',userId).order('created_at',{ascending:false});
+  if(topicError)throw topicError;
+  if(cloudUser?.id!==userId)return;
+
+  const remoteClassList=(remoteClasses||[]).map(r=>({id:'cloud-'+r.id,cloudId:r.id,client_uid:r.client_uid,
+    name:r.subjects?.name||'Materia',day:msbNumberToWeekday(r.weekday),start:r.start_time||'',end:r.end_time||'',type:r.session_type||'Por confirmar'}));
+  const remoteTopicList=(remoteTopics||[]).map(r=>({id:'cloud-'+r.id,cloudId:r.id,client_uid:r.client_uid,
+    subject:r.subjects?.name||'',topic:r.title,outline:r.notes||'',files:0,progress:r.progress||0}));
+  const localClasses=readForUser('msb_classes',[],userId);
+  const localTopics=readForUser('msb_topics',[],userId);
+  const classUids=new Set(remoteClassList.map(x=>x.client_uid).filter(Boolean));
+  const topicUids=new Set(remoteTopicList.map(x=>x.client_uid).filter(Boolean));
+  const classLocalOnly=localClasses.filter(x=>!x.client_uid||!classUids.has(x.client_uid));
+  const topicLocalOnly=localTopics.filter(x=>!x.client_uid||!topicUids.has(x.client_uid));
+  classes=[...remoteClassList,...classLocalOnly];
+  topics=[...remoteTopicList,...topicLocalOnly];
+  writeForUser('msb_classes',classes,userId);
+  writeForUser('msb_topics',topics,userId);
+  renderClasses();renderTopics();
+}
+
 async function cloudUploadTasks(userId, taskSnapshot) {
   if (!userId || cloudUser?.id !== userId) return;
   for (const t of taskSnapshot) {
     if (cloudUser?.id !== userId) return;
     const uid = getTaskUid(t);
+    const subjectId = await ensureCloudSubject(userId, t.subject);
+    if (cloudUser?.id !== userId) return;
     const row = {
       user_id: userId,
       client_uid: uid,
+      subject_id: subjectId,
       title: t.name,
       description: [t.subject ? "Materia: " + t.subject : "", t.evidenceName ? "Archivo adjunto local: " + t.evidenceName : ""].filter(Boolean).join("\n") || null,
       task_type: String(t.type || "tarea").toLowerCase(),
@@ -514,7 +627,7 @@ async function cloudUploadTasks(userId, taskSnapshot) {
 async function cloudDownloadTasks(userId = cloudUser?.id) {
   if (!userId || cloudUser?.id !== userId) return;
   const { data, error } = await cloudClient.from("tasks")
-    .select("id,client_uid,title,description,task_type,due_at,status")
+    .select("id,client_uid,title,description,task_type,due_at,status,subjects(name)")
     .eq("user_id", userId)
     .order("created_at", { ascending: false });
   if (cloudUser?.id !== userId) return;
@@ -523,7 +636,7 @@ async function cloudDownloadTasks(userId = cloudUser?.id) {
     const subjectMatch = (r.description || "").match(/Materia: ([^\n]+)/);
     return {
       id: "cloud-" + r.id, cloudId: r.id, client_uid: r.client_uid,
-      name: r.title, subject: subjectMatch ? subjectMatch[1] : "",
+      name: r.title, subject: r.subjects?.name || (subjectMatch ? subjectMatch[1] : ""),
       date: r.due_at ? r.due_at.slice(0,10) : "",
       type: r.task_type || "Tarea", done: r.status === "completada",
       evidenceName: "", evidence: null
@@ -563,6 +676,8 @@ async function cloudSyncAll() {
     if (cloudUser?.id !== userId) return;
     await cloudDownloadTasks(userId);
     if (cloudUser?.id !== userId) return;
+    await cloudSyncAcademicData(userId);
+    if (cloudUser?.id !== userId) return;
     await loadCloudRecordings(userId);
     if (cloudUser?.id !== userId) return;
     cloudStatus("Sincronizado", true);
@@ -592,10 +707,15 @@ function setupTaskRealtime() {
   if (!cloudUser || !cloudClient) return;
   if (taskRealtimeChannel) cloudClient.removeChannel(taskRealtimeChannel);
   const subscribedUserId = cloudUser.id;
-  taskRealtimeChannel = cloudClient.channel("msb-tasks-" + subscribedUserId)
+  taskRealtimeChannel = cloudClient.channel("msb-data-" + subscribedUserId)
     .on("postgres_changes", { event: "*", schema: "public", table: "tasks", filter: "user_id=eq." + subscribedUserId }, () => {
-      if (cloudUser?.id === subscribedUserId && !cloudSyncBusy)
-        cloudDownloadTasks(subscribedUserId).catch(() => scheduleCloudSync(1500));
+      if (cloudUser?.id === subscribedUserId && !cloudSyncBusy) scheduleCloudSync(500);
+    })
+    .on("postgres_changes", { event: "*", schema: "public", table: "class_schedule", filter: "user_id=eq." + subscribedUserId }, () => {
+      if (cloudUser?.id === subscribedUserId && !cloudSyncBusy) scheduleCloudSync(500);
+    })
+    .on("postgres_changes", { event: "*", schema: "public", table: "study_topics", filter: "user_id=eq." + subscribedUserId }, () => {
+      if (cloudUser?.id === subscribedUserId && !cloudSyncBusy) scheduleCloudSync(500);
     })
     .subscribe();
 }
@@ -634,11 +754,11 @@ function renderClasses(){
   const name=document.createElement('strong');name.textContent=sessions[0].name||'Materia sin nombre';
   const kind=document.createElement('span');kind.className='pill';kind.textContent=classKind(sessions[0]);head.append(name,kind);card.append(head);
   sessions.sort((a,b)=>classDayOrder.indexOf(a.day)-classDayOrder.indexOf(b.day)||(a.start||'').localeCompare(b.start||''));
-  sessions.forEach(c=>{const line=document.createElement('div');line.className='row between';line.style.cssText='padding:9px 0;border-top:1px solid var(--line);gap:8px';const info=document.createElement('div');info.style.flex='1';const day=document.createElement('strong');day.textContent=c.day||'Día sin definir';const time=document.createElement('div');time.className='muted small';time.textContent=(c.start||c.end)?((c.start||'Hora no definida')+(c.end?'–'+c.end:'')):'Horario por confirmar';info.append(day,time);const del=document.createElement('button');del.className='danger';del.textContent='Quitar día';del.setAttribute('aria-label','Quitar '+c.day+' de '+(c.name||'la materia'));del.onclick=()=>{classes=classes.filter(x=>x.id!==c.id);write('msb_classes',classes);renderClasses()};line.append(info,del);card.append(line)});
+  sessions.forEach(c=>{const line=document.createElement('div');line.className='row between';line.style.cssText='padding:9px 0;border-top:1px solid var(--line);gap:8px';const info=document.createElement('div');info.style.flex='1';const day=document.createElement('strong');day.textContent=c.day||'Día sin definir';const time=document.createElement('div');time.className='muted small';time.textContent=(c.start||c.end)?((c.start||'Hora no definida')+(c.end?'–'+c.end:'')):'Horario por confirmar';info.append(day,time);const del=document.createElement('button');del.className='danger';del.textContent='Quitar día';del.setAttribute('aria-label','Quitar '+c.day+' de '+(c.name||'la materia'));del.onclick=()=>{if(c.cloudId||c.client_uid){const q=readForUser('msb_class_deletions',[],cloudUser?.id);q.push({cloudId:c.cloudId||null,client_uid:c.client_uid||null});writeForUser('msb_class_deletions',q,cloudUser?.id);}classes=classes.filter(x=>x.id!==c.id);write('msb_classes',classes);renderClasses();if(cloudUser)scheduleCloudSync(200);};line.append(info,del);card.append(line)});
   root.append(card);
  });
 }
-$('addClass').onclick=()=>{let name=$('className').value.trim(),start=$('classStart').value,end=$('classEnd').value;if(!name||!end)return alert('Completa la materia y la hora de finalización.');if(start&&end<=start)return alert('La hora de finalización debe ser posterior a la de inicio.');classes.push({id:Date.now()+Math.random(),name,day:$('classDay').value,start,end,type:$('classType').value});write('msb_classes',classes);$('className').value='';$('classStart').value='';$('classEnd').value='';renderClasses()};
+$('addClass').onclick=()=>{let name=$('className').value.trim(),start=$('classStart').value,end=$('classEnd').value;if(!name||!end)return alert('Completa la materia y la hora de finalización.');if(start&&end<=start)return alert('La hora de finalización debe ser posterior a la de inicio.');classes.push({id:Date.now()+Math.random(),client_uid:msbNewUid(),name,day:$('classDay').value,start,end,type:$('classType').value});write('msb_classes',classes);if(cloudUser)scheduleCloudSync(250);$('className').value='';$('classStart').value='';$('classEnd').value='';renderClasses()};
 
 // Calendario académico visual: utiliza las clases y pendientes de la cuenta activa.
 let calendarCursor=new Date();calendarCursor.setHours(0,0,0,0);
@@ -684,7 +804,7 @@ $('calendarWeekMode').onclick=()=>{calendarMode='week';calendarRender()};
 $('calendarMonthMode').onclick=()=>{calendarMode='month';calendarRender()};
 
 function renderTopics(){$('topicList').innerHTML='';if(!topics.length){$('topicList').textContent='Todavía no hay temas registrados.';return}topics.forEach(t=>{let p=document.createElement('div');p.className='card';let b=document.createElement('b');b.textContent=t.subject+' — '+t.topic;p.append(b);let s=document.createElement('div');s.className='muted small';s.textContent=t.files?'('+t.files+' imagen(es) de origen)':'';p.append(s);if(t.outline){let details=document.createElement('details');details.style.marginTop='8px';let summary=document.createElement('summary');summary.textContent='Ver temario guardado';let pre=document.createElement('pre');pre.style='white-space:pre-wrap;font:inherit;font-size:13px;margin-top:8px';pre.textContent=t.outline;details.append(summary,pre);p.append(details)}$('topicList').append(p)})}
-$('saveTopic').onclick=()=>{let topic=$('topic').value.trim();if(!topic)return alert('Escribe el título o tema.');let f=$('studyFiles').files.length;topics.unshift({subject:$('subject').value,topic,files:f});write('msb_topics',topics);$('topic').value='';$('studyFiles').value='';renderTopics();alert('Tema registrado. Los archivos no se suben a un servidor en esta versión.')};
+$('saveTopic').onclick=()=>{let topic=$('topic').value.trim();if(!topic)return alert('Escribe el título o tema.');let f=$('studyFiles').files.length;topics.unshift({id:Date.now()+Math.random(),client_uid:msbNewUid(),subject:$('subject').value,topic,files:f});write('msb_topics',topics);if(cloudUser)scheduleCloudSync(250);$('topic').value='';$('studyFiles').value='';renderTopics();alert(cloudUser?'Tema registrado y enviado a sincronización. Los archivos de origen no se suben en esta versión.':'Tema registrado en este dispositivo. Inicia sesión para sincronizarlo.')};
 let selectedMin=25,remaining=1500,interval=null;
 function showTimer(){let m=Math.floor(remaining/60),s=remaining%60;$('timer').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')}
 document.querySelectorAll('.duration').forEach(b=>b.onclick=()=>{if(interval)return;selectedMin=+b.dataset.min;remaining=selectedMin*60;document.querySelectorAll('.duration').forEach(x=>x.className=x===b?'duration':'secondary duration');showTimer()});
@@ -1135,8 +1255,8 @@ $('analyzeSchedule').addEventListener('click',async()=>{
 $('saveScheduleRows').onclick=()=>{
   const selected=scheduleRowsDraft.filter(r=>r.selected && r.name.trim() && r.day && r.end);
   if(!selected.length)return alert('Marca al menos una clase y confirma su materia, día y hora de finalización.');
-  selected.forEach(r=>classes.push({id:Date.now()+Math.random(),name:r.name.trim(),day:r.day,end:r.end,start:r.start||'',type:r.type||'Por confirmar'}));
-  write('msb_classes',classes);renderClasses();
+  selected.forEach(r=>classes.push({id:Date.now()+Math.random(),client_uid:msbNewUid(),name:r.name.trim(),day:r.day,end:r.end,start:r.start||'',type:r.type||'Por confirmar'}));
+  write('msb_classes',classes);renderClasses();if(cloudUser)scheduleCloudSync(250);
   $('scheduleProgress').textContent=`Se guardaron ${selected.length} clase(s) en tu agenda.`;
   $('scheduleReview').classList.add('hidden');
 };
