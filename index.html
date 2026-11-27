@@ -9,7 +9,7 @@
 <link rel="icon" href="/icons/icon-192.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/icon-192.svg">
 
-<title>Mi Segundo Cerebro 4.9.3</title>
+<title>Mi Segundo Cerebro 4.9.4</title>
 <style>
 :root{--navy:#20364d;--blue:#315b79;--bg:#f4f6f8;--card:#fff;--ink:#182534;--muted:#667586;--line:#e4e9ee;--green:#287653;--amber:#9b6818}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -47,7 +47,7 @@ body:not(.authenticated) header,body:not(.authenticated) nav,body:not(.authentic
 body.authenticated #authGate{display:none}
 
 
-/* ===== MSB 4.9.3 · identidad visual nocturna ===== */
+/* ===== MSB 4.9.4 · identidad visual nocturna ===== */
 :root{
  --navy:#090d20;--blue:#17264a;--bg:#090d1c;--card:#141a34;--ink:#f4f2ff;
  --muted:#a6accb;--line:#30375a;--green:#38d99b;--amber:#ffbf55;
@@ -174,7 +174,7 @@ footer{color:#858db5}
 </div>
 
 <header>
- <div class="headrow"><div class="logo">🧠</div><div><h1>Mi Segundo Cerebro</h1><p>Tu organizador personal · MSB 4.9.3</p></div></div>
+ <div class="headrow"><div class="logo">🧠</div><div><h1>Mi Segundo Cerebro</h1><p>Tu organizador personal · MSB 4.9.4</p></div></div>
  <div id="headerDashboard" class="header-dashboard">
   <div class="hello">¡Hola! Vamos paso a paso.</div><div style="color:#d5e0e9;font-size:13px">No tienes que resolverlo todo hoy. Solo elegir el siguiente paso.</div>
   <div class="stats"><div class="stat"><strong id="pendingCount">0</strong><span>Pendientes abiertos</span></div><div class="stat"><strong id="doneCount">0</strong><span>Completados</span></div></div>
@@ -480,7 +480,7 @@ Opción D"></textarea>
  <div class="notice">La transcripción se procesa en la nube cuando termina la grabación. Puedes revisar el texto y detectar tareas mencionadas. Para grabar clases completas, obtén autorización del docente y respeta las normas de tu universidad. Las grabaciones extensas pueden necesitar dividirse en fragmentos.</div>
 </section>
 </main>
-<footer>Mi Segundo Cerebro · Versión 4.9.3 · Sincronización académica por cuenta.</footer>
+<footer>Mi Segundo Cerebro · Versión 4.9.4 · Sincronización académica por cuenta.</footer>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -781,17 +781,33 @@ async function cloudUploadTasks(userId, taskSnapshot) {
 
 async function cloudDownloadTasks(userId = cloudUser?.id) {
   if (!userId || cloudUser?.id !== userId) return;
+  // Evitar el embed subjects(name): en este proyecto hay más de una FK
+  // entre tasks y subjects y PostgREST no puede elegir una relación única.
+  // Descargamos las tareas y resolvemos las materias en una segunda consulta.
   const { data, error } = await cloudClient.from("tasks")
-    .select("id,client_uid,title,description,task_type,due_at,status,subjects(name)")
+    .select("id,client_uid,subject_id,title,description,task_type,due_at,status")
     .eq("user_id", userId)
     .order("created_at", { ascending: false });
   if (cloudUser?.id !== userId) return;
   if (error) throw error;
+
+  const subjectIds = [...new Set((data || []).map(r => r.subject_id).filter(Boolean))];
+  const subjectNames = new Map();
+  if (subjectIds.length) {
+    const { data: subjectRows, error: subjectError } = await cloudClient.from("subjects")
+      .select("id,name")
+      .eq("user_id", userId)
+      .in("id", subjectIds);
+    if (cloudUser?.id !== userId) return;
+    if (subjectError) throw subjectError;
+    for (const subject of (subjectRows || [])) subjectNames.set(String(subject.id), subject.name || "");
+  }
+
   const remote = (data || []).map(r => {
     const subjectMatch = (r.description || "").match(/Materia: ([^\n]+)/);
     return {
       id: "cloud-" + r.id, cloudId: r.id, client_uid: r.client_uid,
-      name: r.title, subject: r.subjects?.name || (subjectMatch ? subjectMatch[1] : ""),
+      name: r.title, subject: subjectNames.get(String(r.subject_id)) || (subjectMatch ? subjectMatch[1] : ""),
       date: r.due_at ? r.due_at.slice(0,10) : "",
       type: r.task_type || "Tarea", done: r.status === "completada",
       evidenceName: "", evidence: null
@@ -1666,7 +1682,7 @@ function startQuizAttempt(id){
 renderQuizDraft();renderQuizList();
 
 
-// Captura universal MSB 4.9.3: conserva originales en IndexedDB y extrae texto para clasificación.
+// Captura universal MSB 4.9.4: conserva originales en IndexedDB y extrae texto para clasificación.
 const MSB_FILE_DB='msb_files_db_v1', MSB_FILE_STORE='documents';
 let masterSelectedFiles=[], masterAnalysis=null;
 function openMSBFileDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(MSB_FILE_DB,1);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(MSB_FILE_STORE))db.createObjectStore(MSB_FILE_STORE,{keyPath:'id'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('No se pudo abrir la biblioteca local.'));});}
