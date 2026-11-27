@@ -1364,9 +1364,18 @@ async function checkMSBAI(showAlert=false){
     const label=d.openaiFallbackConfigured?"Gemini + respaldo OpenAI":"Gemini";setMSBAIStatus("Conectada · "+label,true);if(showAlert)alert("MSB Intelligence está conectada. Proveedores configurados: "+label+". Transcripción: "+(d.transcriptionConfigured?"disponible":"pendiente de OpenAI")+".");return true;
   }catch(e){setMSBAIStatus(e.message);if(showAlert)alert("No se pudo conectar MSB Intelligence: "+e.message);return false;}
 }
-$("aiEndpoint").value=localStorage.getItem(MSB_AI_ENDPOINT_KEY)||"https://msb-ai-api.cristiandanielrdgz02.workers.dev";
-$("aiEndpoint").addEventListener("change",()=>{localStorage.setItem(MSB_AI_ENDPOINT_KEY,$("aiEndpoint").value.trim());checkMSBAI(false);});
-$("testAI").onclick=()=>checkMSBAI(true);
+// La dirección del Worker es configuración interna; no depende de controles visibles al usuario.
+// Las herramientas de diagnóstico administrativas se omiten en la interfaz pública.
+const msbAIEndpointInput = $("aiEndpoint");
+if (msbAIEndpointInput) {
+  msbAIEndpointInput.value = localStorage.getItem(MSB_AI_ENDPOINT_KEY) || "https://msb-ai-api.cristiandanielrdgz02.workers.dev";
+  msbAIEndpointInput.addEventListener("change", () => {
+    localStorage.setItem(MSB_AI_ENDPOINT_KEY, msbAIEndpointInput.value.trim());
+    checkMSBAI(false);
+  });
+}
+const msbTestAIButton = $("testAI");
+if (msbTestAIButton) msbTestAIButton.onclick = () => checkMSBAI(true);
 
 $("chooseOcrImage").onclick=()=> $("ocrImage").click();
 $("takeOcrPhoto").onclick=()=> $("ocrCamera").click();
@@ -1707,7 +1716,7 @@ $('msbCaptureClose').addEventListener('click',()=>$('msbCaptureSheet').classList
 $('msbCaptureSheet').addEventListener('click',e=>{if(e.target.id==='msbCaptureSheet')$('msbCaptureSheet').classList.remove('open');});
 $('msbCaptureCamera').addEventListener('click',()=>$('msbQuickCamera').click());
 $('msbCaptureGallery').addEventListener('click',()=>$('msbQuickGallery').click());
-$('msbCaptureFiles').addEventListener('click',()=>$('masterFiles').click());
+$('msbCaptureFiles').addEventListener('click',()=>{const picker=$('masterFiles');if(picker)picker.click();});
 $('msbQuickCamera').addEventListener('change',e=>msbSetQuickFiles(e.target.files));
 $('msbQuickGallery').addEventListener('change',e=>msbSetQuickFiles(e.target.files));
 
