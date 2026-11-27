@@ -729,21 +729,28 @@ async function cloudSyncAcademicData(userId){
   }
 
   if(cloudUser?.id!==userId)return;
+  // Evitar embeds de subjects: class_schedule y study_topics también pueden
+  // tener más de una FK hacia subjects. Descargar por separado y resolver por ID.
   const {data:remoteClasses,error:classError}=await cloudClient.from('class_schedule')
-    .select('id,client_uid,weekday,start_time,end_time,session_type,subjects(name)')
+    .select('id,client_uid,subject_id,weekday,start_time,end_time,session_type')
     .eq('user_id',userId).order('weekday').order('start_time');
   if(classError)throw classError;
   if(cloudUser?.id!==userId)return;
   const {data:remoteTopics,error:topicError}=await cloudClient.from('study_topics')
-    .select('id,client_uid,title,notes,progress,subjects(name)')
+    .select('id,client_uid,subject_id,title,notes,progress')
     .eq('user_id',userId).order('created_at',{ascending:false});
   if(topicError)throw topicError;
   if(cloudUser?.id!==userId)return;
+  const {data:academicSubjects,error:academicSubjectsError}=await cloudClient.from('subjects')
+    .select('id,name').eq('user_id',userId);
+  if(academicSubjectsError)throw academicSubjectsError;
+  if(cloudUser?.id!==userId)return;
+  const academicSubjectNames=new Map((academicSubjects||[]).map(s=>[String(s.id),s.name||'']));
 
   const remoteClassList=(remoteClasses||[]).map(r=>({id:'cloud-'+r.id,cloudId:r.id,client_uid:r.client_uid,
-    name:r.subjects?.name||'Materia',day:r.weekday==null?'':msbNumberToWeekday(r.weekday),start:r.start_time||'',end:r.end_time||'',type:r.session_type||'Por confirmar'})).filter(c=>!isClassTombstoned(c,userId));
+    name:academicSubjectNames.get(String(r.subject_id))||'Materia',day:r.weekday==null?'':msbNumberToWeekday(r.weekday),start:r.start_time||'',end:r.end_time||'',type:r.session_type||'Por confirmar'})).filter(c=>!isClassTombstoned(c,userId));
   const remoteTopicList=(remoteTopics||[]).map(r=>({id:'cloud-'+r.id,cloudId:r.id,client_uid:r.client_uid,
-    subject:r.subjects?.name||'',topic:r.title,outline:r.notes||'',files:0,progress:r.progress||0}));
+    subject:academicSubjectNames.get(String(r.subject_id))||'',topic:r.title,outline:r.notes||'',files:0,progress:r.progress||0}));
   const localClasses=readForUser('msb_classes',[],userId).filter(c=>!isClassTombstoned(c,userId));
   const localTopics=readForUser('msb_topics',[],userId);
   const classUids=new Set(remoteClassList.map(x=>x.client_uid).filter(Boolean));
