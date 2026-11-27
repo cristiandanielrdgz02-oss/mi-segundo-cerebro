@@ -122,6 +122,9 @@ footer{color:#858db5}
 .month-cell .month-mark{display:block;width:7px;height:7px;border-radius:50%;background:#9b6aff;margin-top:5px;box-shadow:0 0 8px #9b6aff}
 .calendar-legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px;font-size:11px;color:#b5bad6}
 .calendar-legend span{display:flex;align-items:center;gap:5px}.dot{width:8px;height:8px;border-radius:50%;display:inline-block}.dot.inperson{background:#a16bff}.dot.virtual{background:#39c9ff}.dot.lab{background:#ffbd55}.dot.due{background:#ff6fba}
+
+#capture .card{border-radius:22px}#masterFiles{padding:13px;background:#10172f}#masterReview textarea{min-height:170px}#masterLibrary .library-item{padding:11px 0;border-bottom:1px solid #ffffff16;display:flex;gap:10px;align-items:flex-start}#masterLibrary .library-item:last-child{border-bottom:0}.library-item .library-meta{flex:1;min-width:0;overflow-wrap:anywhere}
+
 </style>
 </head>
 <body>
@@ -157,9 +160,40 @@ footer{color:#858db5}
  </div>
 </header>
 <nav>
- <button class="active" data-tab="home">Inicio</button><button data-tab="tasks">Pendientes</button><button data-tab="agenda">Agenda</button><button data-tab="study">Estudio</button><button data-tab="voice">Memoria de voz</button><button data-tab="account">Cuenta</button>
+ <button class="active" data-tab="home">Inicio</button><button data-tab="capture">Capturar</button><button data-tab="tasks">Pendientes</button><button data-tab="agenda">Agenda</button><button data-tab="study">Estudio</button><button data-tab="voice">Memoria de voz</button><button data-tab="account">Cuenta</button>
 </nav>
 <main>
+
+<section id="capture" class="panel">
+ <h2>Capturar con MSB</h2>
+ <p class="muted">Sube fotografías o documentos. MSB analizará el contenido y te propondrá dónde organizarlo.</p>
+ <div class="card" style="border-color:#8e6de866;background:linear-gradient(135deg,#30215a,#17264a)">
+  <h3>📥 Centro de captura inteligente</h3>
+  <p class="muted">Puedes seleccionar varios archivos a la vez: PDF, Word, PowerPoint, Excel, texto e imágenes.</p>
+  <input id="masterFiles" type="file" accept="image/*,.pdf,.docx,.pptx,.xlsx,.xls,.csv,.txt,.md" multiple>
+  <p id="masterFileInfo" class="muted small" aria-live="polite">Aún no has seleccionado archivos.</p>
+  <div class="row" style="flex-wrap:wrap"><button id="analyzeMasterFiles" type="button" disabled>✨ Analizar y clasificar</button><button id="saveOriginalFiles" type="button" class="secondary" disabled>Guardar originales sin analizar</button></div>
+  <p id="masterStatus" class="muted small" aria-live="polite">La IA sugerirá uno o varios destinos. Podrás revisar antes de guardar.</p>
+ </div>
+ <div id="masterReview" class="card hidden">
+  <h3>Revisión de MSB Intelligence</h3>
+  <p id="masterSummary" class="muted"></p>
+  <label for="masterDestination">¿Dónde quieres guardar el contenido?</label>
+  <select id="masterDestination"><option value="library">Biblioteca de archivos</option><option value="tasks">Pendientes</option><option value="study">Estudio</option><option value="agenda">Agenda / horario</option></select>
+  <label for="masterTitle">Título</label><input id="masterTitle" placeholder="Título del material">
+  <label for="masterSubject">Materia (si corresponde)</label><input id="masterSubject" placeholder="Nombre de la materia">
+  <label for="masterExtract">Contenido extraído / notas para guardar</label>
+  <textarea id="masterExtract" rows="9" placeholder="Aquí aparecerá el contenido reconocido. Puedes corregirlo antes de guardar."></textarea>
+  <p id="masterRouteHint" class="muted small"></p>
+  <button id="saveMasterContent" type="button">Guardar en MSB</button>
+  <button id="cancelMasterReview" type="button" class="secondary">Cancelar</button>
+ </div>
+ <div class="card">
+  <div class="row between"><h3>📚 Biblioteca</h3><span id="masterLibraryCount" class="pill">0 archivos</span></div>
+  <p class="muted small">Conserva los originales en este dispositivo y consulta sus datos desde aquí. La sincronización de archivos entre dispositivos requiere conectar esta biblioteca a un bucket de almacenamiento.</p>
+  <div id="masterLibrary" class="filelist">Todavía no has guardado archivos.</div>
+ </div>
+</section>
 
 <section id="account" class="panel">
  <h2>Cuenta y sincronización</h2>
@@ -476,7 +510,7 @@ const getTaskUid = (task) => {
   if (!task.client_uid) task.client_uid = (crypto.randomUUID ? crypto.randomUUID() : "msb-" + Date.now() + "-" + Math.random().toString(16).slice(2));
   return task.client_uid;
 };
-const accountScopedKeys = new Set(["msb_tasks","msb_classes","msb_topics","msb_task_deletions","msb_class_deletions","msb_voice_transcripts","msb_quizzes"]);
+const accountScopedKeys = new Set(["msb_tasks","msb_classes","msb_topics","msb_task_deletions","msb_class_deletions","msb_voice_transcripts","msb_quizzes","msb_file_library"]);
 const localStorageKeyForUser = (key, userId) => accountScopedKeys.has(key) && userId
   ? key + "::" + userId
   : key;
@@ -510,6 +544,8 @@ async function cloudProcessDeletions(userId) {
       else continue;
       const { error } = await q;
       if (error) throw error;
+      const localNow = readForUser('msb_tasks', [], userId).filter(t => !matchesDeletion(t, item));
+      writeForUser('msb_tasks', localNow, userId);
     } catch (e) { remaining.push(item); }
   }
   writeDeletionQueue(remaining, userId);
@@ -548,13 +584,16 @@ const msbWeekdayToNumber = day => ({Domingo:0,Lunes:1,Martes:2,'Miércoles':3,Ju
 const msbNumberToWeekday = n => ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][Number(n)] || 'Lunes';
 async function cloudSyncAcademicData(userId){
   if(!userId || cloudUser?.id!==userId) return;
-  const classSnapshot=readForUser('msb_classes',[],userId).filter(c=>!isClassTombstoned(c,userId)).map(c=>({...c,client_uid:c.client_uid||msbNewUid()}));
+  // Capturar tombstones antes de cualquier await: una copia antigua nunca debe resucitar una sesión.
+  const deletionQueueAtStart=readForUser('msb_class_deletions',[],userId);
+  const wasDeleted=(record,item)=>Boolean((item.client_uid&&record.client_uid===item.client_uid)||(item.cloudId&&record.cloudId&&String(record.cloudId)===String(item.cloudId)));
+  const classSnapshot=readForUser('msb_classes',[],userId).filter(c=>!deletionQueueAtStart.some(item=>wasDeleted(c,item))).map(c=>({...c,client_uid:c.client_uid||msbNewUid()}));
   const topicSnapshot=readForUser('msb_topics',[],userId).map(t=>({...t,client_uid:t.client_uid||msbNewUid()}));
   writeForUser('msb_classes',classSnapshot,userId);
   writeForUser('msb_topics',topicSnapshot,userId);
 
   // Procesar eliminaciones de sesiones guardadas anteriormente en la nube.
-  const deletionQueue=readForUser('msb_class_deletions',[],userId), remaining=[];
+  const deletionQueue=deletionQueueAtStart, remaining=[];
   for(const item of deletionQueue){
     if(cloudUser?.id!==userId)return;
     try{
@@ -563,6 +602,8 @@ async function cloudSyncAcademicData(userId){
       else if(item.client_uid) q=q.eq('client_uid',item.client_uid);
       else continue;
       const {error}=await q;if(error)throw error;
+      const localNow=readForUser('msb_classes',[],userId).filter(c=>!wasDeleted(c,item));
+      writeForUser('msb_classes',localNow,userId);
     }catch(e){remaining.push(item)}
   }
   writeForUser('msb_class_deletions',remaining,userId);
@@ -725,7 +766,10 @@ async function cloudSyncAll() {
   }
   cloudSyncBusy = true;
   cloudSyncOwnerId = userId;
-  const taskSnapshot = JSON.parse(JSON.stringify(readForUser("msb_tasks", [], userId)));
+  // Capturar eliminaciones antes de procesar la cola para filtrar cualquier snapshot antiguo.
+  const taskTombstonesAtStart = readDeletionQueue(userId);
+  const taskSnapshot = JSON.parse(JSON.stringify(readForUser("msb_tasks", [], userId)))
+    .filter(t => !taskTombstonesAtStart.some(item => matchesDeletion(t, item)));
   try {
     cloudStatus("Sincronizando…");
     await cloudProcessDeletions(userId);
@@ -760,8 +804,15 @@ async function cloudSyncAll() {
 function scheduleCloudSync(delay = 900) {
   if (!cloudUser || applyingCloudChanges) return;
   clearTimeout(cloudSyncTimer);
-  cloudSyncTimer = setTimeout(cloudSyncAll, delay);
+  cloudSyncTimer = setTimeout(() => {
+    if (!navigator.onLine) { cloudStatus("Sin conexión · cambios pendientes"); return; }
+    cloudSyncAll();
+  }, delay);
 }
+window.addEventListener("online", () => { if (cloudUser) scheduleCloudSync(250); });
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && cloudUser) scheduleCloudSync(300);
+});
 
 function setupTaskRealtime() {
   if (!cloudUser || !cloudClient) return;
@@ -1548,6 +1599,75 @@ function startQuizAttempt(id){
  const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="Cancelar";cancel.style.marginLeft="8px";cancel.onclick=renderQuizList;host.append(form,submit,cancel);
 }
 renderQuizDraft();renderQuizList();
+
+
+// Captura universal MSB 4.9.3: conserva originales en IndexedDB y extrae texto para clasificación.
+const MSB_FILE_DB='msb_files_db_v1', MSB_FILE_STORE='documents';
+let masterSelectedFiles=[], masterAnalysis=null;
+function openMSBFileDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(MSB_FILE_DB,1);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(MSB_FILE_STORE))db.createObjectStore(MSB_FILE_STORE,{keyPath:'id'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('No se pudo abrir la biblioteca local.'));});}
+async function saveMSBOriginal(file,meta){const db=await openMSBFileDB();return new Promise((resolve,reject)=>{const tx=db.transaction(MSB_FILE_STORE,'readwrite');tx.objectStore(MSB_FILE_STORE).put({id:meta.id,name:file.name,type:file.type,size:file.size,blob:file,createdAt:meta.createdAt,owner:meta.owner||null});tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();reject(tx.error)};});}
+async function deleteMSBOriginal(id){const db=await openMSBFileDB();return new Promise((resolve,reject)=>{const tx=db.transaction(MSB_FILE_STORE,'readwrite');tx.objectStore(MSB_FILE_STORE).delete(id);tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();reject(tx.error)};});}
+function loadExternalScript(src,test){return new Promise((resolve,reject)=>{if(test())return resolve();const old=document.querySelector('script[data-msb-lib="'+src+'"]');if(old){old.addEventListener('load',resolve,{once:true});old.addEventListener('error',()=>reject(new Error('No se pudo cargar el lector de documentos.')),{once:true});return;}const sc=document.createElement('script');sc.src=src;sc.async=true;sc.dataset.msbLib=src;sc.onload=resolve;sc.onerror=()=>reject(new Error('No se pudo cargar el lector necesario. Revisa tu conexión.'));document.head.append(sc);});}
+async function extractMSBFile(file){
+ const MAX_FILE_BYTES=25*1024*1024;
+ if(file.size>MAX_FILE_BYTES)throw new Error('El archivo '+file.name+' supera el límite de 25 MB por archivo.');
+ const ext=(file.name.split('.').pop()||'').toLowerCase();
+ if(file.type.startsWith('image/')){const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(new Error('No se pudo leer la imagen.'));r.readAsDataURL(file);});return {text:'',image:data,kind:'Imagen'};}
+ if(ext==='txt'||ext==='md'||ext==='csv'||ext==='rtf'){return {text:(await file.text()).slice(0,90000),kind:ext.toUpperCase()};}
+ if(ext==='pdf'){
+  await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',()=>!!window.pdfjsLib);window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const pdf=await window.pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;let out=[];
+  for(let n=1;n<=Math.min(pdf.numPages,35);n++){const page=await pdf.getPage(n),content=await page.getTextContent();out.push('\n[Página '+n+']\n'+content.items.map(x=>x.str).join(' '));}
+  return {text:out.join('\n').slice(0,90000),kind:'PDF',pages:pdf.numPages,partial:pdf.numPages>35};
+ }
+ if(ext==='docx'){
+  await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js',()=>!!window.mammoth);
+  const r=await window.mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});return {text:r.value.slice(0,90000),kind:'Word'};
+ }
+ if(ext==='xlsx'||ext==='xls'||ext==='pptx'){
+  await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',()=>!!window.JSZip);
+  if(ext==='xlsx'||ext==='xls'){
+   await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',()=>!!window.XLSX);
+   const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});return {text:wb.SheetNames.map(n=>'[Hoja: '+n+']\n'+XLSX.utils.sheet_to_csv(wb.Sheets[n])).join('\n').slice(0,90000),kind:'Excel'};
+  }
+  const zip=await JSZip.loadAsync(await file.arrayBuffer());const names=Object.keys(zip.files).filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a,b)=>Number(a.match(/slide(\d+)/)[1])-Number(b.match(/slide(\d+)/)[1]));let slides=[];
+  for(const name of names.slice(0,50)){const xml=new DOMParser().parseFromString(await zip.files[name].async('text'),'application/xml');slides.push('[Diapositiva '+name.match(/slide(\d+)/)[1]+'] '+Array.from(xml.getElementsByTagName('a:t')).map(x=>x.textContent).join(' '));}
+  return {text:slides.join('\n').slice(0,90000),kind:'PowerPoint',partial:names.length>50};
+ }
+ throw new Error('Formato no compatible todavía: .'+ext+'. Puedes guardar el archivo original en la biblioteca, pero no analizarlo automáticamente.');
+}
+function renderMSBLibrary(){const host=$('masterLibrary');const docs=read('msb_file_library',[]);$('masterLibraryCount').textContent=docs.length+' archivos';host.innerHTML='';if(!docs.length){host.textContent='Todavía no has guardado archivos.';return;}docs.forEach(doc=>{const row=document.createElement('div');row.className='library-item';const icon=document.createElement('div');icon.textContent=doc.kind==='PDF'?'📕':doc.kind==='Imagen'?'🖼️':doc.kind==='Word'?'📝':doc.kind==='PowerPoint'?'📊':doc.kind==='Excel'?'📗':'📄';const meta=document.createElement('div');meta.className='library-meta';const name=document.createElement('b');name.textContent=doc.name;const sub=document.createElement('div');sub.className='muted small';sub.textContent=[doc.kind,Math.max(1,Math.round(doc.size/1024))+' KB',doc.destinationLabel||'Biblioteca',new Date(doc.createdAt).toLocaleDateString('es-HN')].join(' · ');meta.append(name,sub);const del=document.createElement('button');del.className='danger';del.type='button';del.textContent='Quitar';del.onclick=async()=>{if(!confirm('¿Quitar este archivo de la biblioteca de este dispositivo?'))return;await deleteMSBOriginal(doc.id).catch(()=>{});write('msb_file_library',docs.filter(x=>x.id!==doc.id));renderMSBLibrary();};row.append(icon,meta,del);host.append(row);});}
+$('masterFiles').addEventListener('change',()=>{masterSelectedFiles=Array.from($('masterFiles').files||[]);$('masterFileInfo').textContent=masterSelectedFiles.length?masterSelectedFiles.map(f=>f.name).join(' · '):'Aún no has seleccionado archivos.';$('analyzeMasterFiles').disabled=!masterSelectedFiles.length;$('saveOriginalFiles').disabled=!masterSelectedFiles.length;});
+$('analyzeMasterFiles').onclick=async()=>{
+ const btn=$('analyzeMasterFiles');btn.disabled=true;$('masterStatus').textContent='Leyendo archivos y preparando el análisis…';let textParts=[],images=[],fileMeta=[];
+ try{
+  for(const file of masterSelectedFiles){const extracted=await extractMSBFile(file);textParts.push('\n### ARCHIVO: '+file.name+' ('+extracted.kind+')\n'+(extracted.text||'[Imagen adjunta para análisis visual]'));if(extracted.image)images.push(extracted.image);fileMeta.push({file,extracted,id:(crypto.randomUUID?crypto.randomUUID():'msbfile-'+Date.now()+'-'+Math.random())});}
+  const source=textParts.join('\n').slice(0,100000);if(!source.trim()&&!images.length)throw new Error('No se pudo extraer contenido de los archivos.');
+  $('masterStatus').textContent='MSB Intelligence está clasificando '+fileMeta.length+' archivo(s)…';
+  const result=await callMSBCloudAI({mode:'study',sourceText:source,imageDatas:images,instruction:'Eres el clasificador académico de Mi Segundo Cerebro. Analiza el material adjunto y clasifícalo para organizarlo. Devuelve JSON con: title, subject, destination (uno de tasks, study, agenda, library), summary, extracted_text (resumen fiel del contenido), tasks (array de {title,subject,due_date,task_type,description}), schedule (array de {name,day,start,end,modality}), study_outline (array de {heading,items}). Puedes sugerir más de un destino si el documento contiene varias clases de información, pero el destino principal debe ser uno. No inventes fechas, horarios, materias ni actividades. Si no hay evidencia clara, usa library. Para imágenes, lee el contenido visual. Para documentos, utiliza el texto extraído. Si hay páginas no legibles o contenido truncado, indícalo en summary. Material fuente:\n'+source});
+  masterAnalysis={result,source,fileMeta};$('masterSummary').textContent=result.summary||'Clasificación preparada. Revisa el destino y el contenido antes de guardar.';$('masterDestination').value=['tasks','study','agenda','library'].includes(result.destination)?result.destination:'library';$('masterTitle').value=result.title||fileMeta[0].file.name;$('masterSubject').value=result.subject||'';$('masterExtract').value=result.extracted_text||source;$('masterRouteHint').textContent='Destino sugerido por MSB: '+$('masterDestination').selectedOptions[0].text+'. '+(result.tasks?.length||0)+' tarea(s) y '+(result.schedule?.length||0)+' sesión(es) detectada(s).';$('masterReview').classList.remove('hidden');$('masterStatus').textContent='Análisis terminado. Revisa la propuesta antes de guardar.';
+ }catch(err){$('masterStatus').textContent='No se pudo analizar: '+err.message+'. Puedes volver a intentarlo o guardar los originales en la Biblioteca.';}
+ finally{btn.disabled=false;}
+};
+
+$('saveOriginalFiles').onclick=async()=>{const btn=$('saveOriginalFiles');if(!masterSelectedFiles.length)return;btn.disabled=true;let docs=read('msb_file_library',[]),saved=0;try{for(const file of masterSelectedFiles){const id=crypto.randomUUID?crypto.randomUUID():'msbfile-'+Date.now()+'-'+Math.random();await saveMSBOriginal(file,{id,createdAt:new Date().toISOString(),owner:cloudUser?.id||null});docs.unshift({id,name:file.name,type:file.type,size:file.size,kind:file.type.startsWith('image/')?'Imagen':(file.name.split('.').pop()||'Archivo').toUpperCase(),destination:'library',destinationLabel:'Biblioteca',createdAt:new Date().toISOString()});saved++;}write('msb_file_library',docs);renderMSBLibrary();$('masterStatus').textContent='Se guardaron '+saved+' archivo(s) originales en la Biblioteca de este dispositivo.';$('masterFileInfo').textContent='Originales guardados. Puedes analizarlos cuando quieras.';$('masterFiles').value='';masterSelectedFiles=[];$('analyzeMasterFiles').disabled=true;}catch(e){$('masterStatus').textContent='No se pudieron guardar todos los archivos: '+e.message;}finally{btn.disabled=false;}};
+$('masterDestination').onchange=()=>{const d=$('masterDestination').value;$('masterRouteHint').textContent=({library:'Se conservarán los archivos originales en la Biblioteca.',tasks:'Se crearán pendientes a partir de las actividades que la IA haya identificado.',study:'Se guardará el contenido como material de estudio de la materia indicada.',agenda:'Se guardarán las sesiones de horario que la IA haya identificado; revisa días y horas.'})[d];};
+$('cancelMasterReview').onclick=()=>{$('masterReview').classList.add('hidden');masterAnalysis=null;};
+$('saveMasterContent').onclick=async()=>{
+ if(!masterAnalysis)return;const {result,fileMeta}=masterAnalysis;const destination=$('masterDestination').value;const title=$('masterTitle').value.trim()||'Material académico';const subject=$('masterSubject').value.trim();let docs=read('msb_file_library',[]);let saved=0;
+ try{for(const item of fileMeta){await saveMSBOriginal(item.file,{id:item.id,createdAt:new Date().toISOString(),owner:cloudUser?.id||null});docs.unshift({id:item.id,name:item.file.name,type:item.file.type,size:item.file.size,kind:item.extracted.kind,destination,destinationLabel:({library:'Biblioteca',tasks:'Pendientes',study:'Estudio',agenda:'Agenda'})[destination],createdAt:new Date().toISOString(),subject,title});saved++;}write('msb_file_library',docs);
+  const content=$('masterExtract').value.trim();
+  if(destination==='tasks'){
+   const found=Array.isArray(result.tasks)?result.tasks:[];if(found.length){found.forEach(t=>tasks.unshift({id:Date.now()+Math.random(),client_uid:crypto.randomUUID?crypto.randomUUID():'msb-'+Date.now()+'-'+Math.random(),name:String(t.title||t.name||title),subject:String(t.subject||subject),date:/^\d{4}-\d{2}-\d{2}$/.test(t.due_date||'')?t.due_date:'',type:t.task_type||'Tarea',done:false,description:t.description||''}));write('msb_tasks',tasks);renderTasks();scheduleCloudSync(100);}else{topics.unshift({subject,topic:title,files:fileMeta.length,outline:content,sourceText:content});write('msb_topics',topics);renderTopics();alert('No se detectaron tareas concretas. El contenido quedó guardado como material en Biblioteca; no se inventaron pendientes.');}
+  }else if(destination==='study'){
+   const outline=Array.isArray(result.study_outline)?result.study_outline.map(x=>'## '+(x.heading||'Tema')+'\n'+(x.items||[]).map(y=>'• '+y).join('\n')).join('\n\n'):'';topics.unshift({subject,topic:title,files:fileMeta.length,outline:content||outline,sourceText:content});write('msb_topics',topics);renderTopics();showTab('study');
+  }else if(destination==='agenda'){
+   const rows=Array.isArray(result.schedule)?result.schedule:[];if(rows.length){rows.forEach(c=>{const days=msbNormalizeScheduleDays(c.day||'');(days.length?days:['']).forEach(day=>classes.push({id:Date.now()+Math.random(),client_uid:crypto.randomUUID?crypto.randomUUID():'msbclass-'+Date.now(),name:String(c.name||title),day,start:msbNormalizeScheduleTime(c.start||''),end:msbNormalizeScheduleTime(c.end||''),type:c.modality||'Por confirmar'}));});write('msb_classes',classes);renderClasses();scheduleCloudSync(100);showTab('agenda');}else{alert('No se detectaron sesiones de horario con datos suficientes. El archivo quedó conservado en Biblioteca para revisión.');showTab('agenda');}
+  }
+  renderMSBLibrary();$('masterReview').classList.add('hidden');$('masterStatus').textContent='Se guardaron '+saved+' archivo(s). '+(cloudUser?'Se solicitará sincronización de los registros compatibles.':'Los originales permanecen en este dispositivo.');$('masterFiles').value='';$('masterFileInfo').textContent='Archivos guardados correctamente.';masterSelectedFiles=[];masterAnalysis=null;
+ }catch(err){$('masterStatus').textContent='No se pudieron guardar todos los archivos: '+err.message;}
+};
+renderMSBLibrary();
 
 renderTasks();renderClasses();renderTopics();showTimer();calendarRender();
 (async()=>{ await cloudRefreshSession(); if(cloudUser){ setupTaskRealtime(); await cloudSyncAll().catch(e=>console.warn("No se pudo completar la sincronización inicial:",e)); checkMSBAI(false); } })();
