@@ -9,7 +9,7 @@
 <link rel="icon" href="/icons/icon-192.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/icon-192.svg">
 
-<title>Mi Segundo Cerebro 4.9.4</title>
+<title>Mi Segundo Cerebro 4.9.5</title>
 <style>
 :root{--navy:#20364d;--blue:#315b79;--bg:#f4f6f8;--card:#fff;--ink:#182534;--muted:#667586;--line:#e4e9ee;--green:#287653;--amber:#9b6818}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -47,7 +47,7 @@ body:not(.authenticated) header,body:not(.authenticated) nav,body:not(.authentic
 body.authenticated #authGate{display:none}
 
 
-/* ===== MSB 4.9.4 · identidad visual nocturna ===== */
+/* ===== MSB 4.9.5 · identidad visual nocturna ===== */
 :root{
  --navy:#090d20;--blue:#17264a;--bg:#090d1c;--card:#141a34;--ink:#f4f2ff;
  --muted:#a6accb;--line:#30375a;--green:#38d99b;--amber:#ffbf55;
@@ -174,7 +174,7 @@ footer{color:#858db5}
 </div>
 
 <header>
- <div class="headrow"><div class="logo">🧠</div><div><h1>Mi Segundo Cerebro</h1><p>Tu organizador personal · MSB 4.9.4</p></div></div>
+ <div class="headrow"><div class="logo">🧠</div><div><h1>Mi Segundo Cerebro</h1><p>Tu organizador personal · MSB 4.9.5</p></div></div>
  <div id="headerDashboard" class="header-dashboard">
   <div class="hello">¡Hola! Vamos paso a paso.</div><div style="color:#d5e0e9;font-size:13px">No tienes que resolverlo todo hoy. Solo elegir el siguiente paso.</div>
   <div class="stats"><div class="stat"><strong id="pendingCount">0</strong><span>Pendientes abiertos</span></div><div class="stat"><strong id="doneCount">0</strong><span>Completados</span></div></div>
@@ -480,7 +480,7 @@ Opción D"></textarea>
  <div class="notice">La transcripción se procesa en la nube cuando termina la grabación. Puedes revisar el texto y detectar tareas mencionadas. Para grabar clases completas, obtén autorización del docente y respeta las normas de tu universidad. Las grabaciones extensas pueden necesitar dividirse en fragmentos.</div>
 </section>
 </main>
-<footer>Mi Segundo Cerebro · Versión 4.9.4 · Sincronización académica por cuenta.</footer>
+<footer>Mi Segundo Cerebro · Versión 4.9.5 · Sincronización académica por cuenta.</footer>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -695,21 +695,34 @@ async function cloudSyncAcademicData(userId){
   }
 
   if(cloudUser?.id!==userId)return;
+  // Evitar relaciones embebidas ambiguas con subjects. Descargamos
+  // horarios y temarios con subject_id y resolvemos nombres en una consulta aparte.
   const {data:remoteClasses,error:classError}=await cloudClient.from('class_schedule')
-    .select('id,client_uid,weekday,start_time,end_time,session_type,subjects(name)')
+    .select('id,client_uid,subject_id,weekday,start_time,end_time,session_type')
     .eq('user_id',userId).order('weekday').order('start_time');
   if(classError)throw classError;
   if(cloudUser?.id!==userId)return;
   const {data:remoteTopics,error:topicError}=await cloudClient.from('study_topics')
-    .select('id,client_uid,title,notes,progress,subjects(name)')
+    .select('id,client_uid,subject_id,title,notes,progress')
     .eq('user_id',userId).order('created_at',{ascending:false});
   if(topicError)throw topicError;
   if(cloudUser?.id!==userId)return;
 
+  const academicSubjectIds=[...new Set([...(remoteClasses||[]),...(remoteTopics||[])]
+    .map(r=>r.subject_id).filter(Boolean).map(String))];
+  const academicSubjectNames=new Map();
+  if(academicSubjectIds.length){
+    const {data:subjectRows,error:subjectError}=await cloudClient.from('subjects')
+      .select('id,name').eq('user_id',userId).in('id',academicSubjectIds);
+    if(cloudUser?.id!==userId)return;
+    if(subjectError)throw subjectError;
+    for(const subject of (subjectRows||[]))academicSubjectNames.set(String(subject.id),subject.name||'');
+  }
+
   const remoteClassList=(remoteClasses||[]).map(r=>({id:'cloud-'+r.id,cloudId:r.id,client_uid:r.client_uid,
-    name:r.subjects?.name||'Materia',day:msbNumberToWeekday(r.weekday),start:r.start_time||'',end:r.end_time||'',type:r.session_type||'Por confirmar'})).filter(c=>!isClassTombstoned(c,userId));
+    name:academicSubjectNames.get(String(r.subject_id))||'Materia',day:msbNumberToWeekday(r.weekday),start:r.start_time||'',end:r.end_time||'',type:r.session_type||'Por confirmar'})).filter(c=>!isClassTombstoned(c,userId));
   const remoteTopicList=(remoteTopics||[]).map(r=>({id:'cloud-'+r.id,cloudId:r.id,client_uid:r.client_uid,
-    subject:r.subjects?.name||'',topic:r.title,outline:r.notes||'',files:0,progress:r.progress||0}));
+    subject:academicSubjectNames.get(String(r.subject_id))||'',topic:r.title,outline:r.notes||'',files:0,progress:r.progress||0}));
   const localClasses=readForUser('msb_classes',[],userId).filter(c=>!isClassTombstoned(c,userId));
   const localTopics=readForUser('msb_topics',[],userId);
   const classUids=new Set(remoteClassList.map(x=>x.client_uid).filter(Boolean));
@@ -1682,7 +1695,7 @@ function startQuizAttempt(id){
 renderQuizDraft();renderQuizList();
 
 
-// Captura universal MSB 4.9.4: conserva originales en IndexedDB y extrae texto para clasificación.
+// Captura universal MSB 4.9.5: conserva originales en IndexedDB y extrae texto para clasificación.
 const MSB_FILE_DB='msb_files_db_v1', MSB_FILE_STORE='documents';
 let masterSelectedFiles=[], masterAnalysis=null;
 function openMSBFileDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(MSB_FILE_DB,1);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(MSB_FILE_STORE))db.createObjectStore(MSB_FILE_STORE,{keyPath:'id'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('No se pudo abrir la biblioteca local.'));});}
