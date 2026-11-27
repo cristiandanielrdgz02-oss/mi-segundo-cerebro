@@ -9,7 +9,7 @@
 <link rel="icon" href="/icons/icon-192.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/icon-192.svg">
 
-<title>Mi Segundo Cerebro 5.1</title>
+<title>Mi Segundo Cerebro 5.3</title>
 <style>
 :root{--navy:#20364d;--blue:#315b79;--bg:#f4f6f8;--card:#fff;--ink:#182534;--muted:#667586;--line:#e4e9ee;--green:#287653;--amber:#9b6818}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -157,6 +157,29 @@ footer{color:#858db5}
 @media(max-width:1119px){#desktopTaskRail{display:none!important}}
 
 .task-select{accent-color:#8b5cf6!important}.task-select:focus-visible,.task input:focus-visible{outline:3px solid #a78bfa;outline-offset:3px}.task.done .taskname{text-decoration:line-through!important;text-decoration-thickness:2px!important}.calendar-day.hidden{display:none}.month-cell.selected{outline:2px solid #8b5cf6;outline-offset:-2px;background:rgba(139,92,246,.13)}#calendarDatePicker{min-height:42px}.task button:disabled{opacity:.45}
+
+/* MSB 5.3 · progreso de aprendizaje por curso y tema */
+.study-course-card{border:1px solid #ffffff1b;border-radius:19px;padding:15px;margin:12px 0;background:linear-gradient(145deg,#20264a,#141b36)}
+.study-course-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.study-course-head h3{margin:0 0 3px;font-size:17px}
+.study-course-percent{font-size:22px;color:#c8a9ff;font-variant-numeric:tabular-nums}
+.study-progress{height:9px;border-radius:30px;background:#30365b;overflow:hidden;margin:10px 0 4px}
+.study-progress>span{display:block;height:100%;border-radius:30px;background:linear-gradient(90deg,#39c9ff,#9a68ff);transition:width .2s ease}
+.study-course-caption{margin-bottom:12px}
+.study-topic-item{padding:13px 0;border-top:1px solid #ffffff14}
+.study-topic-top{gap:10px;align-items:flex-start}
+.study-topic-top b{font-size:14px;line-height:1.4}
+.study-topic-percent{font-size:13px;font-weight:750;color:#72dcbc;white-space:nowrap}
+.topic-track{height:6px;margin:8px 0}
+.study-topic-controls{display:flex;align-items:center;gap:10px}
+.study-topic-controls input[type=range]{flex:1;min-width:0;width:auto;margin:4px 0;accent-color:#9a68ff;padding:0;background:transparent;border:0}
+.study-topic-controls button{font-size:12px;padding:8px 10px;white-space:nowrap}
+.study-mark-done{background:linear-gradient(135deg,#8757eb,#6044cf)}
+.study-done{color:#78e4bd;background:#153d3a;border:1px solid #286d5a;box-shadow:none}
+.study-outline-details{margin-top:10px;color:#dcdaf4}
+.study-outline-details pre{white-space:pre-wrap;font:inherit;font-size:13px;line-height:1.5;margin-top:8px;color:#bfc5e2}
+@media(max-width:430px){.study-course-card{padding:13px}.study-topic-controls{gap:7px}.study-topic-controls button{padding:8px;font-size:11px}}
+
 </style>
 </head>
 <body>
@@ -189,7 +212,7 @@ footer{color:#858db5}
 </div>
 
 <header>
- <div class="headrow"><div class="logo">🧠</div><div><h1>Mi Segundo Cerebro</h1><p>Tu organizador personal · MSB 5.1</p></div></div>
+ <div class="headrow"><div class="logo">🧠</div><div><h1>Mi Segundo Cerebro</h1><p>Tu organizador personal · MSB 5.3</p></div></div>
  <div id="headerDashboard" class="header-dashboard">
   <div class="hello">¡Hola! Vamos paso a paso.</div><div style="color:#d5e0e9;font-size:13px">No tienes que resolverlo todo hoy. Solo elegir el siguiente paso.</div>
   <div class="stats"><div class="stat"><strong id="pendingCount">0</strong><span>Pendientes abiertos</span></div><div class="stat"><strong id="doneCount">0</strong><span>Completados</span></div></div>
@@ -506,7 +529,7 @@ Opción D"></textarea>
  <div class="notice">La transcripción se procesa en la nube cuando termina la grabación. Puedes revisar el texto y detectar tareas mencionadas. Para grabar clases completas, obtén autorización del docente y respeta las normas de tu universidad. Las grabaciones extensas pueden necesitar dividirse en fragmentos.</div>
 </section>
 </main>
-<footer>Mi Segundo Cerebro · Versión 5.1 · Sincronización académica por cuenta.</footer>
+<footer>Mi Segundo Cerebro · Versión 5.3 · Progreso de estudio por curso y tema.</footer>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -1281,8 +1304,42 @@ $('calendarWeekMode').onclick=()=>{calendarMode='week';calendarCursor=new Date(c
 $('calendarMonthMode').onclick=()=>{calendarMode='month';calendarCursor=new Date(calendarSelectedDate);calendarRender()};
 $('calendarDatePicker').onchange=e=>{if(!e.target.value)return;calendarSelectedDate=new Date(e.target.value+'T00:00:00');calendarCursor=new Date(calendarSelectedDate);calendarMode='day';calendarRender()};
 
-function renderTopics(){$('topicList').innerHTML='';if(!topics.length){$('topicList').textContent='Todavía no hay temas registrados.';return}topics.forEach(t=>{let p=document.createElement('div');p.className='card';let b=document.createElement('b');b.textContent=(t.subject?t.subject+' — ':'')+t.topic;p.append(b);let s=document.createElement('div');s.className='muted small';s.textContent=t.files?'('+t.files+' imagen(es) de origen)':'';p.append(s);if(t.outline){let details=document.createElement('details');details.style.marginTop='8px';let summary=document.createElement('summary');summary.textContent='Ver temario guardado';let pre=document.createElement('pre');pre.style='white-space:pre-wrap;font:inherit;font-size:13px;margin-top:8px';pre.textContent=t.outline;details.append(summary,pre);p.append(details)}$('topicList').append(p)})}
-$('saveTopic').onclick=()=>{let topic=$('topic').value.trim();if(!topic)return alert('Escribe el título o tema.');let f=$('studyFiles').files.length;topics.unshift({id:Date.now()+Math.random(),client_uid:msbNewUid(),subject:$('subject').value,topic,files:f});write('msb_topics',topics);if(cloudUser)scheduleCloudSync(250);$('topic').value='';$('studyFiles').value='';renderTopics();alert(cloudUser?'Tema registrado y enviado a sincronización.':'Tema registrado localmente. Inicia sesión para sincronizarlo.')};
+function renderTopics(){
+ const root=$('topicList');root.innerHTML='';
+ if(!topics.length){root.textContent='Todavía no hay temas registrados. Agrega un curso o guarda tu primer tema.';return;}
+ // Garantiza identificadores estables para sincronizar el progreso de cada tema.
+ topics.forEach(t=>{if(!t.client_uid)t.client_uid=msbNewUid();if(!Number.isFinite(Number(t.progress)))t.progress=0;});
+ const groups=new Map();
+ classes.forEach(c=>{const name=(c.name||'').trim();if(name&&!groups.has(name))groups.set(name,[]);});
+ topics.forEach((t,index)=>{const name=(t.subject||'Aprendizaje general').trim()||'Aprendizaje general';if(!groups.has(name))groups.set(name,[]);groups.get(name).push({t,index});});
+ groups.forEach((items,name)=>{
+  const values=items.map(x=>Math.max(0,Math.min(100,Number(x.t.progress)||0)));
+  const courseProgress=Math.round(values.reduce((a,b)=>a+b,0)/(values.length||1));
+  const course=document.createElement('section');course.className='study-course-card';
+  const head=document.createElement('div');head.className='study-course-head';
+  const title=document.createElement('div');const h=document.createElement('h3');h.textContent=name;const sub=document.createElement('span');sub.className='muted small';sub.textContent=items.length+' tema'+(items.length===1?'':'s');title.append(h,sub);
+  const pct=document.createElement('strong');pct.className='study-course-percent';pct.textContent=courseProgress+'%';head.append(title,pct);course.append(head);
+  const bar=document.createElement('div');bar.className='study-progress';const fill=document.createElement('span');fill.style.width=courseProgress+'%';bar.append(fill);course.append(bar);
+  const label=document.createElement('div');label.className='muted small study-course-caption';label.textContent='Progreso general del curso';course.append(label);
+  if(!items.length){const empty=document.createElement('div');empty.className='muted small';empty.textContent='Todavía no hay temas en esta clase. Agrega el primer tema para comenzar a medir tu progreso.';course.append(empty);}
+  items.forEach(({t,index})=>{
+   const value=Math.max(0,Math.min(100,Number(t.progress)||0));
+   const item=document.createElement('article');item.className='study-topic-item';
+   const top=document.createElement('div');top.className='row between study-topic-top';const topicName=document.createElement('b');topicName.textContent=t.topic||'Tema sin título';const topicPct=document.createElement('span');topicPct.className='study-topic-percent';topicPct.textContent=value+'%';top.append(topicName,topicPct);item.append(top);
+   const track=document.createElement('div');track.className='study-progress topic-track';const trackFill=document.createElement('span');trackFill.style.width=value+'%';track.append(trackFill);item.append(track);
+   const controls=document.createElement('div');controls.className='study-topic-controls';const range=document.createElement('input');range.type='range';range.min='0';range.max='100';range.step='5';range.value=String(value);range.setAttribute('aria-label','Progreso de '+(t.topic||'tema'));
+   range.addEventListener('input',()=>{topicPct.textContent=range.value+'%';trackFill.style.width=range.value+'%';});
+   range.addEventListener('change',()=>{topics[index].progress=Number(range.value);write('msb_topics',topics);if(cloudUser)scheduleCloudSync(300);renderTopics();});
+   const done=document.createElement('button');done.type='button';done.className=value>=100?'secondary study-done':'study-mark-done';done.textContent=value>=100?'✓ Completado':'Marcar completo';done.addEventListener('click',()=>{topics[index].progress=value>=100?0:100;write('msb_topics',topics);if(cloudUser)scheduleCloudSync(250);renderTopics();});
+   controls.append(range,done);item.append(controls);
+   if(t.files){const source=document.createElement('div');source.className='muted small';source.textContent=t.files+' archivo(s) de origen';item.append(source);}
+   if(t.outline){const details=document.createElement('details');details.className='study-outline-details';const summary=document.createElement('summary');summary.textContent='Ver contenido del tema';const pre=document.createElement('pre');pre.textContent=t.outline;details.append(summary,pre);item.append(details);}
+   course.append(item);
+  });
+  root.append(course);
+ });
+}
+$('saveTopic').onclick=()=>{let topic=$('topic').value.trim();if(!topic)return alert('Escribe el título o tema.');let f=$('studyFiles').files.length;topics.unshift({id:Date.now()+Math.random(),client_uid:msbNewUid(),subject:$('subject').value,topic,files:f,progress:0});write('msb_topics',topics);if(cloudUser)scheduleCloudSync(250);$('topic').value='';$('studyFiles').value='';renderTopics();alert(cloudUser?'Tema registrado y enviado a sincronización.':'Tema registrado localmente. Inicia sesión para sincronizarlo.')};
 let selectedMin=25,remaining=1500,interval=null;
 function showTimer(){let m=Math.floor(remaining/60),s=remaining%60;$('timer').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')}
 document.querySelectorAll('.duration').forEach(b=>b.onclick=()=>{if(interval)return;selectedMin=+b.dataset.min;remaining=selectedMin*60;document.querySelectorAll('.duration').forEach(x=>x.className=x===b?'duration':'secondary duration');showTimer()});
@@ -1886,7 +1943,7 @@ $("analyzeStudyImages").addEventListener("click",async()=>{
 });
 $("saveAIStudyTopic").onclick=()=>{
   const outline=$("studyOutlineText").value.trim();if(!outline)return alert("No hay un temario para guardar.");
-  topics.unshift({subject:$("subject").value,topic:$("topic").value.trim()||"Temario generado",files:studySelectedFiles.length,outline,sourceText:window.msbStudySourceText||""});
+  topics.unshift({id:Date.now()+Math.random(),client_uid:msbNewUid(),subject:$("subject").value,topic:$("topic").value.trim()||"Temario generado",files:studySelectedFiles.length,outline,sourceText:window.msbStudySourceText||"",progress:0});
   write("msb_topics",topics);renderTopics();scheduleCloudSync(100);$("studyOutlineReview").classList.add("hidden");$("studyAIStatus").textContent="Temario guardado. Se sincronizará cuando haya conexión.";
 };
 
@@ -2029,9 +2086,9 @@ $('saveMasterContent').onclick=async()=>{
  try{for(const item of fileMeta){await saveMSBOriginal(item.file,{id:item.id,createdAt:new Date().toISOString(),owner:cloudUser?.id||null});docs.unshift({id:item.id,client_uid:item.id,name:item.file.name,type:item.file.type,size:item.file.size,kind:item.extracted.kind,destination,destinationLabel:({library:'Biblioteca',tasks:'Pendientes',study:'Estudio',agenda:'Agenda'})[destination],createdAt:new Date().toISOString(),subject,title,owner:cloudUser?.id||null});saved++;}write('msb_file_library',docs);
   const content=$('masterExtract').value.trim();
   if(destination==='tasks'){
-   const found=Array.isArray(result.tasks)?result.tasks:[];if(found.length){found.forEach(t=>tasks.unshift({id:Date.now()+Math.random(),client_uid:crypto.randomUUID?crypto.randomUUID():'msb-'+Date.now()+'-'+Math.random(),name:String(t.title||t.name||title),subject:String(t.subject||subject),date:/^\d{4}-\d{2}-\d{2}$/.test(t.due_date||'')?t.due_date:'',type:t.task_type||'Tarea',done:false,description:t.description||''}));write('msb_tasks',tasks);renderTasks();scheduleCloudSync(100);}else{topics.unshift({subject,topic:title,files:fileMeta.length,outline:content,sourceText:content});write('msb_topics',topics);renderTopics();alert('No se detectaron tareas concretas. El contenido quedó guardado como material en Biblioteca; no se inventaron pendientes.');}
+   const found=Array.isArray(result.tasks)?result.tasks:[];if(found.length){found.forEach(t=>tasks.unshift({id:Date.now()+Math.random(),client_uid:crypto.randomUUID?crypto.randomUUID():'msb-'+Date.now()+'-'+Math.random(),name:String(t.title||t.name||title),subject:String(t.subject||subject),date:/^\d{4}-\d{2}-\d{2}$/.test(t.due_date||'')?t.due_date:'',type:t.task_type||'Tarea',done:false,description:t.description||''}));write('msb_tasks',tasks);renderTasks();scheduleCloudSync(100);}else{topics.unshift({id:Date.now()+Math.random(),client_uid:msbNewUid(),subject,topic:title,files:fileMeta.length,outline:content,sourceText:content,progress:0});write('msb_topics',topics);renderTopics();alert('No se detectaron tareas concretas. El contenido quedó guardado como material en Biblioteca; no se inventaron pendientes.');}
   }else if(destination==='study'){
-   const outline=Array.isArray(result.study_outline)?result.study_outline.map(x=>'## '+(x.heading||'Tema')+'\n'+(x.items||[]).map(y=>'• '+y).join('\n')).join('\n\n'):'';topics.unshift({subject,topic:title,files:fileMeta.length,outline:content||outline,sourceText:content});write('msb_topics',topics);renderTopics();showTab('study');
+   const outline=Array.isArray(result.study_outline)?result.study_outline.map(x=>'## '+(x.heading||'Tema')+'\n'+(x.items||[]).map(y=>'• '+y).join('\n')).join('\n\n'):'';topics.unshift({id:Date.now()+Math.random(),client_uid:msbNewUid(),subject,topic:title,files:fileMeta.length,outline:content||outline,sourceText:content,progress:0});write('msb_topics',topics);renderTopics();showTab('study');
   }else if(destination==='agenda'){
    const rows=Array.isArray(result.schedule)?result.schedule:[];if(rows.length){rows.forEach(c=>{const days=msbNormalizeScheduleDays(c.day||'');(days.length?days:['']).forEach(day=>classes.push({id:Date.now()+Math.random(),client_uid:crypto.randomUUID?crypto.randomUUID():'msbclass-'+Date.now(),name:String(c.name||title),day,start:msbNormalizeScheduleTime(c.start||''),end:msbNormalizeScheduleTime(c.end||''),type:c.modality||'Por confirmar'}));});write('msb_classes',classes);renderClasses();scheduleCloudSync(100);showTab('agenda');}else{alert('No se detectaron sesiones de horario con datos suficientes. El archivo quedó conservado en Biblioteca para revisión.');showTab('agenda');}
   }
