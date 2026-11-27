@@ -156,6 +156,7 @@ footer{color:#858db5}
 @media(min-width:1120px){body.authenticated #desktopTaskRail{display:block;position:fixed;right:22px;top:112px;bottom:24px;width:270px;overflow:auto;padding:17px;border:1px solid #ffffff1c;border-radius:21px;background:linear-gradient(145deg,#171e3aF2,#10172ff2);box-shadow:0 12px 35px #0006;z-index:4}body.authenticated main{margin-left:max(20px,calc((100vw - 900px)/2 - 130px));margin-right:315px;max-width:900px}body.authenticated header,body.authenticated nav{margin-right:310px}.rail-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.rail-head strong{font-size:16px}.rail-task{padding:11px 9px;margin:8px 0;border:1px solid #ffffff18;border-left:3px solid #a16bff;border-radius:12px;background:#ffffff08}.rail-task b{display:block;font-size:13px}.rail-task small{display:block;color:#aeb5d3;margin-top:3px}.rail-all{width:100%;margin-top:10px}}
 @media(max-width:1119px){#desktopTaskRail{display:none!important}}
 
+.task-select{accent-color:#8b5cf6!important}.task-select:focus-visible,.task input:focus-visible{outline:3px solid #a78bfa;outline-offset:3px}.task.done .taskname{text-decoration:line-through!important;text-decoration-thickness:2px!important}.calendar-day.hidden{display:none}.month-cell.selected{outline:2px solid #8b5cf6;outline-offset:-2px;background:rgba(139,92,246,.13)}#calendarDatePicker{min-height:42px}.task button:disabled{opacity:.45}
 </style>
 </head>
 <body>
@@ -347,7 +348,10 @@ footer{color:#858db5}
   <div id="evidencePreview" class="muted small">Todavía no has adjuntado ningún archivo.</div>
   <button id="addTask">＋ Agregar pendiente</button>
  </div>
- <div class="card"><div class="row between"><h3>Lista de tareas</h3><span class="pill" id="taskBadge">0 tareas</span></div><div id="taskList"></div></div>
+ <div class="card"><div class="row between"><h3>Lista de tareas</h3><span class="pill" id="taskBadge">0 tareas</span></div>
+  <div class="row between" style="flex-wrap:wrap;gap:8px;margin:10px 0"><label style="display:flex;align-items:center;gap:8px;margin:0"><input type="checkbox" id="selectAllTasks"> Seleccionar todos</label><span class="muted small" id="selectedTaskCount" aria-live="polite">0 seleccionados</span></div>
+  <div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:12px"><button type="button" class="secondary" id="completeSelectedTasks">✓ Completar seleccionados</button><button type="button" class="secondary" id="reopenSelectedTasks">↶ Reabrir seleccionados</button><button type="button" class="secondary" id="clearTaskSelection">Quitar selección</button></div>
+  <div id="taskList"></div></div>
 </section>
 
 <section id="agenda" class="panel">
@@ -357,9 +361,11 @@ footer{color:#858db5}
    <div><h3 style="font-size:19px;margin-bottom:3px">Calendario académico</h3><p class="muted small" id="calendarRange">Tu semana organizada</p></div>
    <div class="row"><button class="secondary" id="calendarPrev" aria-label="Semana anterior">‹</button><button class="secondary" id="calendarToday">Hoy</button><button class="secondary" id="calendarNext" aria-label="Semana siguiente">›</button></div>
   </div>
-  <div class="row" style="margin:12px 0">
+  <div class="row" style="margin:12px 0;flex-wrap:wrap">
+   <button id="calendarDayMode" class="calendar-mode secondary">Día</button>
    <button id="calendarWeekMode" class="calendar-mode active">Semana</button>
    <button id="calendarMonthMode" class="calendar-mode secondary">Mes</button>
+   <label for="calendarDatePicker" class="muted small" style="align-self:center;margin:0 0 0 8px">Ir a fecha</label><input id="calendarDatePicker" type="date" style="max-width:170px">
   </div>
   <div id="calendarWeek" class="calendar-week">
    <div class="calendar-days" id="calendarDays"></div>
@@ -424,7 +430,7 @@ footer{color:#858db5}
 <section id="study" class="panel">
  <h2>Estudio inteligente</h2><p class="muted">Organiza materias y prepara tu espacio de aprendizaje.</p>
  <div class="card">
-  <label>Materia</label><select id="subject"><option>Embriología</option><option>Microbiología</option><option>Fisiología</option><option>Investigación</option><option>Enfermería</option><option>Otra</option></select>
+  <label for="subject">Curso, materia o área (opcional)</label><input id="subject" placeholder="Ej. Diseño gráfico, Derecho, Biología…"><p class="muted small">MSB se adapta a cualquier carrera, oficio o aprendizaje personal. No necesitas elegir una materia predeterminada.</p>
   <label>Tema o título (opcional)</label><input id="topic" placeholder="Ej. Desarrollo embrionario de la tercera semana">
   <label>Imágenes de apuntes, diapositivas o material de clase</label>
   <div class="upload-actions"><button type="button" class="upload-choice" id="chooseStudyImages">📁 Elegir imágenes</button><button type="button" class="upload-choice" id="takeStudyPhoto">📷 Tomar fotografía</button></div>
@@ -446,7 +452,7 @@ footer{color:#858db5}
   <h3>🧠 Centro de exámenes</h3>
   <p class="muted">Crea cuestionarios manualmente o genera preguntas con IA a partir de tu temario. Revisa las preguntas antes de guardarlas.</p>
   <label for="quizTitle">Nombre del examen</label><input id="quizTitle" placeholder="Ej. Repaso de la segunda semana">
-  <label for="quizSubject">Materia</label><input id="quizSubject" placeholder="Ej. Embriología">
+  <label for="quizSubject">Curso, materia o área (opcional)</label><input id="quizSubject" placeholder="Ej. Historia, Programación, Anatomía…">
   <div class="grid">
    <div><label for="quizCount">Cantidad de preguntas para IA</label><select id="quizCount"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></div>
    <div><label for="quizDifficulty">Dificultad</label><select id="quizDifficulty"><option>Fácil</option><option selected>Intermedia</option><option>Difícil</option><option>Mixta</option></select></div>
@@ -1112,9 +1118,26 @@ function showTab(id){
 }
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 $("railViewAll")?.addEventListener('click',()=>showTab('tasks'));$("railAddTask")?.addEventListener('click',()=>{showTab('tasks');setTimeout(()=>$("taskName")?.focus(),150)});
-function renderTasks(){ if(typeof calendarRender==='function')calendarRender(); $('pendingCount').textContent=tasks.filter(t=>!t.done).length;$('doneCount').textContent=tasks.filter(t=>t.done).length;$('taskBadge').textContent=tasks.length+' tareas';$('taskList').innerHTML='';if(!tasks.length){$('taskList').innerHTML='<p class="muted">No tienes pendientes registrados. ¡Puedes agregar uno!</p>';const emptyRail=$("railTaskList");if(emptyRail)emptyRail.innerHTML='<p class="muted small">No tienes pendientes abiertos. ¡Buen trabajo!</p>';return}tasks.forEach(t=>{let d=document.createElement('div');d.className='task'+(t.done?' done':'');let c=document.createElement('input');c.type='checkbox';c.checked=t.done;c.onchange=()=>{t.done=c.checked;write('msb_tasks',tasks);renderTasks();if(cloudUser){cloudMessage("Guardando cambio…");scheduleCloudSync(100);}else{cloudMessage("Cambio guardado en este dispositivo. Inicia sesión para compartirlo.");}};let box=document.createElement('div');box.style.flex='1';let name=document.createElement('div');name.className='taskname';name.textContent=t.name;let meta=document.createElement('div');meta.className='muted small';meta.textContent=[t.subject,t.type,t.date].filter(Boolean).join(' · ');box.append(name,meta);if(t.evidenceName){let ev=document.createElement('div');ev.className='muted small';ev.textContent='📎 '+t.evidenceName;box.append(ev)}if(t.evidence){let view=document.createElement('button');view.className='secondary';view.textContent='Ver captura';view.style.marginTop='6px';view.onclick=()=>{let w=window.open();if(w){w.document.write('<img style="max-width:100%;height:auto" src="'+t.evidence+'">');w.document.title='Evidencia de tarea'}};box.append(view)}let del=document.createElement('button');del.className='danger';del.textContent='Eliminar';del.title='Eliminar tarea';del.onclick=async()=>{if(!confirm('¿Eliminar definitivamente esta tarea de todos tus dispositivos?'))return;const tombstones=readDeletionQueue();if(t.cloudId||t.client_uid)tombstones.push({cloudId:t.cloudId||null,client_uid:t.client_uid||null});writeDeletionQueue(tombstones);tasks=tasks.filter(x=>x.id!==t.id);write('msb_tasks',tasks);renderTasks();if(cloudUser){await cloudSyncAll();}else{cloudMessage('Tarea eliminada de este dispositivo. Se borrará de la nube al volver a conectarte.')}};d.append(c,box,del);$('taskList').append(d)})
- const rail=$("railTaskList");if(rail){rail.innerHTML='';const pending=tasks.filter(t=>!t.done).slice(0,8);if(!pending.length){rail.innerHTML='<p class="muted small">No tienes pendientes abiertos. ¡Buen trabajo!</p>';}else pending.forEach(t=>{const item=document.createElement('div');item.className='rail-task';const title=document.createElement('b');title.textContent=t.name;const meta=document.createElement('small');meta.textContent=[t.subject,t.date].filter(Boolean).join(' · ')||'Sin fecha límite';item.append(title,meta);rail.append(item);});}
+function renderTasks(){
+ if(typeof calendarRender==='function')calendarRender();
+ $('pendingCount').textContent=tasks.filter(t=>!t.done).length;$('doneCount').textContent=tasks.filter(t=>t.done).length;$('taskBadge').textContent=tasks.length+' tareas';$('taskList').innerHTML='';
+ if(!tasks.length){$('taskList').innerHTML='<p class="muted">No tienes pendientes registrados. ¡Puedes agregar uno!</p>';const emptyRail=$("railTaskList");if(emptyRail)emptyRail.innerHTML='<p class="muted small">No tienes pendientes abiertos. ¡Buen trabajo!</p>';updateTaskSelectionUI();return}
+ tasks.forEach(t=>{let d=document.createElement('div');d.className='task'+(t.done?' done':'');
+ let pick=document.createElement('input');pick.type='checkbox';pick.className='task-select';pick.checked=selectedTaskIds.has(String(t.id));pick.setAttribute('aria-label','Seleccionar '+t.name);pick.onchange=()=>{if(pick.checked)selectedTaskIds.add(String(t.id));else selectedTaskIds.delete(String(t.id));updateTaskSelectionUI()};
+ let c=document.createElement('input');c.type='checkbox';c.checked=!!t.done;c.setAttribute('aria-label',t.done?'Marcar como pendiente':'Marcar como completada');c.onchange=()=>{const next=c.checked;t.done=next;t.completedAt=next?new Date().toISOString():null;write('msb_tasks',tasks);renderTasks();if(cloudUser){cloudMessage('Guardando estado de la tarea…');scheduleCloudSync(350)}else cloudMessage('Cambio guardado en este dispositivo. Inicia sesión para compartirlo.');};
+ let box=document.createElement('div');box.style.flex='1';let name=document.createElement('div');name.className='taskname';name.textContent=t.name;let meta=document.createElement('div');meta.className='muted small';meta.textContent=[t.subject,t.type,t.date].filter(Boolean).join(' · ');box.append(name,meta);
+ if(t.evidenceName){let ev=document.createElement('div');ev.className='muted small';ev.textContent='📎 '+t.evidenceName;box.append(ev)}
+ if(t.evidence){let view=document.createElement('button');view.className='secondary';view.textContent='Ver captura';view.style.marginTop='6px';view.onclick=()=>{let w=window.open();if(w){w.document.write('<img style="max-width:100%;height:auto" src="'+t.evidence+'">');w.document.title='Evidencia de tarea'}};box.append(view)}
+ let del=document.createElement('button');del.className='danger';del.textContent='Eliminar';del.title='Eliminar tarea';del.onclick=async()=>{if(!confirm('¿Eliminar definitivamente esta tarea de todos tus dispositivos?'))return;const tombstones=readDeletionQueue();if(t.cloudId||t.client_uid)tombstones.push({cloudId:t.cloudId||null,client_uid:t.client_uid||null});writeDeletionQueue(tombstones);tasks=tasks.filter(x=>x.id!==t.id);selectedTaskIds.delete(String(t.id));write('msb_tasks',tasks);renderTasks();if(cloudUser){await cloudSyncAll();}else cloudMessage('Tarea eliminada de este dispositivo. Se borrará de la nube al volver a conectarte.')};d.append(pick,c,box,del);$('taskList').append(d)});
+ const rail=$("railTaskList");if(rail){rail.innerHTML='';const pending=tasks.filter(t=>!t.done).slice(0,8);if(!pending.length)rail.innerHTML='<p class="muted small">No tienes pendientes abiertos. ¡Buen trabajo!</p>';else pending.forEach(t=>{const item=document.createElement('div');item.className='rail-task';const title=document.createElement('b');title.textContent=t.name;const meta=document.createElement('small');meta.textContent=[t.subject,t.date].filter(Boolean).join(' · ')||'Sin fecha límite';item.append(title,meta);rail.append(item)})}
+ updateTaskSelectionUI();
 }
+const selectedTaskIds=new Set();
+function updateTaskSelectionUI(){const selected=tasks.filter(t=>selectedTaskIds.has(String(t.id)));const count=$('selectedTaskCount');if(count)count.textContent=selected.length+' seleccionados';const all=$('selectAllTasks');if(all){all.checked=tasks.length>0&&selected.length===tasks.length;all.indeterminate=selected.length>0&&selected.length<tasks.length}['completeSelectedTasks','reopenSelectedTasks','clearTaskSelection'].forEach(id=>{const b=$(id);if(b)b.disabled=!selected.length})}
+function setSelectedTasksDone(done){const selected=tasks.filter(t=>selectedTaskIds.has(String(t.id)));if(!selected.length)return;const stamp=done?new Date().toISOString():null;selected.forEach(t=>{t.done=done;t.completedAt=stamp});write('msb_tasks',tasks);renderTasks();if(cloudUser){cloudMessage('Guardando '+selected.length+' cambio(s)…');scheduleCloudSync(250)}else cloudMessage('Cambios guardados en este dispositivo. Inicia sesión para sincronizarlos.');}
+$('selectAllTasks')?.addEventListener('change',e=>{selectedTaskIds.clear();if(e.target.checked)tasks.forEach(t=>selectedTaskIds.add(String(t.id)));renderTasks()});
+$('completeSelectedTasks')?.addEventListener('click',()=>setSelectedTasksDone(true));$('reopenSelectedTasks')?.addEventListener('click',()=>setSelectedTasksDone(false));$('clearTaskSelection')?.addEventListener('click',()=>{selectedTaskIds.clear();renderTasks()});
+
 let evidenceData=null,evidenceName='';
 $('chooseTaskFile').onclick=()=>$('taskEvidence').click();
 $('takeTaskPhoto').onclick=()=>$('taskCamera').click();
@@ -1229,40 +1252,36 @@ function calendarMonday(d){const x=new Date(d);const delta=(x.getDay()+6)%7;x.se
 function calendarTypeClass(type){const t=(type||'').toLowerCase();return t.includes('virtual')?'virtual':t.includes('laboratorio')?'lab':'inperson'}
 function calendarRender(){
  const weekStart=calendarMonday(calendarCursor),weekDates=Array.from({length:7},(_,i)=>{const d=new Date(weekStart);d.setDate(d.getDate()+i);return d});
- const fmt=d=>d.toLocaleDateString('es-HN',{day:'numeric',month:'short'});
- const rangeEnd=weekDates[6];
- $('calendarRange').textContent=calendarMode==='week'?fmt(weekDates[0])+' – '+fmt(rangeEnd):calendarCursor.toLocaleDateString('es-HN',{month:'long',year:'numeric'});
- $('calendarWeek').classList.toggle('hidden',calendarMode!=='week');$('calendarMonth').classList.toggle('hidden',calendarMode!=='month');
- $('calendarWeekMode').classList.toggle('active',calendarMode==='week');$('calendarWeekMode').classList.toggle('secondary',calendarMode!=='week');
- $('calendarMonthMode').classList.toggle('active',calendarMode==='month');$('calendarMonthMode').classList.toggle('secondary',calendarMode!=='month');
- if(calendarMode==='week'){
-  $('calendarDays').innerHTML=weekDates.map(d=>{const selected=calendarISO(d)===calendarISO(calendarSelectedDate),today=calendarISO(d)===calendarISO(new Date());return `<button class="calendar-day ${selected?'selected':''}" data-date="${calendarISO(d)}">${['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'][(d.getDay()+6)%7]}<strong>${d.getDate()}</strong>${today?'<small>Hoy</small>':''}</button>`}).join('');
-  $('calendarDays').querySelectorAll('[data-date]').forEach(b=>b.onclick=()=>{calendarSelectedDate=new Date(b.dataset.date+'T00:00:00');calendarRender()});
-  const dayName=calendarDayNames[calendarSelectedDate.getDay()];
-  const dayClasses=classes.filter(c=>c.day===dayName).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
-  const dayTasks=tasks.filter(t=>t.date===calendarISO(calendarSelectedDate)&&!t.done);
-  let items=dayClasses.map(c=>({kind:calendarTypeClass(classKind(c)),time:(c.start||'--:--')+' – '+(c.end||'--:--'),name:c.name||'Clase',meta:classKind(c)}));
-  items.push(...dayTasks.map(t=>({kind:'due',time:'Por entregar',name:t.name,meta:[t.subject,t.type].filter(Boolean).join(' · ')})));
-  items.sort((a,b)=>a.time.localeCompare(b.time));
-  $('calendarEvents').innerHTML=items.length?items.map(x=>`<div class="calendar-event ${x.kind}"><time>${x.time}</time><div><b>${escapeCalendarText(x.name)}</b><small>${escapeCalendarText(x.meta||'')}</small></div></div>`).join(''):'<div class="muted small" style="padding:12px">No tienes clases ni pendientes registrados para este día.</div>';
-  $('calendarEmptyHint').textContent='Selecciona un día para consultar sus clases y actividades.';
+ const fmt=d=>d.toLocaleDateString('es-HN',{day:'numeric',month:'short'}),rangeEnd=weekDates[6];
+ $('calendarRange').textContent=calendarMode==='day'?calendarSelectedDate.toLocaleDateString('es-HN',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):calendarMode==='week'?fmt(weekDates[0])+' – '+fmt(rangeEnd):calendarCursor.toLocaleDateString('es-HN',{month:'long',year:'numeric'});
+ $('calendarWeek').classList.toggle('hidden',calendarMode==='month');$('calendarMonth').classList.toggle('hidden',calendarMode!=='month');$('calendarDays').classList.toggle('hidden',calendarMode==='day');
+ ['Day','Week','Month'].forEach(mode=>{const b=$('calendar'+mode+'Mode');if(b){const active=calendarMode===mode.toLowerCase();b.classList.toggle('active',active);b.classList.toggle('secondary',!active)}});
+ const picker=$('calendarDatePicker');if(picker&&picker.value!==calendarISO(calendarSelectedDate))picker.value=calendarISO(calendarSelectedDate);
+ if(calendarMode!=='month'){
+  if(calendarMode==='week')$('calendarDays').innerHTML=weekDates.map(d=>{const selected=calendarISO(d)===calendarISO(calendarSelectedDate),today=calendarISO(d)===calendarISO(new Date());return `<button class="calendar-day ${selected?'selected':''}" data-date="${calendarISO(d)}">${['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'][(d.getDay()+6)%7]}<strong>${d.getDate()}</strong>${today?'<small>Hoy</small>':''}</button>`}).join('');
+  if(calendarMode==='week')$('calendarDays').querySelectorAll('[data-date]').forEach(b=>b.onclick=()=>{calendarSelectedDate=new Date(b.dataset.date+'T00:00:00');calendarRender()});
+  const dayName=calendarDayNames[calendarSelectedDate.getDay()],dayClasses=classes.filter(c=>c.day===dayName).sort((a,b)=>(a.start||'').localeCompare(b.start||'')),dayTasks=tasks.filter(t=>t.date===calendarISO(calendarSelectedDate)&&!t.done);
+  let items=dayClasses.map(c=>({kind:calendarTypeClass(classKind(c)),time:(c.start||'--:--')+' – '+(c.end||'--:--'),name:c.name||'Actividad',meta:classKind(c)}));items.push(...dayTasks.map(t=>({kind:'due',time:'Por entregar',name:t.name,meta:[t.subject,t.type].filter(Boolean).join(' · ')})));items.sort((a,b)=>a.time.localeCompare(b.time));
+  $('calendarEvents').innerHTML=items.length?items.map(x=>`<div class="calendar-event ${x.kind}"><time>${x.time}</time><div><b>${escapeCalendarText(x.name)}</b><small>${escapeCalendarText(x.meta||'')}</small></div></div>`).join(''):'<div class="muted small" style="padding:12px">No tienes actividades registradas para este día.</div>';
+  $('calendarEmptyHint').textContent=calendarMode==='day'?'Vista diaria: consulta las actividades de la fecha seleccionada.':'Selecciona un día para consultar sus clases y actividades.';
  }else{
-  const year=calendarCursor.getFullYear(),month=calendarCursor.getMonth(),first=new Date(year,month,1),offset=(first.getDay()+6)%7,days=new Date(year,month+1,0).getDate();
-  let cells=['L','M','X','J','V','S','D'].map(x=>`<div class="month-cell" style="min-height:auto;text-align:center;font-weight:700">${x}</div>`).join('');
+  const year=calendarCursor.getFullYear(),month=calendarCursor.getMonth(),first=new Date(year,month,1),offset=(first.getDay()+6)%7,days=new Date(year,month+1,0).getDate();let cells=['L','M','X','J','V','S','D'].map(x=>`<div class="month-cell" style="min-height:auto;text-align:center;font-weight:700">${x}</div>`).join('');
   for(let i=0;i<offset;i++)cells+='<div class="month-cell" style="opacity:.25"></div>';
-  for(let n=1;n<=days;n++){const d=new Date(year,month,n),iso=calendarISO(d),hasClass=classes.some(c=>c.day===calendarDayNames[d.getDay()]),hasTask=tasks.some(t=>t.date===iso&&!t.done),today=iso===calendarISO(new Date());cells+=`<button class="month-cell ${today?'today':''}" data-date="${iso}"><span class="month-num">${n}</span>${hasClass?'<i class="month-mark"></i>':''}${hasTask?'<i class="month-mark" style="background:#ff6fba"></i>':''}</button>`}
-  $('calendarMonth').innerHTML=cells;$('calendarMonth').querySelectorAll('[data-date]').forEach(b=>b.onclick=()=>{calendarSelectedDate=new Date(b.dataset.date+'T00:00:00');calendarCursor=new Date(calendarSelectedDate);calendarMode='week';calendarRender()});
-  $('calendarEmptyHint').textContent='Los puntos morados indican clases y los rosados pendientes con fecha límite.';
+  for(let n=1;n<=days;n++){const d=new Date(year,month,n),iso=calendarISO(d),hasClass=classes.some(c=>c.day===calendarDayNames[d.getDay()]),hasTask=tasks.some(t=>t.date===iso&&!t.done),today=iso===calendarISO(new Date()),selected=iso===calendarISO(calendarSelectedDate);cells+=`<button class="month-cell ${today?'today':''} ${selected?'selected':''}" data-date="${iso}"><span class="month-num">${n}</span>${hasClass?'<i class="month-mark"></i>':''}${hasTask?'<i class="month-mark" style="background:#ff6fba"></i>':''}</button>`}
+  $('calendarMonth').innerHTML=cells;$('calendarMonth').querySelectorAll('[data-date]').forEach(b=>b.onclick=()=>{calendarSelectedDate=new Date(b.dataset.date+'T00:00:00');calendarCursor=new Date(calendarSelectedDate);calendarMode='day';calendarRender()});$('calendarEmptyHint').textContent='Selecciona un día para ver sus actividades. Los puntos indican clases y pendientes.';
  }
 }
-function escapeCalendarText(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-$('calendarPrev').onclick=()=>{calendarCursor.setDate(calendarCursor.getDate()+(calendarMode==='week'?-7:-30));calendarSelectedDate=new Date(calendarCursor);calendarRender()};
-$('calendarNext').onclick=()=>{calendarCursor.setDate(calendarCursor.getDate()+(calendarMode==='week'?7:30));calendarSelectedDate=new Date(calendarCursor);calendarRender()};
-$('calendarToday').onclick=()=>{calendarCursor=new Date();calendarCursor.setHours(0,0,0,0);calendarSelectedDate=new Date(calendarCursor);calendarRender()};
-$('calendarWeekMode').onclick=()=>{calendarMode='week';calendarRender()};
-$('calendarMonthMode').onclick=()=>{calendarMode='month';calendarRender()};
 
-function renderTopics(){$('topicList').innerHTML='';if(!topics.length){$('topicList').textContent='Todavía no hay temas registrados.';return}topics.forEach(t=>{let p=document.createElement('div');p.className='card';let b=document.createElement('b');b.textContent=t.subject+' — '+t.topic;p.append(b);let s=document.createElement('div');s.className='muted small';s.textContent=t.files?'('+t.files+' imagen(es) de origen)':'';p.append(s);if(t.outline){let details=document.createElement('details');details.style.marginTop='8px';let summary=document.createElement('summary');summary.textContent='Ver temario guardado';let pre=document.createElement('pre');pre.style='white-space:pre-wrap;font:inherit;font-size:13px;margin-top:8px';pre.textContent=t.outline;details.append(summary,pre);p.append(details)}$('topicList').append(p)})}
+function escapeCalendarText(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('calendarPrev').onclick=()=>{if(calendarMode==='month')calendarCursor.setMonth(calendarCursor.getMonth()-1);else calendarSelectedDate.setDate(calendarSelectedDate.getDate()+(calendarMode==='week'?-7:-1));calendarCursor=new Date(calendarSelectedDate);calendarRender()};
+$('calendarNext').onclick=()=>{if(calendarMode==='month')calendarCursor.setMonth(calendarCursor.getMonth()+1);else calendarSelectedDate.setDate(calendarSelectedDate.getDate()+(calendarMode==='week'?7:1));calendarCursor=new Date(calendarSelectedDate);calendarRender()};
+$('calendarToday').onclick=()=>{calendarCursor=new Date();calendarCursor.setHours(0,0,0,0);calendarSelectedDate=new Date(calendarCursor);calendarRender()};
+$('calendarDayMode').onclick=()=>{calendarMode='day';calendarRender()};
+$('calendarWeekMode').onclick=()=>{calendarMode='week';calendarCursor=new Date(calendarSelectedDate);calendarRender()};
+$('calendarMonthMode').onclick=()=>{calendarMode='month';calendarCursor=new Date(calendarSelectedDate);calendarRender()};
+$('calendarDatePicker').onchange=e=>{if(!e.target.value)return;calendarSelectedDate=new Date(e.target.value+'T00:00:00');calendarCursor=new Date(calendarSelectedDate);calendarMode='day';calendarRender()};
+
+function renderTopics(){$('topicList').innerHTML='';if(!topics.length){$('topicList').textContent='Todavía no hay temas registrados.';return}topics.forEach(t=>{let p=document.createElement('div');p.className='card';let b=document.createElement('b');b.textContent=(t.subject?t.subject+' — ':'')+t.topic;p.append(b);let s=document.createElement('div');s.className='muted small';s.textContent=t.files?'('+t.files+' imagen(es) de origen)':'';p.append(s);if(t.outline){let details=document.createElement('details');details.style.marginTop='8px';let summary=document.createElement('summary');summary.textContent='Ver temario guardado';let pre=document.createElement('pre');pre.style='white-space:pre-wrap;font:inherit;font-size:13px;margin-top:8px';pre.textContent=t.outline;details.append(summary,pre);p.append(details)}$('topicList').append(p)})}
 $('saveTopic').onclick=()=>{let topic=$('topic').value.trim();if(!topic)return alert('Escribe el título o tema.');let f=$('studyFiles').files.length;topics.unshift({id:Date.now()+Math.random(),client_uid:msbNewUid(),subject:$('subject').value,topic,files:f});write('msb_topics',topics);if(cloudUser)scheduleCloudSync(250);$('topic').value='';$('studyFiles').value='';renderTopics();alert(cloudUser?'Tema registrado y enviado a sincronización.':'Tema registrado localmente. Inicia sesión para sincronizarlo.')};
 let selectedMin=25,remaining=1500,interval=null;
 function showTimer(){let m=Math.floor(remaining/60),s=remaining%60;$('timer').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')}
@@ -2029,6 +2048,7 @@ renderTasks();renderClasses();renderTopics();showTimer();calendarRender();
 #msbPwaNotice{position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;display:none;background:#20364d;color:#fff;padding:12px 14px;border-radius:14px;box-shadow:0 8px 30px #0003;align-items:center;gap:10px}
 #msbPwaNotice button{border:0;border-radius:9px;padding:9px 12px;font-weight:700;background:#fff;color:#20364d}
 #msbPwaNotice span{flex:1;font-size:13px}
+.task-select{accent-color:#8b5cf6!important}.task-select:focus-visible,.task input:focus-visible{outline:3px solid #a78bfa;outline-offset:3px}.task.done .taskname{text-decoration:line-through!important;text-decoration-thickness:2px!important}.calendar-day.hidden{display:none}.month-cell.selected{outline:2px solid #8b5cf6;outline-offset:-2px;background:rgba(139,92,246,.13)}#calendarDatePicker{min-height:42px}.task button:disabled{opacity:.45}
 </style>
 <div id="msbPwaNotice"><span id="msbPwaMessage">Hay una actualización disponible.</span><button id="msbPwaAction">Actualizar</button><button id="msbPwaClose" aria-label="Cerrar">×</button></div>
 <script>
@@ -2076,7 +2096,7 @@ renderTasks();renderClasses();renderTopics();showTimer();calendarRender();
  const welcome=document.getElementById('msbWelcome'),help=document.getElementById('msbHelp');
  if(!welcome||!help)return;
  const releaseKey='msb_onboarding_release_v2';
- const closeWelcome=()=>{welcome.classList.remove('open');try{localStorage.setItem(releaseKey,'5.1')}catch{}};
+ const closeWelcome=()=>{welcome.classList.remove('open');try{localStorage.setItem(releaseKey,'5.2')}catch{}};
  document.getElementById('msbWelcomeSkip')?.addEventListener('click',closeWelcome);
  document.getElementById('msbWelcomeStart')?.addEventListener('click',closeWelcome);
  document.getElementById('msbHelpFab')?.addEventListener('click',()=>help.classList.add('open'));
@@ -2088,8 +2108,8 @@ renderTasks();renderClasses();renderTopics();showTimer();calendarRender();
    let seen='';try{seen=localStorage.getItem(releaseKey)||''}catch{}
    const accountKey='msb_welcome_account_'+(cloudUser?.id||'');
    let accountSeen='';try{accountSeen=localStorage.getItem(accountKey)||''}catch{}
-   if(seen!=='5.1'||!accountSeen){welcome.classList.add('open');try{localStorage.setItem(accountKey,'1')}catch{}}
-   try{localStorage.setItem(releaseKey,'5.1')}catch{}
+   if(seen!=='5.2'||!accountSeen){welcome.classList.add('open');try{localStorage.setItem(accountKey,'1')}catch{}}
+   try{localStorage.setItem(releaseKey,'5.2')}catch{}
  };
 })();
 </script></body></html>
