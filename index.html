@@ -125,6 +125,27 @@ footer{color:#858db5}
 
 #capture .card{border-radius:22px}#masterFiles{padding:13px;background:#10172f}#masterReview textarea{min-height:170px}#masterLibrary .library-item{padding:11px 0;border-bottom:1px solid #ffffff16;display:flex;gap:10px;align-items:flex-start}#masterLibrary .library-item:last-child{border-bottom:0}.library-item .library-meta{flex:1;min-width:0;overflow-wrap:anywhere}
 
+
+/* Captura rápida universal: acción principal visible sin ocupar la navegación */
+#msbCaptureFab{position:fixed;right:20px;bottom:24px;z-index:9000;width:62px;height:62px;border:0;border-radius:50%;background:linear-gradient(145deg,#a66bff,#6941d9);color:#fff;font-size:28px;box-shadow:0 10px 30px #0007,0 0 0 5px #9b6aff22;display:grid;place-items:center}
+#msbCaptureFab:active{transform:scale(.96)}
+#msbCaptureSheet{position:fixed;inset:0;z-index:9001;background:#050817aa;display:none;align-items:flex-end;justify-content:center;padding:14px}
+#msbCaptureSheet.open{display:flex}
+#msbCaptureSheet .capture-sheet-card{width:min(100%,520px);background:#171e3a;color:#f5f3ff;border:1px solid #ffffff25;border-radius:24px;padding:20px;box-shadow:0 18px 60px #0009}
+#msbCaptureSheet .capture-action{width:100%;display:flex;align-items:center;gap:14px;text-align:left;margin-top:10px;background:#242b50;border:1px solid #ffffff1b;color:#f5f3ff;border-radius:15px;padding:14px}
+#msbCaptureSheet .capture-action .capture-icon{font-size:25px;width:34px;text-align:center}
+#msbCaptureSheet .capture-action small{display:block;color:#b9bfdc;font-weight:400}
+@media(min-width:700px){#msbCaptureFab{right:32px;bottom:32px}}
+
+/* Bienvenida y ayuda contextual */
+#msbWelcome,#msbHelp{position:fixed;inset:0;z-index:9100;background:#050817c9;display:none;align-items:center;justify-content:center;padding:16px}
+#msbWelcome.open,#msbHelp.open{display:flex}
+.msb-guide-card{width:min(100%,560px);max-height:90vh;overflow:auto;background:#171e3a;color:#f6f4ff;border:1px solid #ffffff25;border-radius:24px;padding:22px;box-shadow:0 20px 70px #000a}
+.msb-guide-card h2{margin:0 0 8px}.msb-guide-muted{color:#bdc4df}.msb-guide-step{display:flex;gap:13px;align-items:flex-start;padding:12px 0;border-bottom:1px solid #ffffff18}
+.msb-guide-step:last-child{border:0}.msb-guide-icon{font-size:25px;width:34px}
+#msbHelpFab{position:fixed;left:18px;bottom:28px;z-index:8999;width:42px;height:42px;border-radius:50%;border:1px solid #ffffff35;background:#202a4c;color:#fff;font-weight:800;font-size:19px}
+.msb-guide-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}
+.msb-guide-actions button{border-radius:12px;padding:11px 15px}
 </style>
 </head>
 <body>
@@ -153,15 +174,57 @@ footer{color:#858db5}
 </div>
 
 <header>
- <div class="headrow"><div class="logo">🧠</div><div><h1>Mi Segundo Cerebro</h1><p>Tu organizador personal · MSB 4.9</p></div></div>
+ <div class="headrow"><div class="logo">🧠</div><div><h1>Mi Segundo Cerebro</h1><p>Tu organizador personal · MSB 4.9.3</p></div></div>
  <div id="headerDashboard" class="header-dashboard">
   <div class="hello">¡Hola! Vamos paso a paso.</div><div style="color:#d5e0e9;font-size:13px">No tienes que resolverlo todo hoy. Solo elegir el siguiente paso.</div>
   <div class="stats"><div class="stat"><strong id="pendingCount">0</strong><span>Pendientes abiertos</span></div><div class="stat"><strong id="doneCount">0</strong><span>Completados</span></div></div>
  </div>
 </header>
 <nav>
- <button class="active" data-tab="home">Inicio</button><button data-tab="capture">Capturar</button><button data-tab="tasks">Pendientes</button><button data-tab="agenda">Agenda</button><button data-tab="study">Estudio</button><button data-tab="voice">Memoria de voz</button><button data-tab="account">Cuenta</button>
+ <button class="active" data-tab="home">Inicio</button><button data-tab="tasks">Pendientes</button><button data-tab="agenda">Agenda</button><button data-tab="study">Estudio</button><button data-tab="voice">Memoria de voz</button><button data-tab="account">Cuenta</button>
 </nav>
+<button id="msbCaptureFab" type="button" aria-label="Capturar con MSB" title="Capturar con MSB">＋</button>
+<div id="msbCaptureSheet" role="dialog" aria-modal="true" aria-label="Capturar con MSB">
+ <div class="capture-sheet-card">
+  <div class="row between"><h3 style="margin:0">Capturar con MSB</h3><button id="msbCaptureClose" class="secondary" type="button" aria-label="Cerrar">✕</button></div>
+  <p class="muted">¿Qué deseas agregar? MSB analizará el contenido y sugerirá dónde organizarlo.</p>
+  <button class="capture-action" id="msbCaptureCamera" type="button"><span class="capture-icon">📷</span><span><b>Tomar fotografía</b><small>Abrir la cámara del dispositivo</small></span></button>
+  <button class="capture-action" id="msbCaptureGallery" type="button"><span class="capture-icon">🖼️</span><span><b>Elegir foto o imagen</b><small>Seleccionar desde tu galería</small></span></button>
+  <button class="capture-action" id="msbCaptureFiles" type="button"><span class="capture-icon">📁</span><span><b>Seleccionar archivos</b><small>PDF, Word, PowerPoint, Excel y más</small></span></button>
+  <p class="muted small" style="margin-bottom:0">Podrás revisar la clasificación antes de guardar cualquier información.</p>
+ </div>
+</div>
+<input id="msbQuickCamera" type="file" accept="image/*" capture="environment" hidden>
+<input id="msbQuickGallery" type="file" accept="image/*" multiple hidden>
+
+<button id="msbHelpFab" type="button" aria-label="Ayuda" title="Ayuda">?</button>
+<div id="msbWelcome" role="dialog" aria-modal="true" aria-labelledby="msbWelcomeTitle">
+ <div class="msb-guide-card">
+  <div style="font-size:34px">🧠</div>
+  <h2 id="msbWelcomeTitle">Bienvenido a Mi Segundo Cerebro</h2>
+  <p class="msb-guide-muted">Tu espacio para organizar tus estudios, guardar información y aprender con ayuda de IA.</p>
+  <div class="msb-guide-step"><span class="msb-guide-icon">📋</span><div><b>Pendientes</b><div class="msb-guide-muted">Organiza trabajos, entregas y fechas importantes.</div></div></div>
+  <div class="msb-guide-step"><span class="msb-guide-icon">📅</span><div><b>Agenda</b><div class="msb-guide-muted">Consulta tus clases, horarios y actividades.</div></div></div>
+  <div class="msb-guide-step"><span class="msb-guide-icon">📚</span><div><b>Estudio</b><div class="msb-guide-muted">Guarda temas, prepara cuestionarios y practica para tus exámenes.</div></div></div>
+  <div class="msb-guide-step"><span class="msb-guide-icon">🎙️</span><div><b>Memoria de voz</b><div class="msb-guide-muted">Registra y organiza notas de audio y transcripciones.</div></div></div>
+  <div class="msb-guide-step"><span class="msb-guide-icon">＋</span><div><b>Capturar con MSB</b><div class="msb-guide-muted">Usa el botón morado para tomar una foto, elegir imágenes o subir archivos. MSB te propondrá dónde organizarlos.</div></div></div>
+  <p class="msb-guide-muted" style="font-size:13px">Puedes volver a consultar esta guía desde el botón ? en cualquier momento.</p>
+  <div class="msb-guide-actions"><button type="button" class="secondary" id="msbWelcomeSkip">Saltar</button><button type="button" id="msbWelcomeStart">Comenzar</button></div>
+ </div>
+</div>
+<div id="msbHelp" role="dialog" aria-modal="true" aria-labelledby="msbHelpTitle">
+ <div class="msb-guide-card">
+  <h2 id="msbHelpTitle">Ayuda de MSB</h2>
+  <p class="msb-guide-muted">Guía rápida de las secciones principales.</p>
+  <div class="msb-guide-step"><span class="msb-guide-icon">🏠</span><div><b>Inicio</b><div class="msb-guide-muted">Resumen de tus actividades y próximos compromisos.</div></div></div>
+  <div class="msb-guide-step"><span class="msb-guide-icon">📋</span><div><b>Pendientes</b><div class="msb-guide-muted">Crea, modifica y completa tus tareas.</div></div></div>
+  <div class="msb-guide-step"><span class="msb-guide-icon">📅</span><div><b>Agenda</b><div class="msb-guide-muted">Administra horarios y eventos.</div></div></div>
+  <div class="msb-guide-step"><span class="msb-guide-icon">📚</span><div><b>Estudio</b><div class="msb-guide-muted">Organiza temas y utiliza herramientas de práctica.</div></div></div>
+  <div class="msb-guide-step"><span class="msb-guide-icon">🎙️</span><div><b>Memoria de voz</b><div class="msb-guide-muted">Consulta grabaciones y transcripciones.</div></div></div>
+  <div class="msb-guide-step"><span class="msb-guide-icon">＋</span><div><b>Captura universal</b><div class="msb-guide-muted">Fotografía, galería o archivos desde el botón flotante.</div></div></div>
+  <div class="msb-guide-actions"><button type="button" id="msbHelpClose">Cerrar</button><button type="button" id="msbReplayWelcome" class="secondary">Ver bienvenida</button></div>
+ </div>
+</div>
 <main>
 
 <section id="capture" class="panel">
@@ -170,7 +233,7 @@ footer{color:#858db5}
  <div class="card" style="border-color:#8e6de866;background:linear-gradient(135deg,#30215a,#17264a)">
   <h3>📥 Centro de captura inteligente</h3>
   <p class="muted">Puedes seleccionar varios archivos a la vez: PDF, Word, PowerPoint, Excel, texto e imágenes.</p>
-  <input id="masterFiles" type="file" accept="image/*,.pdf,.docx,.pptx,.xlsx,.xls,.csv,.txt,.md" multiple>
+  <input id="masterFiles" type="file" accept="image/*,.pdf,.epub,.docx,.pptx,.xlsx,.xls,.csv,.txt,.md,.rtf,.odt,.odp,.html,.zip" multiple>
   <p id="masterFileInfo" class="muted small" aria-live="polite">Aún no has seleccionado archivos.</p>
   <div class="row" style="flex-wrap:wrap"><button id="analyzeMasterFiles" type="button" disabled>✨ Analizar y clasificar</button><button id="saveOriginalFiles" type="button" class="secondary" disabled>Guardar originales sin analizar</button></div>
   <p id="masterStatus" class="muted small" aria-live="polite">La IA sugerirá uno o varios destinos. Podrás revisar antes de guardar.</p>
@@ -213,14 +276,7 @@ footer{color:#858db5}
  </div>
  <p class="muted small">Los pendientes se sincronizan automáticamente entre dispositivos. Las capturas adjuntas, el horario y los temas de estudio siguen guardados localmente en esta versión. Las grabaciones de voz se guardan en la nube cuando terminas de grabar con sesión iniciada.</p>
  </div>
- <div class="card" id="msbAIConfig">
-  <div class="row between"><h3>🧠 MSB Intelligence en la nube</h3><span id="aiStatus" class="pill amber">Pendiente de configurar</span></div>
-  <p class="muted">El análisis se realiza en un servicio seguro para que funcione en celulares y computadoras sin instalar Ollama.</p>
-  <label for="aiEndpoint">Dirección del servicio MSB</label><input id="aiEndpoint" type="url" placeholder="Se configurará al publicar el servicio" autocomplete="url">
-  <button id="testAI">Comprobar servicio de IA</button>
-  <p id="aiMessage" class="muted small">El servicio en la nube debe publicarse y conectarse antes de habilitar el análisis para todos los usuarios.</p>
-  <p class="muted small">Las imágenes se envían para su análisis y no se almacenan en el servicio de IA. Las claves privadas permanecen en Cloudflare, nunca en esta aplicación.</p>
- </div>
+
 </section>
 
 <section id="home" class="panel active">
@@ -1638,8 +1694,25 @@ async function extractMSBFile(file){
 }
 function renderMSBLibrary(){const host=$('masterLibrary');const docs=read('msb_file_library',[]);$('masterLibraryCount').textContent=docs.length+' archivos';host.innerHTML='';if(!docs.length){host.textContent='Todavía no has guardado archivos.';return;}docs.forEach(doc=>{const row=document.createElement('div');row.className='library-item';const icon=document.createElement('div');icon.textContent=doc.kind==='PDF'?'📕':doc.kind==='Imagen'?'🖼️':doc.kind==='Word'?'📝':doc.kind==='PowerPoint'?'📊':doc.kind==='Excel'?'📗':'📄';const meta=document.createElement('div');meta.className='library-meta';const name=document.createElement('b');name.textContent=doc.name;const sub=document.createElement('div');sub.className='muted small';sub.textContent=[doc.kind,Math.max(1,Math.round(doc.size/1024))+' KB',doc.destinationLabel||'Biblioteca',new Date(doc.createdAt).toLocaleDateString('es-HN')].join(' · ');meta.append(name,sub);const del=document.createElement('button');del.className='danger';del.type='button';del.textContent='Quitar';del.onclick=async()=>{if(!confirm('¿Quitar este archivo de la biblioteca de este dispositivo?'))return;await deleteMSBOriginal(doc.id).catch(()=>{});write('msb_file_library',docs.filter(x=>x.id!==doc.id));renderMSBLibrary();};row.append(icon,meta,del);host.append(row);});}
 $('masterFiles').addEventListener('change',()=>{masterSelectedFiles=Array.from($('masterFiles').files||[]);$('masterFileInfo').textContent=masterSelectedFiles.length?masterSelectedFiles.map(f=>f.name).join(' · '):'Aún no has seleccionado archivos.';$('analyzeMasterFiles').disabled=!masterSelectedFiles.length;$('saveOriginalFiles').disabled=!masterSelectedFiles.length;});
+function msbSetQuickFiles(files){
+ masterSelectedFiles=Array.from(files||[]);
+ $('masterFileInfo').textContent=masterSelectedFiles.length?masterSelectedFiles.map(f=>f.name).join(' · '):'Aún no has seleccionado archivos.';
+ $('analyzeMasterFiles').disabled=!masterSelectedFiles.length;
+ $('saveOriginalFiles').disabled=!masterSelectedFiles.length;
+ $('masterFiles').value='';
+ if(masterSelectedFiles.length){$('msbCaptureSheet').classList.remove('open');showTab('capture');}
+}
+$('msbCaptureFab').addEventListener('click',()=>$('msbCaptureSheet').classList.add('open'));
+$('msbCaptureClose').addEventListener('click',()=>$('msbCaptureSheet').classList.remove('open'));
+$('msbCaptureSheet').addEventListener('click',e=>{if(e.target.id==='msbCaptureSheet')$('msbCaptureSheet').classList.remove('open');});
+$('msbCaptureCamera').addEventListener('click',()=>$('msbQuickCamera').click());
+$('msbCaptureGallery').addEventListener('click',()=>$('msbQuickGallery').click());
+$('msbCaptureFiles').addEventListener('click',()=>$('masterFiles').click());
+$('msbQuickCamera').addEventListener('change',e=>msbSetQuickFiles(e.target.files));
+$('msbQuickGallery').addEventListener('change',e=>msbSetQuickFiles(e.target.files));
+
 $('analyzeMasterFiles').onclick=async()=>{
- const btn=$('analyzeMasterFiles');btn.disabled=true;$('masterStatus').textContent='Leyendo archivos y preparando el análisis…';let textParts=[],images=[],fileMeta=[];
+ const btn=$('analyzeMasterFiles');btn.disabled=true;showTab('capture');$('masterStatus').textContent='Leyendo archivos y preparando el análisis…';let textParts=[],images=[],fileMeta=[];
  try{
   for(const file of masterSelectedFiles){const extracted=await extractMSBFile(file);textParts.push('\n### ARCHIVO: '+file.name+' ('+extracted.kind+')\n'+(extracted.text||'[Imagen adjunta para análisis visual]'));if(extracted.image)images.push(extracted.image);fileMeta.push({file,extracted,id:(crypto.randomUUID?crypto.randomUUID():'msbfile-'+Date.now()+'-'+Math.random())});}
   const source=textParts.join('\n').slice(0,100000);if(!source.trim()&&!images.length)throw new Error('No se pudo extraer contenido de los archivos.');
@@ -1717,5 +1790,21 @@ renderTasks();renderClasses();renderTopics();showTimer();calendarRender();
      installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;notice.style.display='none';
    });
  });
+})();
+
+// Guía inicial: se muestra una vez por navegador/perfil; se puede volver a abrir desde Ayuda.
+(function initMSBGuide(){
+ const welcome=document.getElementById('msbWelcome'),help=document.getElementById('msbHelp');
+ if(!welcome||!help)return;
+ const key='msb_welcome_seen_v1';
+ const closeWelcome=()=>{welcome.classList.remove('open');try{localStorage.setItem(key,'1')}catch{}};
+ document.getElementById('msbWelcomeSkip')?.addEventListener('click',closeWelcome);
+ document.getElementById('msbWelcomeStart')?.addEventListener('click',closeWelcome);
+ document.getElementById('msbHelpFab')?.addEventListener('click',()=>help.classList.add('open'));
+ document.getElementById('msbHelpClose')?.addEventListener('click',()=>help.classList.remove('open'));
+ document.getElementById('msbReplayWelcome')?.addEventListener('click',()=>{help.classList.remove('open');welcome.classList.add('open')});
+ [welcome,help].forEach(el=>el.addEventListener('click',e=>{if(e.target===el)el.classList.remove('open')}));
+ let seen=false;try{seen=localStorage.getItem(key)==='1'}catch{}
+ if(!seen)setTimeout(()=>welcome.classList.add('open'),500);
 })();
 </script></body></html>
