@@ -1,0 +1,1721 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#20364d">
+<meta name="description" content="Mi Segundo Cerebro: organiza tareas, horarios y estudio.">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/icon-192.svg">
+
+<title>Mi Segundo Cerebro 4.9.3</title>
+<style>
+:root{--navy:#20364d;--blue:#315b79;--bg:#f4f6f8;--card:#fff;--ink:#182534;--muted:#667586;--line:#e4e9ee;--green:#287653;--amber:#9b6818}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:var(--navy);color:white;padding:22px 18px 20px;border-radius:0 0 22px 22px}
+.headrow{display:flex;align-items:center;gap:12px}.logo{width:46px;height:46px;border-radius:14px;background:#496984;display:grid;place-items:center;font-size:25px}
+h1{font-size:20px;margin:0}header p{margin:3px 0 0;color:#d5e0e9;font-size:13px}.hello{font-size:25px;font-weight:750;margin:22px 0 4px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.stat{background:#314b63;border-radius:14px;padding:12px}.stat strong{display:block;font-size:25px}.stat span{font-size:12px;color:#dce6ef}
+nav{position:sticky;top:0;background:var(--bg);z-index:5;display:flex;gap:6px;padding:10px 12px;overflow:auto;border-bottom:1px solid var(--line)}
+nav button{border:0;border-radius:12px;padding:10px 13px;background:#e7edf2;color:#30465a;font-weight:650;white-space:nowrap}
+nav button.active{background:var(--navy);color:white}
+main{max-width:760px;margin:auto;padding:16px 14px 38px}.panel{display:none}.panel.active{display:block}
+h2{font-size:21px;margin:8px 0 12px}h3{font-size:16px;margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:15px;margin:12px 0;box-shadow:0 2px 8px #20364d08}
+.muted{color:var(--muted);font-size:13px}.row{display:flex;gap:9px;align-items:center}.between{justify-content:space-between}
+button,.btn{cursor:pointer;border:0;border-radius:12px;padding:11px 14px;background:var(--navy);color:#fff;font-weight:650;font-size:14px}
+button.secondary{background:#eaf0f4;color:#29445b}button.danger{background:#fff0ef;color:#a23c35}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select,textarea{width:100%;padding:12px;border:1px solid #d9e1e8;border-radius:11px;font:inherit;background:white;color:var(--ink);margin:5px 0 10px}
+textarea{min-height:85px;resize:vertical}label{font-size:13px;font-weight:650;color:#415365}
+.task{display:flex;align-items:flex-start;gap:12px;padding:14px 12px;border:1px solid var(--line);border-left:5px solid #d69a36;border-radius:13px;margin:9px 0;background:#fff}.task.done{border-left-color:#287653;background:#f7fbf8}.task input{width:21px;height:21px;accent-color:#287653;flex:0 0 auto;margin:2px 0 0}.taskname{font-weight:650}.upload-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.upload-choice{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;border:1px solid #cbd7e1;border-radius:14px;background:#f7fafc;color:#29445b;font-weight:700;padding:12px;text-align:center}.upload-choice:active{background:#eaf1f6}.upload-hint{font-size:12px;color:var(--muted);margin-top:5px}.task:last-child{border:0}.task input{width:auto;margin:4px 0 0}.task.done .taskname{text-decoration:line-through;color:#83909c}
+.pill{font-size:11px;padding:4px 8px;border-radius:30px;background:#eaf3ee;color:var(--green);font-weight:700}.pill.amber{background:#fff3df;color:var(--amber)}
+#classList>.card{box-shadow:none;background:#fbfcfd}.class-session{border-top:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tile{background:#f7f9fb;border:1px solid var(--line);border-radius:14px;padding:14px}.tile b{display:block;margin:5px 0}
+.hidden{display:none!important}.notice{background:#fff8e9;border:1px solid #f1dfb9;border-radius:12px;padding:11px;font-size:13px;color:#71521c}.ocr-result{background:#f7f9fb;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}.progress{height:8px;background:#e7edf2;border-radius:20px;overflow:hidden}.progress>div{height:100%;width:0;background:#287653;transition:width .2s}
+.timer{font-size:42px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;margin:12px}
+.recording{color:#b43e3e;font-weight:750}.small{font-size:12px}.filelist{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+footer{text-align:center;color:#81909e;font-size:11px;padding:20px}
+@media(max-width:420px){.grid{grid-template-columns:1fr}.hello{font-size:23px}}
+
+/* Acceso obligatorio antes de mostrar las funciones de MSB */
+.auth-gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:22px;background:linear-gradient(145deg,#20364d,#315b79)}
+.auth-card{width:min(100%,430px);background:#fff;border-radius:22px;padding:26px;box-shadow:0 18px 55px #10243855}
+.auth-brand{display:flex;align-items:center;gap:12px;margin-bottom:25px}.auth-brand p{margin:3px 0 0;color:var(--muted);font-size:13px}.auth-card h2{margin:0 0 8px}.auth-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:8px 0 12px}
+body:not(.authenticated) header,body:not(.authenticated) nav,body:not(.authenticated) main,body:not(.authenticated) footer{display:none!important}
+body.authenticated #authGate{display:none}
+
+
+/* ===== MSB 4.9.3 · identidad visual nocturna ===== */
+:root{
+ --navy:#090d20;--blue:#17264a;--bg:#090d1c;--card:#141a34;--ink:#f4f2ff;
+ --muted:#a6accb;--line:#30375a;--green:#38d99b;--amber:#ffbf55;
+ --violet:#9a68ff;--cyan:#39c9ff;--rose:#ff6fba;
+}
+html{background:var(--bg);color-scheme:dark}
+body{background:radial-gradient(ellipse at 12% 0%,#252052 0,transparent 34%),radial-gradient(ellipse at 92% 18%,#102d52 0,transparent 30%),var(--bg);color:var(--ink);min-height:100vh}
+header{position:relative;overflow:hidden;background:linear-gradient(125deg,#171438 0%,#18264d 55%,#11152e 100%);border:1px solid #51437e;border-top:0;border-radius:0 0 28px 28px;padding:22px 18px 24px;box-shadow:0 18px 50px #05081788}
+header:after{content:"";position:absolute;width:240px;height:180px;right:-65px;top:40px;background:radial-gradient(ellipse,#8959ff55,transparent 70%);pointer-events:none}
+.logo{background:linear-gradient(145deg,#9b6aff,#4234a0);box-shadow:0 0 25px #8e5cff55;border:1px solid #c0a3ff66}
+h1{letter-spacing:.2px}header p{color:#c9c5e9}
+.hello{font-size:27px;letter-spacing:-.5px}.header-dashboard>div:nth-child(2){color:#d3d1ed!important}
+.stats{position:relative;z-index:1}.stat{background:#ffffff12;border:1px solid #ffffff20;backdrop-filter:blur(12px);border-radius:17px}.stat strong{color:#fff}
+nav{top:0;background:#0c1024eF;backdrop-filter:blur(18px);border-bottom:1px solid #ffffff13;padding:10px 9px;gap:7px}
+nav button{background:#202443;color:#c8c8e5;border:1px solid #ffffff0c;border-radius:14px;padding:10px 13px}
+nav button.active{background:linear-gradient(135deg,#9c63ff,#6144ce);color:white;box-shadow:0 5px 20px #8557ff55}
+main{max-width:900px;padding:18px 14px 100px}
+h2{font-size:23px;letter-spacing:-.4px}h3{color:#f6f3ff}
+.card{background:linear-gradient(145deg,#1a2040eF,#11182feF);border:1px solid #ffffff17;border-radius:21px;padding:17px;box-shadow:0 12px 28px #02061455;margin:14px 0}
+.muted{color:var(--muted)}label{color:#c9c9e6}
+input,select,textarea{background:#0e1530;color:#f4f2ff;border:1px solid #3b426a;border-radius:13px}
+input:focus,select:focus,textarea:focus{outline:2px solid #9367ff66;border-color:#9b72ff}
+button,.btn{background:linear-gradient(135deg,#925dff,#6044cf);color:white;border-radius:13px;box-shadow:0 5px 15px #6847c533}
+button.secondary{background:#252b4c;color:#dedcf7;border:1px solid #ffffff14;box-shadow:none}
+button.danger{background:#49243c;color:#ffb8d5;box-shadow:none}
+.pill{background:#153d3a;color:#63e7ba}.pill.amber{background:#49351d;color:#ffd28a}
+.tile{background:linear-gradient(145deg,#24234b,#151c38);border:1px solid #ffffff1c;border-radius:20px;color:#f7f4ff;box-shadow:0 8px 22px #03061566;cursor:pointer;transition:transform .18s,border-color .18s}
+.tile:active{transform:scale(.98)}.tile b{color:#fff}
+.grid{gap:11px}
+.task{background:#141b36;border-color:#ffffff16;border-left-color:#a16bff;border-radius:16px;color:#f4f2ff}
+.task.done{background:#102b2b;border-left-color:#38d99b}
+.taskname{color:#fff}
+.notice{background:#332a4b;border-color:#65518c;color:#e6d8ff;border-radius:15px}
+.progress{background:#30365b}.progress>div{background:linear-gradient(90deg,#39c9ff,#a46bff)}
+.timer{color:#d7baff}
+.upload-choice{background:#202747;color:#dedbff;border-color:#414b78}
+.class-session{border-color:#3b426a}
+#authGate{background:radial-gradient(ellipse at 20% 10%,#54348d 0,transparent 40%),linear-gradient(145deg,#080c1d,#17264a)}
+.auth-card{background:linear-gradient(145deg,#1b2040,#10172f);border:1px solid #ffffff22;color:#f4f2ff;border-radius:26px}
+.auth-card .muted{color:#aeb5d3}
+footer{color:#858db5}
+#msbPwaNotice{background:#211b45;border:1px solid #7152ba}
+/* Home visual cards */
+#home>h2{margin-top:4px}
+#home .card:first-of-type{background:linear-gradient(125deg,#34215d,#1a2b54 70%,#14213d);border-color:#8e6de866;position:relative;overflow:hidden}
+#home .card:first-of-type:after{content:"✦";position:absolute;right:22px;top:12px;font-size:54px;color:#d6baff44}
+#home .card:first-of-type h3{font-size:20px}
+#home .tile{min-height:116px;padding:16px;font-size:23px}
+#home .tile b{font-size:15px}
+#home .tile .muted{font-size:12px}
+#agenda .card,#tasks .card,#study .card,#voice .card,#account .card{backdrop-filter:blur(12px)}
+#classList>.card{background:#171e3a!important;border:1px solid #ffffff18!important}
+#classList .pill{white-space:nowrap}
+@media(min-width:650px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding-left:22px;padding-right:22px}}
+@media(prefers-reduced-motion:no-preference){.card,.tile,nav button{transition:background .2s,border-color .2s,transform .2s}}
+
+
+/* Calendario semanal/mensual */
+.calendar-mode{padding:8px 14px;font-size:12px}
+.calendar-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.calendar-day{border:1px solid #ffffff14;border-radius:12px;background:#10172f;text-align:center;padding:8px 2px;color:#c9c9e6;font-size:11px}
+.calendar-day strong{display:block;font-size:16px;color:#fff;margin-top:4px}
+.calendar-day.selected{background:linear-gradient(145deg,#8555ed,#523db0);border-color:#c4a8ff;box-shadow:0 5px 16px #8555ed55}
+.calendar-events{display:grid;gap:8px;margin-top:12px}
+.calendar-event{display:flex;gap:10px;align-items:center;padding:11px;border-radius:13px;background:#10172f;border:1px solid #ffffff13;border-left:4px solid #9b6aff}
+.calendar-event.virtual{border-left-color:#39c9ff}.calendar-event.lab{border-left-color:#ffbd55}.calendar-event.due{border-left-color:#ff6fba}
+.calendar-event time{font-size:12px;color:#b8bddb;min-width:90px}
+.calendar-event b{display:block;font-size:13px;color:#fff}.calendar-event small{color:#a6accb}
+.calendar-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.month-cell{min-height:62px;background:#10172f;border:1px solid #ffffff12;border-radius:10px;padding:6px;font-size:11px;color:#c9c9e6}
+.month-cell.today{border-color:#a47aff;background:#29204b}.month-cell .month-num{font-weight:750;color:#fff}
+.month-cell .month-mark{display:block;width:7px;height:7px;border-radius:50%;background:#9b6aff;margin-top:5px;box-shadow:0 0 8px #9b6aff}
+.calendar-legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px;font-size:11px;color:#b5bad6}
+.calendar-legend span{display:flex;align-items:center;gap:5px}.dot{width:8px;height:8px;border-radius:50%;display:inline-block}.dot.inperson{background:#a16bff}.dot.virtual{background:#39c9ff}.dot.lab{background:#ffbd55}.dot.due{background:#ff6fba}
+
+#capture .card{border-radius:22px}#masterFiles{padding:13px;background:#10172f}#masterReview textarea{min-height:170px}#masterLibrary .library-item{padding:11px 0;border-bottom:1px solid #ffffff16;display:flex;gap:10px;align-items:flex-start}#masterLibrary .library-item:last-child{border-bottom:0}.library-item .library-meta{flex:1;min-width:0;overflow-wrap:anywhere}
+
+</style>
+</head>
+<body>
+
+<div id="authGate" class="auth-gate">
+ <div class="auth-card">
+  <div class="auth-brand"><div class="logo">🧠</div><div><h1>Mi Segundo Cerebro</h1><p>Tu vida académica, organizada.</p></div></div>
+  <h2>Bienvenido a tu segundo cerebro</h2>
+  <p class="muted">Inicia sesión o crea tu cuenta para entrar a tus tareas, horarios y herramientas de estudio.</p>
+  <label for="cloudEmail">Correo electrónico</label>
+  <input id="cloudEmail" type="email" autocomplete="username" placeholder="tu correo" required>
+  <label for="cloudPassword">Contraseña</label>
+  <input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Tu contraseña" required>
+  <div id="confirmPasswordWrap" class="hidden">
+   <label for="cloudPasswordConfirm">Confirmar contraseña</label>
+   <input id="cloudPasswordConfirm" type="password" autocomplete="new-password" placeholder="Escribe nuevamente tu contraseña">
+  </div>
+  <div class="auth-actions">
+   <button id="cloudSignIn">Iniciar sesión</button>
+   <button id="cloudSignUp" class="secondary">Crear cuenta</button>
+  </div>
+  <button id="authCancelRegistration" class="secondary hidden" type="button" style="width:100%;margin-top:4px">Volver a iniciar sesión</button>
+  <p id="authMessage" class="muted small" aria-live="polite">Tus datos estarán asociados a tu cuenta para que puedas acceder desde tus dispositivos.</p>
+  <p class="muted small">Al crear tu cuenta, utiliza un correo al que tengas acceso. Si se solicita confirmación, revisa tu bandeja de entrada.</p>
+ </div>
+</div>
+
+<header>
+ <div class="headrow"><div class="logo">🧠</div><div><h1>Mi Segundo Cerebro</h1><p>Tu organizador personal · MSB 4.9</p></div></div>
+ <div id="headerDashboard" class="header-dashboard">
+  <div class="hello">¡Hola! Vamos paso a paso.</div><div style="color:#d5e0e9;font-size:13px">No tienes que resolverlo todo hoy. Solo elegir el siguiente paso.</div>
+  <div class="stats"><div class="stat"><strong id="pendingCount">0</strong><span>Pendientes abiertos</span></div><div class="stat"><strong id="doneCount">0</strong><span>Completados</span></div></div>
+ </div>
+</header>
+<nav>
+ <button class="active" data-tab="home">Inicio</button><button data-tab="capture">Capturar</button><button data-tab="tasks">Pendientes</button><button data-tab="agenda">Agenda</button><button data-tab="study">Estudio</button><button data-tab="voice">Memoria de voz</button><button data-tab="account">Cuenta</button>
+</nav>
+<main>
+
+<section id="capture" class="panel">
+ <h2>Capturar con MSB</h2>
+ <p class="muted">Sube fotografías o documentos. MSB analizará el contenido y te propondrá dónde organizarlo.</p>
+ <div class="card" style="border-color:#8e6de866;background:linear-gradient(135deg,#30215a,#17264a)">
+  <h3>📥 Centro de captura inteligente</h3>
+  <p class="muted">Puedes seleccionar varios archivos a la vez: PDF, Word, PowerPoint, Excel, texto e imágenes.</p>
+  <input id="masterFiles" type="file" accept="image/*,.pdf,.docx,.pptx,.xlsx,.xls,.csv,.txt,.md" multiple>
+  <p id="masterFileInfo" class="muted small" aria-live="polite">Aún no has seleccionado archivos.</p>
+  <div class="row" style="flex-wrap:wrap"><button id="analyzeMasterFiles" type="button" disabled>✨ Analizar y clasificar</button><button id="saveOriginalFiles" type="button" class="secondary" disabled>Guardar originales sin analizar</button></div>
+  <p id="masterStatus" class="muted small" aria-live="polite">La IA sugerirá uno o varios destinos. Podrás revisar antes de guardar.</p>
+ </div>
+ <div id="masterReview" class="card hidden">
+  <h3>Revisión de MSB Intelligence</h3>
+  <p id="masterSummary" class="muted"></p>
+  <label for="masterDestination">¿Dónde quieres guardar el contenido?</label>
+  <select id="masterDestination"><option value="library">Biblioteca de archivos</option><option value="tasks">Pendientes</option><option value="study">Estudio</option><option value="agenda">Agenda / horario</option></select>
+  <label for="masterTitle">Título</label><input id="masterTitle" placeholder="Título del material">
+  <label for="masterSubject">Materia (si corresponde)</label><input id="masterSubject" placeholder="Nombre de la materia">
+  <label for="masterExtract">Contenido extraído / notas para guardar</label>
+  <textarea id="masterExtract" rows="9" placeholder="Aquí aparecerá el contenido reconocido. Puedes corregirlo antes de guardar."></textarea>
+  <p id="masterRouteHint" class="muted small"></p>
+  <button id="saveMasterContent" type="button">Guardar en MSB</button>
+  <button id="cancelMasterReview" type="button" class="secondary">Cancelar</button>
+ </div>
+ <div class="card">
+  <div class="row between"><h3>📚 Biblioteca</h3><span id="masterLibraryCount" class="pill">0 archivos</span></div>
+  <p class="muted small">Conserva los originales en este dispositivo y consulta sus datos desde aquí. La sincronización de archivos entre dispositivos requiere conectar esta biblioteca a un bucket de almacenamiento.</p>
+  <div id="masterLibrary" class="filelist">Todavía no has guardado archivos.</div>
+ </div>
+</section>
+
+<section id="account" class="panel">
+ <h2>Cuenta y sincronización</h2>
+ <p class="muted">Aquí puedes administrar tu sesión y la conexión entre dispositivos.</p>
+ <div id="cloudAccount" class="card">
+ <div class="row between"><h3>☁️ Sincronización en la nube</h3><span id="cloudStatus" class="pill amber">Sin conectar</span></div>
+ <p class="muted" id="cloudHint">Inicia sesión para sincronizar tus datos académicos entre dispositivos.</p>
+ <div id="cloudAuth" class="hidden">
+  <p class="muted small">Cierra tu sesión para volver a la pantalla de acceso.</p>
+ </div>
+ <div id="cloudLogged" class="hidden">
+  <p id="cloudUser" class="muted"></p>
+  <div class="row" style="flex-wrap:wrap">
+   <span class="pill">Auto-sincronización activa</span>
+   <button id="cloudSignOut" class="secondary">Cerrar sesión</button>
+  </div>
+ </div>
+ <p class="muted small">Los pendientes se sincronizan automáticamente entre dispositivos. Las capturas adjuntas, el horario y los temas de estudio siguen guardados localmente en esta versión. Las grabaciones de voz se guardan en la nube cuando terminas de grabar con sesión iniciada.</p>
+ </div>
+ <div class="card" id="msbAIConfig">
+  <div class="row between"><h3>🧠 MSB Intelligence en la nube</h3><span id="aiStatus" class="pill amber">Pendiente de configurar</span></div>
+  <p class="muted">El análisis se realiza en un servicio seguro para que funcione en celulares y computadoras sin instalar Ollama.</p>
+  <label for="aiEndpoint">Dirección del servicio MSB</label><input id="aiEndpoint" type="url" placeholder="Se configurará al publicar el servicio" autocomplete="url">
+  <button id="testAI">Comprobar servicio de IA</button>
+  <p id="aiMessage" class="muted small">El servicio en la nube debe publicarse y conectarse antes de habilitar el análisis para todos los usuarios.</p>
+  <p class="muted small">Las imágenes se envían para su análisis y no se almacenan en el servicio de IA. Las claves privadas permanecen en Cloudflare, nunca en esta aplicación.</p>
+ </div>
+</section>
+
+<section id="home" class="panel active">
+ <h2>Tu centro de control</h2>
+ <div class="card"><h3>¿Qué hacemos ahora?</h3><p class="muted">Elige una tarea pequeña. Si tienes muchas cosas en la cabeza, empieza por sacar una de ellas.</p><button onclick="showTab('tasks')">Ver mis pendientes →</button></div>
+ <div class="grid">
+  <div class="tile" onclick="showTab('tasks')">📋<b>Pendientes</b><span class="muted">Tareas, trabajos y fechas.</span></div>
+  <div class="tile" onclick="showTab('agenda')">📅<b>Agenda</b><span class="muted">Clases y recordatorios.</span></div>
+  <div class="tile" onclick="showTab('study')">📚<b>Estudio inteligente</b><span class="muted">Materias y cuestionarios.</span></div>
+  <div class="tile" onclick="showTab('voice')">🎙️<b>Memoria de voz</b><span class="muted">Graba fragmentos o clases.</span></div>
+ </div>
+ <div class="card"><h3>Un recordatorio amable</h3><p class="muted">Un día difícil no borra tu progreso. Puedes reorganizar tus pendientes cuando lo necesites.</p></div>
+</section>
+
+<section id="tasks" class="panel">
+ <h2>Mis pendientes</h2><p class="muted">Tus tareas importantes, con su estado siempre visible y sincronizado.</p>
+ <div class="card">
+  <div class="row between"><h3>📷 Leer una captura o fotografía</h3><span class="pill">IA visual en la nube</span></div>
+  <p class="muted">Sube una imagen de Moodle, WhatsApp, una pizarra o una diapositiva. Antes de leerla, el sistema mejorará el contraste y ampliará el texto para reducir errores.</p><p class="notice">Consejo: recorta la captura para dejar solamente el texto de la actividad. Evita fondos decorativos, fotografías y zonas que no contienen instrucciones.</p>
+  <div class="upload-actions">
+   <button type="button" class="upload-choice" id="chooseOcrImage">📁 Elegir imagen o captura</button>
+   <button type="button" class="upload-choice" id="takeOcrPhoto">📷 Tomar fotografía</button>
+  </div>
+  <input id="ocrImage" type="file" accept="image/*" hidden>
+  <input id="ocrCamera" type="file" accept="image/*" capture="environment" hidden>
+  <div id="ocrPreview" class="muted small">Admite imágenes JPG, PNG y WebP. Para PDF, toma una captura de pantalla y súbela como imagen.</div>
+  <button id="analyzeImage" disabled>🔎 Leer imagen</button>
+  <div id="ocrProgressWrap" class="hidden" style="margin-top:12px">
+   <div class="row between"><span id="ocrStatus" class="muted small">Preparando lector…</span><span id="ocrPercent" class="muted small">0%</span></div>
+   <div class="progress"><div id="ocrProgress"></div></div>
+  </div>
+  <div id="ocrReview" class="ocr-result hidden">
+   <h3>Revisa lo que encontré</h3>
+   <p class="muted small">La IA puede equivocarse. Las palabras dudosas se marcarán para que las revises antes de guardar.</p><div id="ocrConfidence" class="muted small"></div>
+   <div id="ocrTaskList"></div>
+   <details style="margin-top:12px"><summary>Ver texto completo reconocido</summary><textarea id="ocrRawText" rows="7" placeholder="Texto reconocido de la imagen"></textarea></details>
+   <button id="saveOcrTask">Guardar actividades seleccionadas en Pendientes</button>
+  </div>
+  <p class="muted small">La IA visual analiza la captura completa y propone todas las actividades. Revisa la información antes de guardarla.</p>
+ </div>
+ <div class="card">
+  <label for="taskName">¿Qué tienes que hacer?</label><input id="taskName" placeholder="Ej. Estudiar resistencia bacteriana">
+  <div class="grid"><div><label for="taskSubject">Materia</label><input id="taskSubject" placeholder="Microbiología"></div><div><label for="taskDate">Fecha límite</label><input id="taskDate" type="date"></div></div>
+  <label for="taskType">Tipo</label><select id="taskType"><option>Tarea</option><option>Examen</option><option>Trabajo</option><option>Lectura</option><option>Personal</option></select>
+  <label>Adjuntar evidencia a esta tarea</label>
+  <div class="upload-actions">
+   <button type="button" class="upload-choice" id="chooseTaskFile">📁 Elegir archivo</button>
+   <button type="button" class="upload-choice" id="takeTaskPhoto">📷 Tomar fotografía</button>
+  </div>
+  <input id="taskEvidence" type="file" accept="image/*,.pdf" hidden>
+  <input id="taskCamera" type="file" accept="image/*" capture="environment" hidden>
+  <div class="upload-hint">Puedes elegir una captura, PDF o imagen de tu galería, o abrir directamente la cámara del teléfono.</div>
+  <div id="evidencePreview" class="muted small">Todavía no has adjuntado ningún archivo.</div>
+  <button id="addTask">＋ Agregar pendiente</button>
+ </div>
+ <div class="card"><div class="row between"><h3>Lista de tareas</h3><span class="pill" id="taskBadge">0 tareas</span></div><div id="taskList"></div></div>
+</section>
+
+<section id="agenda" class="panel">
+ <h2>Mi agenda</h2><p class="muted">Registra tus clases para organizar los avisos al finalizar.</p>
+ <div class="card msb-calendar-card">
+  <div class="row between" style="align-items:center;flex-wrap:wrap">
+   <div><h3 style="font-size:19px;margin-bottom:3px">Calendario académico</h3><p class="muted small" id="calendarRange">Tu semana organizada</p></div>
+   <div class="row"><button class="secondary" id="calendarPrev" aria-label="Semana anterior">‹</button><button class="secondary" id="calendarToday">Hoy</button><button class="secondary" id="calendarNext" aria-label="Semana siguiente">›</button></div>
+  </div>
+  <div class="row" style="margin:12px 0">
+   <button id="calendarWeekMode" class="calendar-mode active">Semana</button>
+   <button id="calendarMonthMode" class="calendar-mode secondary">Mes</button>
+  </div>
+  <div id="calendarWeek" class="calendar-week">
+   <div class="calendar-days" id="calendarDays"></div>
+   <div class="calendar-events" id="calendarEvents"></div>
+  </div>
+  <div id="calendarMonth" class="calendar-month hidden"></div>
+  <div class="calendar-legend">
+   <span><i class="dot inperson"></i>Presencial</span><span><i class="dot virtual"></i>Virtual</span><span><i class="dot lab"></i>Laboratorio</span><span><i class="dot due"></i>Pendiente</span>
+  </div>
+  <p class="muted small" id="calendarEmptyHint">Tus clases y actividades aparecerán aquí cuando las registres.</p>
+ </div>
+ <div class="card">
+  <div class="row between"><h3>📸 Leer mi horario desde una imagen</h3><span class="pill">IA visual</span></div>
+  <p class="muted">Toma una foto de tu horario impreso o selecciona una captura de pantalla. Intentaré reconocer los días, las materias y las horas, tanto en formato de 12 horas (AM/PM) como de 24 horas (militar).</p>
+  <div class="upload-actions">
+   <button type="button" class="upload-choice" id="chooseScheduleImage">📁 Elegir captura o imagen</button>
+   <button type="button" class="upload-choice" id="takeSchedulePhoto">📷 Fotografiar horario</button>
+  </div>
+  <input id="scheduleImage" type="file" accept="image/*" hidden>
+  <input id="scheduleCamera" type="file" accept="image/*" capture="environment" hidden>
+  <div id="schedulePreview" class="muted small">Aún no has seleccionado una imagen.</div>
+  <button id="analyzeSchedule" disabled>🔎 Identificar mi horario</button>
+  <div id="scheduleProgress" class="muted small"></div>
+  <div id="scheduleReview" class="hidden">
+   <h3>Revisa las clases identificadas</h3>
+   <p class="muted small">Comprueba cada materia, día y hora. Las materias virtuales con N/A se conservan para revisión; asigna un día y hora si tienen una sesión programada. Solo se guardarán las filas completas que marques.</p>
+   <div class="row" style="gap:8px;flex-wrap:wrap;margin:10px 0">
+    <button type="button" class="secondary" id="scheduleSelectAll">✓ Seleccionar todas</button>
+    <button type="button" class="secondary" id="scheduleSelectNone">Quitar selección</button>
+    <span class="muted small" id="scheduleSelectionCount" aria-live="polite"></span>
+   </div>
+   <div id="scheduleRows"></div>
+   <button id="saveScheduleRows">＋ Guardar clases seleccionadas</button>
+  </div>
+  <p class="muted small">La IA visual interpreta las filas, columnas, días y horas. Revisa siempre las materias y horas antes de guardarlas.</p>
+ </div>
+ <div class="card">
+  <h3>＋ Agregar una clase</h3>
+  <label for="className">Materia o actividad</label><input id="className" placeholder="Ej. Embriología">
+  <div class="grid">
+   <div>
+    <label>Días (puedes elegir varios)</label>
+    <div id="classDaysGroup" class="row" style="flex-wrap:wrap;gap:8px">
+     <label class="day-choice"><input type="checkbox" name="classDays" value="Lunes"> Lun</label>
+     <label class="day-choice"><input type="checkbox" name="classDays" value="Martes"> Mar</label>
+     <label class="day-choice"><input type="checkbox" name="classDays" value="Miércoles"> Mié</label>
+     <label class="day-choice"><input type="checkbox" name="classDays" value="Jueves"> Jue</label>
+     <label class="day-choice"><input type="checkbox" name="classDays" value="Viernes"> Vie</label>
+     <label class="day-choice"><input type="checkbox" name="classDays" value="Sábado"> Sáb</label>
+     <label class="day-choice"><input type="checkbox" name="classDays" value="Domingo"> Dom</label>
+    </div>
+   </div>
+   <div><label for="classType">Tipo de sesión</label><select id="classType"><option value="Presencial">Presencial</option><option value="Virtual">Virtual</option><option value="Laboratorio">Laboratorio</option></select></div>
+  </div>
+  <div class="grid"><div><label for="classStart">Hora de inicio</label><input id="classStart" type="time"></div><div><label for="classEnd">Hora de finalización</label><input id="classEnd" type="time"></div></div>
+  <button id="addClass">＋ Agregar a mi horario</button>
+ </div>
+ <div class="card"><div class="row between"><h3>Mi horario</h3><span class="pill" id="classCount">0 sesiones</span></div><p class="muted small">Las sesiones se agrupan por materia. Puedes quitar un día sin eliminar los demás.</p><div id="classList" class="muted">Todavía no has agregado clases.</div></div>
+ <div class="notice">Esta versión guarda tu horario, pero todavía no envía notificaciones automáticas al salir del aula. Esa función requiere integración móvil y permisos de notificación.</div>
+</section>
+
+<section id="study" class="panel">
+ <h2>Estudio inteligente</h2><p class="muted">Organiza materias y prepara tu espacio de aprendizaje.</p>
+ <div class="card">
+  <label>Materia</label><select id="subject"><option>Embriología</option><option>Microbiología</option><option>Fisiología</option><option>Investigación</option><option>Enfermería</option><option>Otra</option></select>
+  <label>Tema o título (opcional)</label><input id="topic" placeholder="Ej. Desarrollo embrionario de la tercera semana">
+  <label>Imágenes de apuntes, diapositivas o material de clase</label>
+  <div class="upload-actions"><button type="button" class="upload-choice" id="chooseStudyImages">📁 Elegir imágenes</button><button type="button" class="upload-choice" id="takeStudyPhoto">📷 Tomar fotografía</button></div>
+  <input id="studyFiles" type="file" accept="image/*" multiple hidden>
+  <input id="studyCamera" type="file" accept="image/*" capture="environment" hidden>
+  <div id="studyFileInfo" class="muted small">Puedes seleccionar varias imágenes. Para PDF, usa capturas de sus páginas.</div>
+  <button id="analyzeStudyImages" disabled>📚 Leer y crear temario</button>
+  <p id="studyAIStatus" class="muted small"></p>
+  <div id="studyOutlineReview" class="hidden">
+   <label for="studyOutlineText">Temario propuesto (editable)</label>
+   <textarea id="studyOutlineText" rows="12" placeholder="Aquí aparecerá el temario... "></textarea>
+   <p class="muted small">El temario debe basarse únicamente en el texto que se pudo leer. Si algo no aparece en las imágenes, no se agregará como si fuera parte del material.</p>
+   <button id="saveAIStudyTopic">Guardar temario</button>
+  </div>
+  <button id="saveTopic" class="secondary">Guardar solo el título manualmente</button>
+ </div>
+ <div class="card"><h3>Mi temario</h3><div id="topicList" class="muted">Todavía no hay temas registrados.</div></div>
+ <div class="card" id="quizStudio">
+  <h3>🧠 Centro de exámenes</h3>
+  <p class="muted">Crea cuestionarios manualmente o genera preguntas con IA a partir de tu temario. Revisa las preguntas antes de guardarlas.</p>
+  <label for="quizTitle">Nombre del examen</label><input id="quizTitle" placeholder="Ej. Repaso de la segunda semana">
+  <label for="quizSubject">Materia</label><input id="quizSubject" placeholder="Ej. Embriología">
+  <div class="grid">
+   <div><label for="quizCount">Cantidad de preguntas para IA</label><select id="quizCount"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></div>
+   <div><label for="quizDifficulty">Dificultad</label><select id="quizDifficulty"><option>Fácil</option><option selected>Intermedia</option><option>Difícil</option><option>Mixta</option></select></div>
+  </div>
+  <label for="quizSource">Material base para IA</label><select id="quizSource"><option value="current">Temario que estoy editando</option><option value="saved">Último temario guardado</option></select>
+  <button id="generateQuizAI" type="button">✨ Generar examen con IA</button>
+  <p id="quizAIStatus" class="muted small" aria-live="polite"></p>
+  <div class="notice">La generación automática debe usar únicamente el material seleccionado. Si falta información para una respuesta, la IA debe indicarlo en lugar de inventarla.</div>
+  <details style="margin-top:14px"><summary><b>Crear pregunta manualmente</b></summary>
+   <label for="manualQuestion">Pregunta</label><textarea id="manualQuestion" rows="2" placeholder="Escribe la pregunta"></textarea>
+   <label for="manualOptions">Opciones (una por línea; mínimo dos)</label><textarea id="manualOptions" rows="4" placeholder="Opción A
+Opción B
+Opción C
+Opción D"></textarea>
+   <label for="manualCorrect">Respuesta correcta (copia exactamente una opción)</label><input id="manualCorrect" placeholder="Respuesta correcta">
+   <label for="manualExplanation">Explicación (opcional)</label><textarea id="manualExplanation" rows="2" placeholder="Explica brevemente por qué es correcta"></textarea>
+   <button id="addManualQuestion" type="button" class="secondary">Añadir pregunta al examen</button>
+  </details>
+  <div id="quizDraftList" class="muted small">Todavía no hay preguntas en el examen.</div>
+  <button id="saveQuiz" type="button" disabled>Guardar examen</button>
+ </div>
+ <div class="card"><h3>Mis exámenes</h3><div id="quizList" class="muted">Todavía no has creado exámenes.</div></div>
+ <div class="card">
+  <h3>Modo concentración</h3><p class="muted">Elige una sesión corta para comenzar.</p>
+  <div class="row"><button class="secondary duration" data-min="15">15 min</button><button class="duration" data-min="25">25 min</button><button class="secondary duration" data-min="40">40 min</button></div>
+  <div class="timer" id="timer">25:00</div><div class="row"><button id="timerStart">Iniciar</button><button class="secondary" id="timerReset">Reiniciar</button></div><p class="muted small" id="timerStatus">Una sesión a la vez. Puedes pausar cuando lo necesites.</p>
+ </div>
+ <div class="notice">Los temarios y cuestionarios generados con IA deben revisarse antes de guardarse. Los exámenes se almacenan localmente en este dispositivo en esta versión.</div>
+</section>
+
+<section id="voice" class="panel">
+ <h2>Memoria de voz inteligente</h2><p class="muted">Graba un fragmento importante o una clase completa, siempre con autorización del docente.</p>
+ <div class="card">
+  <h3>1. Elige el tipo de grabación</h3>
+  <div class="grid"><button class="secondary" id="shortMode">🎙️ Fragmento</button><button class="secondary" id="fullMode">🔴 Clase completa</button></div>
+  <p class="muted" id="recordMode">Modo seleccionado: fragmento.</p>
+  <div class="row"><button id="recordStart">Iniciar grabación</button><button class="danger" id="recordStop" disabled>Detener</button></div>
+  <p id="recordStatus" class="muted">La grabación está detenida.</p><div id="recordings" class="filelist"></div>
+  <div id="voiceTranscriptPanel" class="ocr-result hidden"><h3>Transcripción de la grabación</h3><p class="muted small">Revisa y corrige la transcripción antes de detectar compromisos.</p><textarea id="voiceTranscript" rows="9" placeholder="La transcripción aparecerá aquí..."></textarea><div class="row" style="flex-wrap:wrap"><button id="detectVoiceTasks">Detectar tareas mencionadas</button><button id="saveVoiceTranscript" class="secondary">Guardar transcripción en este dispositivo</button></div><div id="voiceTaskReview"></div></div>
+  <h3>Grabaciones guardadas en la nube</h3><p class="muted small">Estas grabaciones estarán disponibles en cualquier dispositivo donde inicies sesión.</p><div id="cloudRecordings" class="filelist"><p class="muted small">Inicia sesión para ver tus grabaciones sincronizadas.</p></div><label for="existingAudio">Subir una grabación que ya tenías guardada</label><input id="existingAudio" type="file" accept="audio/*"><button id="uploadExistingAudio" class="secondary">Guardar audio existente en la nube</button>
+ </div>
+ <div class="card">
+  <h3>2. Guarda un momento importante</h3><p class="muted">Mientras grabas, marca el instante para encontrarlo después.</p>
+  <button class="secondary" id="markImportant" disabled>⭐ Marcar como importante</button><div id="markers" class="filelist"></div>
+ </div>
+ <div class="notice">La transcripción se procesa en la nube cuando termina la grabación. Puedes revisar el texto y detectar tareas mencionadas. Para grabar clases completas, obtén autorización del docente y respeta las normas de tu universidad. Las grabaciones extensas pueden necesitar dividirse en fragmentos.</div>
+</section>
+</main>
+<footer>Mi Segundo Cerebro · Versión 4.9.3 · Sincronización académica por cuenta.</footer>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://wgkduvgciqzbvsvwxbvo.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_bJ0-DjlHOuJkM-u2lGFYgw_JBCuVwF0";
+const cloudClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+});
+let cloudUser = null;
+let activeLocalUserId = null;
+const cloudStatus = (label, ok=false) => {
+  const el = document.getElementById("cloudStatus");
+  if (!el) return;
+  el.textContent = label;
+  el.className = ok ? "pill" : "pill amber";
+};
+const cloudMessage = (message) => { const el=document.getElementById("cloudHint"); if(el) el.textContent=message; };
+async function cloudRefreshSession() {
+  if (!cloudClient) { cloudStatus("SDK no cargó"); cloudMessage("No se pudo cargar la biblioteca de conexión. Revisa tu internet y vuelve a abrir el archivo."); return; }
+  const { data, error } = await cloudClient.auth.getSession();
+  if (error) { cloudMessage(error.message); return; }
+  const previousUserId = cloudUser?.id || null;
+  cloudUser = data.session?.user || null;
+  const nextUserId = cloudUser?.id || null;
+  if (previousUserId && previousUserId !== nextUserId) {
+    clearTimeout(cloudSyncTimer);
+    cloudSyncQueued = false;
+    if (taskRealtimeChannel) { cloudClient.removeChannel(taskRealtimeChannel); taskRealtimeChannel = null; }
+  }
+  if (nextUserId !== activeLocalUserId) {
+    activeLocalUserId = nextUserId;
+    if (nextUserId) {
+      // Cada cuenta tiene su propio almacenamiento local. Nunca reutilizar
+      // tareas locales de otra cuenta al cambiar de sesión.
+      tasks = read("msb_tasks", []);
+      classes = read("msb_classes", []);
+      topics = read("msb_topics", []);
+      quizzes = read("msb_quizzes", []);
+      if (typeof renderQuizList === "function") renderQuizList();
+      tasks.forEach(getTaskUid);
+      write("msb_tasks", tasks);
+      renderTasks();
+      renderClasses();
+      renderTopics();
+    } else {
+      tasks = [];
+      classes = [];
+      topics = [];
+      renderTasks();
+      renderClasses();
+      renderTopics();
+    }
+  }
+  document.body.classList.toggle("authenticated", !!cloudUser);
+  const gateMessage = document.getElementById("authMessage");
+  if (gateMessage && cloudUser) gateMessage.textContent = "Sesión iniciada correctamente.";
+  document.getElementById("cloudAuth").classList.toggle("hidden", !!cloudUser);
+  document.getElementById("cloudLogged").classList.toggle("hidden", !cloudUser);
+  if (cloudUser) {
+    cloudStatus("Conectado", true);
+    document.getElementById("cloudUser").textContent = "Sesión iniciada: " + cloudUser.email;
+    cloudMessage("Cuenta conectada. Pendientes, materias, horarios y temas se sincronizan automáticamente.");
+    if(typeof loadCloudRecordings==="function") await loadCloudRecordings();
+    setupTaskRealtime();
+    scheduleCloudSync(250);
+  } else {
+    cloudStatus("Sin conectar");
+    cloudMessage("Inicia sesión para sincronizar tus datos académicos entre dispositivos.");
+  }
+}
+
+// SINCRONIZACIÓN SEGURA POR CUENTA (MSB 4.8).
+// Cada operación captura el UUID del usuario y nunca utiliza el usuario global
+// después de un await para decidir a qué cuenta escribir.
+let cloudSyncBusy = false;
+let cloudSyncQueued = false;
+let cloudSyncTimer = null;
+let taskRealtimeChannel = null;
+let applyingCloudChanges = false;
+let cloudSyncOwnerId = null;
+
+const getTaskUid = (task) => {
+  if (!task.client_uid) task.client_uid = (crypto.randomUUID ? crypto.randomUUID() : "msb-" + Date.now() + "-" + Math.random().toString(16).slice(2));
+  return task.client_uid;
+};
+const accountScopedKeys = new Set(["msb_tasks","msb_classes","msb_topics","msb_task_deletions","msb_class_deletions","msb_voice_transcripts","msb_quizzes","msb_file_library"]);
+const localStorageKeyForUser = (key, userId) => accountScopedKeys.has(key) && userId
+  ? key + "::" + userId
+  : key;
+const readForUser = (key, fallback, userId) => {
+  try { return JSON.parse(localStorage.getItem(localStorageKeyForUser(key, userId))) ?? fallback; }
+  catch { return fallback; }
+};
+const writeForUser = (key, value, userId) => {
+  if (accountScopedKeys.has(key) && !userId) return;
+  try { localStorage.setItem(localStorageKeyForUser(key, userId), JSON.stringify(value)); }
+  catch (e) { console.warn("No se pudo guardar el almacenamiento local de MSB:", e); }
+};
+const readDeletionQueue = (userId = cloudUser?.id) => readForUser("msb_task_deletions", [], userId);
+const writeDeletionQueue = (items, userId = cloudUser?.id) => writeForUser("msb_task_deletions", items, userId);
+const matchesDeletion = (record, item) => Boolean(
+  (item.client_uid && record.client_uid && item.client_uid === record.client_uid) ||
+  (item.cloudId && record.cloudId && String(item.cloudId) === String(record.cloudId))
+);
+const isTaskTombstoned = (record, userId) => readDeletionQueue(userId).some(item => matchesDeletion(record, item));
+const isClassTombstoned = (record, userId) => readForUser("msb_class_deletions", [], userId).some(item => matchesDeletion(record, item));
+
+async function cloudProcessDeletions(userId) {
+  let queue = readDeletionQueue(userId);
+  const remaining = [];
+  for (const item of queue) {
+    if (cloudUser?.id !== userId) return;
+    try {
+      let q = cloudClient.from("tasks").delete().eq("user_id", userId);
+      if (item.cloudId) q = q.eq("id", item.cloudId);
+      else if (item.client_uid) q = q.eq("client_uid", item.client_uid);
+      else continue;
+      const { error } = await q;
+      if (error) throw error;
+      const localNow = readForUser('msb_tasks', [], userId).filter(t => !matchesDeletion(t, item));
+      writeForUser('msb_tasks', localNow, userId);
+    } catch (e) { remaining.push(item); }
+  }
+  writeDeletionQueue(remaining, userId);
+}
+
+function msbNewUid(){
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16)});
+}
+async function ensureCloudSubject(userId, rawName){
+  const name=String(rawName||'').trim();
+  if(!name) return null;
+  if(cloudUser?.id!==userId) throw new Error('La cuenta cambió durante la sincronización.');
+  const {data:found,error:findError}=await cloudClient.from('subjects')
+    .select('id,name').eq('user_id',userId);
+  if(cloudUser?.id!==userId) throw new Error('La cuenta cambió durante la sincronización.');
+  if(findError) throw findError;
+  const normalized=name.trim().toLocaleLowerCase('es');
+  const match=(found||[]).find(x=>String(x.name||'').trim().toLocaleLowerCase('es')===normalized);
+  if(match) return match.id;
+  const {data:created,error:createError}=await cloudClient.from('subjects')
+    .insert({user_id:userId,name}).select('id').single();
+  if(cloudUser?.id!==userId) throw new Error('La cuenta cambió durante la sincronización.');
+  if(!createError) return created.id;
+  // Si otro dispositivo creó la misma materia simultáneamente, recuperarla.
+  if(createError.code==='23505'){
+    const {data:again,error:againError}=await cloudClient.from('subjects')
+      .select('id,name').eq('user_id',userId);
+    if(againError) throw againError;
+    const recovered=(again||[]).find(x=>String(x.name||'').trim().toLocaleLowerCase('es')===normalized);
+    if(recovered) return recovered.id;
+  }
+  throw createError;
+}
+const msbWeekdayToNumber = day => ({Domingo:0,Lunes:1,Martes:2,'Miércoles':3,Jueves:4,Viernes:5,Sábado:6})[day];
+const msbNumberToWeekday = n => ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][Number(n)] || 'Lunes';
+async function cloudSyncAcademicData(userId){
+  if(!userId || cloudUser?.id!==userId) return;
+  // Capturar tombstones antes de cualquier await: una copia antigua nunca debe resucitar una sesión.
+  const deletionQueueAtStart=readForUser('msb_class_deletions',[],userId);
+  const wasDeleted=(record,item)=>Boolean((item.client_uid&&record.client_uid===item.client_uid)||(item.cloudId&&record.cloudId&&String(record.cloudId)===String(item.cloudId)));
+  const classSnapshot=readForUser('msb_classes',[],userId).filter(c=>!deletionQueueAtStart.some(item=>wasDeleted(c,item))).map(c=>({...c,client_uid:c.client_uid||msbNewUid()}));
+  const topicSnapshot=readForUser('msb_topics',[],userId).map(t=>({...t,client_uid:t.client_uid||msbNewUid()}));
+  writeForUser('msb_classes',classSnapshot,userId);
+  writeForUser('msb_topics',topicSnapshot,userId);
+
+  // Procesar eliminaciones de sesiones guardadas anteriormente en la nube.
+  const deletionQueue=deletionQueueAtStart, remaining=[];
+  for(const item of deletionQueue){
+    if(cloudUser?.id!==userId)return;
+    try{
+      let q=cloudClient.from('class_schedule').delete().eq('user_id',userId);
+      if(item.cloudId) q=q.eq('id',item.cloudId);
+      else if(item.client_uid) q=q.eq('client_uid',item.client_uid);
+      else continue;
+      const {error}=await q;if(error)throw error;
+      const localNow=readForUser('msb_classes',[],userId).filter(c=>!wasDeleted(c,item));
+      writeForUser('msb_classes',localNow,userId);
+    }catch(e){remaining.push(item)}
+  }
+  writeForUser('msb_class_deletions',remaining,userId);
+
+  for(const c of classSnapshot){
+    if(cloudUser?.id!==userId)return;
+    if(isClassTombstoned(c,userId)) continue;
+    const weekday=msbWeekdayToNumber(c.day);
+    if(weekday===undefined || !c.name?.trim() || !c.end) continue;
+    const subjectId=await ensureCloudSubject(userId,c.name);
+    if(cloudUser?.id!==userId)return;
+    const row={user_id:userId,client_uid:c.client_uid,subject_id:subjectId,weekday,
+      start_time:c.start||null,end_time:c.end,location:null,
+      session_type:['Presencial','Virtual','Laboratorio'].includes(classKind(c))?classKind(c):'Por confirmar'};
+    const {data,error}=await cloudClient.from('class_schedule')
+      .upsert(row,{onConflict:'user_id,client_uid'}).select('id').single();
+    if(cloudUser?.id!==userId)return;
+    if(error)throw error;
+    c.cloudId=data.id;
+  }
+  for(const t of topicSnapshot){
+    if(cloudUser?.id!==userId)return;
+    if(!t.topic?.trim()) continue;
+    const subjectId=await ensureCloudSubject(userId,t.subject);
+    if(cloudUser?.id!==userId)return;
+    const notes=[t.outline||'',t.sourceText||''].filter(Boolean).join('\n\n')||null;
+    const row={user_id:userId,client_uid:t.client_uid,subject_id:subjectId,title:t.topic.trim(),notes,progress:0};
+    const {data,error}=await cloudClient.from('study_topics')
+      .upsert(row,{onConflict:'user_id,client_uid'}).select('id').single();
+    if(cloudUser?.id!==userId)return;
+    if(error)throw error;
+    t.cloudId=data.id;
+  }
+
+  if(cloudUser?.id!==userId)return;
+  const {data:remoteClasses,error:classError}=await cloudClient.from('class_schedule')
+    .select('id,client_uid,weekday,start_time,end_time,session_type,subjects(name)')
+    .eq('user_id',userId).order('weekday').order('start_time');
+  if(classError)throw classError;
+  if(cloudUser?.id!==userId)return;
+  const {data:remoteTopics,error:topicError}=await cloudClient.from('study_topics')
+    .select('id,client_uid,title,notes,progress,subjects(name)')
+    .eq('user_id',userId).order('created_at',{ascending:false});
+  if(topicError)throw topicError;
+  if(cloudUser?.id!==userId)return;
+
+  const remoteClassList=(remoteClasses||[]).map(r=>({id:'cloud-'+r.id,cloudId:r.id,client_uid:r.client_uid,
+    name:r.subjects?.name||'Materia',day:msbNumberToWeekday(r.weekday),start:r.start_time||'',end:r.end_time||'',type:r.session_type||'Por confirmar'})).filter(c=>!isClassTombstoned(c,userId));
+  const remoteTopicList=(remoteTopics||[]).map(r=>({id:'cloud-'+r.id,cloudId:r.id,client_uid:r.client_uid,
+    subject:r.subjects?.name||'',topic:r.title,outline:r.notes||'',files:0,progress:r.progress||0}));
+  const localClasses=readForUser('msb_classes',[],userId).filter(c=>!isClassTombstoned(c,userId));
+  const localTopics=readForUser('msb_topics',[],userId);
+  const classUids=new Set(remoteClassList.map(x=>x.client_uid).filter(Boolean));
+  const topicUids=new Set(remoteTopicList.map(x=>x.client_uid).filter(Boolean));
+  const classLocalOnly=localClasses.filter(x=>!x.client_uid||!classUids.has(x.client_uid));
+  const topicLocalOnly=localTopics.filter(x=>!x.client_uid||!topicUids.has(x.client_uid));
+  classes=[...remoteClassList,...classLocalOnly];
+  topics=[...remoteTopicList,...topicLocalOnly];
+  writeForUser('msb_classes',classes,userId);
+  writeForUser('msb_topics',topics,userId);
+  renderClasses();renderTopics();
+}
+
+async function cloudUploadTasks(userId, taskSnapshot) {
+  if (!userId || cloudUser?.id !== userId) return;
+  for (const t of taskSnapshot) {
+    if (cloudUser?.id !== userId) return;
+    // Una eliminación pendiente siempre gana frente a una copia antigua del snapshot.
+    if (isTaskTombstoned(t, userId)) continue;
+    const uid = getTaskUid(t);
+    const subjectId = await ensureCloudSubject(userId, t.subject);
+    if (cloudUser?.id !== userId) return;
+    const row = {
+      user_id: userId,
+      client_uid: uid,
+      subject_id: subjectId,
+      title: t.name,
+      description: [t.subject ? "Materia: " + t.subject : "", t.evidenceName ? "Archivo adjunto local: " + t.evidenceName : ""].filter(Boolean).join("\n") || null,
+      task_type: String(t.type || "tarea").toLowerCase(),
+      due_at: t.date ? new Date(t.date + "T23:59:00").toISOString() : null,
+      status: t.done ? "completada" : "pendiente",
+      source: "Mi Segundo Cerebro"
+    };
+    if (!t.cloudId) {
+      let legacy = cloudClient.from("tasks").select("id,client_uid")
+        .eq("user_id", userId).eq("title", row.title);
+      legacy = row.due_at ? legacy.eq("due_at", row.due_at) : legacy.is("due_at", null);
+      const { data: matches, error: legacyError } = await legacy.limit(1);
+      if (cloudUser?.id !== userId) return;
+      if (legacyError) throw legacyError;
+      if (matches?.length) {
+        t.cloudId = matches[0].id;
+        if (matches[0].client_uid) t.client_uid = matches[0].client_uid;
+        row.client_uid = t.client_uid;
+      }
+    }
+    if (cloudUser?.id !== userId) return;
+    if (t.cloudId) {
+      const { error } = await cloudClient.from("tasks").update(row)
+        .eq("user_id", userId).eq("id", t.cloudId);
+      if (cloudUser?.id !== userId) return;
+      if (error) throw error;
+    } else {
+      const { data, error } = await cloudClient.from("tasks")
+        .upsert(row, { onConflict: "user_id,client_uid" })
+        .select("id").single();
+      if (cloudUser?.id !== userId) return;
+      if (error) throw error;
+      t.cloudId = data.id;
+    }
+  }
+  // Solo guardar el resultado local si sigue activa la misma cuenta.
+  if (cloudUser?.id === userId) {
+    const safeCurrentSnapshot = taskSnapshot.filter(t => !isTaskTombstoned(t, userId));
+    tasks = safeCurrentSnapshot;
+    writeForUser("msb_tasks", safeCurrentSnapshot, userId);
+  }
+}
+
+async function cloudDownloadTasks(userId = cloudUser?.id) {
+  if (!userId || cloudUser?.id !== userId) return;
+  const { data, error } = await cloudClient.from("tasks")
+    .select("id,client_uid,title,description,task_type,due_at,status,subjects(name)")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false });
+  if (cloudUser?.id !== userId) return;
+  if (error) throw error;
+  const remote = (data || []).map(r => {
+    const subjectMatch = (r.description || "").match(/Materia: ([^\n]+)/);
+    return {
+      id: "cloud-" + r.id, cloudId: r.id, client_uid: r.client_uid,
+      name: r.title, subject: r.subjects?.name || (subjectMatch ? subjectMatch[1] : ""),
+      date: r.due_at ? r.due_at.slice(0,10) : "",
+      type: r.task_type || "Tarea", done: r.status === "completada",
+      evidenceName: "", evidence: null
+    };
+  }).filter(t => !isTaskTombstoned(t, userId));
+  const currentLocal = readForUser("msb_tasks", [], userId);
+  const remoteUids = new Set(remote.map(t => t.client_uid).filter(Boolean));
+  const remoteIds = new Set(remote.map(t => String(t.cloudId)));
+  const localOnly = currentLocal.filter(t =>
+    !isTaskTombstoned(t, userId) && !remoteUids.has(t.client_uid) && !(t.cloudId && remoteIds.has(String(t.cloudId)))
+  );
+  if (cloudUser?.id !== userId) return;
+  applyingCloudChanges = true;
+  tasks = [...remote, ...localOnly];
+  tasks.forEach(getTaskUid);
+  writeForUser("msb_tasks", tasks, userId);
+  renderTasks();
+  applyingCloudChanges = false;
+}
+
+async function cloudSyncAll() {
+  const userId = cloudUser?.id;
+  if (!userId || !cloudClient) return;
+  if (cloudSyncBusy) {
+    if (cloudSyncOwnerId === userId) cloudSyncQueued = true;
+    else cloudSyncQueued = true;
+    return;
+  }
+  cloudSyncBusy = true;
+  cloudSyncOwnerId = userId;
+  // Capturar eliminaciones antes de procesar la cola para filtrar cualquier snapshot antiguo.
+  const taskTombstonesAtStart = readDeletionQueue(userId);
+  const taskSnapshot = JSON.parse(JSON.stringify(readForUser("msb_tasks", [], userId)))
+    .filter(t => !taskTombstonesAtStart.some(item => matchesDeletion(t, item)));
+  try {
+    cloudStatus("Sincronizando…");
+    await cloudProcessDeletions(userId);
+    if (cloudUser?.id !== userId) return;
+    // El snapshot se toma antes de procesar la cola; filtrar tombstones evita resucitar tareas borradas.
+    const safeTaskSnapshot = taskSnapshot.filter(t => !isTaskTombstoned(t, userId));
+    await cloudUploadTasks(userId, safeTaskSnapshot);
+    if (cloudUser?.id !== userId) return;
+    await cloudDownloadTasks(userId);
+    if (cloudUser?.id !== userId) return;
+    await cloudSyncAcademicData(userId);
+    if (cloudUser?.id !== userId) return;
+    await loadCloudRecordings(userId);
+    if (cloudUser?.id !== userId) return;
+    cloudStatus("Sincronizado", true);
+    cloudMessage("Sincronización activa para esta cuenta. Los datos de otras cuentas no se mezclan.");
+  } catch (e) {
+    if (cloudUser?.id === userId) {
+      cloudStatus("Pendiente de sincronizar");
+      cloudMessage("No se pudo completar la sincronización: " + (e.message || String(e)) + ". Comprueba las políticas RLS y la estructura de Supabase.");
+    }
+  } finally {
+    cloudSyncBusy = false;
+    cloudSyncOwnerId = null;
+    if (cloudSyncQueued) {
+      cloudSyncQueued = false;
+      setTimeout(() => { if (cloudUser?.id) cloudSyncAll(); }, 300);
+    }
+  }
+}
+
+function scheduleCloudSync(delay = 900) {
+  if (!cloudUser || applyingCloudChanges) return;
+  clearTimeout(cloudSyncTimer);
+  cloudSyncTimer = setTimeout(() => {
+    if (!navigator.onLine) { cloudStatus("Sin conexión · cambios pendientes"); return; }
+    cloudSyncAll();
+  }, delay);
+}
+window.addEventListener("online", () => { if (cloudUser) scheduleCloudSync(250); });
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && cloudUser) scheduleCloudSync(300);
+});
+
+function setupTaskRealtime() {
+  if (!cloudUser || !cloudClient) return;
+  if (taskRealtimeChannel) cloudClient.removeChannel(taskRealtimeChannel);
+  const subscribedUserId = cloudUser.id;
+  taskRealtimeChannel = cloudClient.channel("msb-data-" + subscribedUserId)
+    .on("postgres_changes", { event: "*", schema: "public", table: "tasks", filter: "user_id=eq." + subscribedUserId }, () => {
+      if (cloudUser?.id === subscribedUserId && !cloudSyncBusy) scheduleCloudSync(500);
+    })
+    .on("postgres_changes", { event: "*", schema: "public", table: "class_schedule", filter: "user_id=eq." + subscribedUserId }, () => {
+      if (cloudUser?.id === subscribedUserId && !cloudSyncBusy) scheduleCloudSync(500);
+    })
+    .on("postgres_changes", { event: "*", schema: "public", table: "study_topics", filter: "user_id=eq." + subscribedUserId }, () => {
+      if (cloudUser?.id === subscribedUserId && !cloudSyncBusy) scheduleCloudSync(500);
+    })
+    .subscribe();
+}
+const $=id=>document.getElementById(id);
+const localStorageKey = (key) => localStorageKeyForUser(key, cloudUser?.id);
+const read=(k,d)=>readForUser(k,d,cloudUser?.id);
+const write=(k,v)=>writeForUser(k,v,cloudUser?.id);
+// No cargar datos académicos globales antes de identificar la cuenta.
+let tasks=[], classes=[], topics=[];
+function showTab(id){
+ document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===id));
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));
+ const dashboard=document.getElementById('headerDashboard');
+ if(dashboard) dashboard.classList.toggle('hidden',id!=='home');
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+function renderTasks(){ if(typeof calendarRender==='function')calendarRender(); $('pendingCount').textContent=tasks.filter(t=>!t.done).length;$('doneCount').textContent=tasks.filter(t=>t.done).length;$('taskBadge').textContent=tasks.length+' tareas';$('taskList').innerHTML='';if(!tasks.length){$('taskList').innerHTML='<p class="muted">No tienes pendientes registrados. ¡Puedes agregar uno!</p>';return}tasks.forEach(t=>{let d=document.createElement('div');d.className='task'+(t.done?' done':'');let c=document.createElement('input');c.type='checkbox';c.checked=t.done;c.onchange=()=>{t.done=c.checked;write('msb_tasks',tasks);renderTasks();if(cloudUser){cloudMessage("Guardando cambio…");scheduleCloudSync(100);}else{cloudMessage("Cambio guardado en este dispositivo. Inicia sesión para compartirlo.");}};let box=document.createElement('div');box.style.flex='1';let name=document.createElement('div');name.className='taskname';name.textContent=t.name;let meta=document.createElement('div');meta.className='muted small';meta.textContent=[t.subject,t.type,t.date].filter(Boolean).join(' · ');box.append(name,meta);if(t.evidenceName){let ev=document.createElement('div');ev.className='muted small';ev.textContent='📎 '+t.evidenceName;box.append(ev)}if(t.evidence){let view=document.createElement('button');view.className='secondary';view.textContent='Ver captura';view.style.marginTop='6px';view.onclick=()=>{let w=window.open();if(w){w.document.write('<img style="max-width:100%;height:auto" src="'+t.evidence+'">');w.document.title='Evidencia de tarea'}};box.append(view)}let del=document.createElement('button');del.className='danger';del.textContent='Eliminar';del.title='Eliminar tarea';del.onclick=async()=>{if(!confirm('¿Eliminar definitivamente esta tarea de todos tus dispositivos?'))return;const tombstones=readDeletionQueue();if(t.cloudId||t.client_uid)tombstones.push({cloudId:t.cloudId||null,client_uid:t.client_uid||null});writeDeletionQueue(tombstones);tasks=tasks.filter(x=>x.id!==t.id);write('msb_tasks',tasks);renderTasks();if(cloudUser){await cloudSyncAll();}else{cloudMessage('Tarea eliminada de este dispositivo. Se borrará de la nube al volver a conectarte.')}};d.append(c,box,del);$('taskList').append(d)})}
+let evidenceData=null,evidenceName='';
+$('chooseTaskFile').onclick=()=>$('taskEvidence').click();
+$('takeTaskPhoto').onclick=()=>$('taskCamera').click();
+$('taskCamera').onchange=()=>{if($('taskCamera').files?.[0]){const transfer=new DataTransfer();transfer.items.add($('taskCamera').files[0]);$('taskEvidence').files=transfer.files;$('taskEvidence').dispatchEvent(new Event('change'));}};
+$('taskEvidence').onchange=async()=>{const file=$('taskEvidence').files[0];evidenceData=null;evidenceName=file?.name||'';$('evidencePreview').innerHTML='';if(!file)return;let info=document.createElement('div');info.textContent='Archivo seleccionado: '+file.name;$('evidencePreview').append(info);if(file.type.startsWith('image/')){try{const data=await new Promise((resolve,reject)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const scale=Math.min(1,1400/Math.max(img.width,img.height));const canvas=document.createElement('canvas');canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);URL.revokeObjectURL(url);resolve(canvas.toDataURL('image/jpeg',.72))};img.onerror=reject;img.src=url});evidenceData=data;let preview=document.createElement('img');preview.src=data;preview.style='display:block;max-width:100%;max-height:190px;border-radius:10px;margin-top:8px';$('evidencePreview').append(preview)}catch(e){info.textContent+=' · No se pudo mostrar la vista previa.'}}};
+$('addTask').onclick=()=>{let name=$('taskName').value.trim();if(!name)return alert('Escribe el nombre del pendiente.');tasks.unshift({id:Date.now(),client_uid:crypto.randomUUID?crypto.randomUUID():('msb-'+Date.now()),name,subject:$('taskSubject').value.trim(),date:$('taskDate').value,type:$('taskType').value,done:false,evidence:evidenceData,evidenceName});write('msb_tasks',tasks);scheduleCloudSync();$('taskName').value='';$('taskSubject').value='';$('taskDate').value='';$('taskEvidence').value='';$('evidencePreview').textContent='Puedes subir una captura de Moodle/Mode, Classroom, WhatsApp, una pizarra o un documento.';evidenceData=null;evidenceName='';renderTasks()};
+const classDayOrder=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+function classKind(c){return c.type||c.modality||'Por confirmar'}
+function queueClassDeletion(c){
+ if(c.cloudId||c.client_uid){
+  const q=readForUser('msb_class_deletions',[],cloudUser?.id);
+  q.push({cloudId:c.cloudId||null,client_uid:c.client_uid||null});
+  writeForUser('msb_class_deletions',q,cloudUser?.id);
+ }
+}
+function renderClasses(){
+ if(typeof calendarRender==='function')calendarRender();
+ const root=$('classList');root.innerHTML='';$('classCount').textContent=classes.length+' sesiones';
+ if(!classes.length){root.textContent='Todavía no has agregado clases.';return;}
+ const groups=new Map();
+ classes.forEach(c=>{
+  const key=(c.name||'Sin nombre').trim().toLocaleLowerCase('es')+'|'+classKind(c)+'|'+(c.start||'')+'|'+(c.end||'');
+  if(!groups.has(key))groups.set(key,[]);groups.get(key).push(c);
+ });
+ [...groups.values()].sort((a,b)=>(a[0].name||'').localeCompare(b[0].name||'','es')).forEach(sessions=>{
+  sessions.sort((a,b)=>classDayOrder.indexOf(a.day)-classDayOrder.indexOf(b.day));
+  const first=sessions[0],card=document.createElement('div');card.className='card';card.style.margin='10px 0';
+  const head=document.createElement('div');head.className='row between';
+  const title=document.createElement('div');title.style.flex='1';
+  const name=document.createElement('strong');name.textContent=first.name||'Materia sin nombre';
+  const kind=document.createElement('span');kind.className='pill';kind.textContent=classKind(first);
+  title.append(name);head.append(title,kind);card.append(head);
+  const days=document.createElement('div');days.className='row';days.style.cssText='gap:6px;flex-wrap:wrap;margin:10px 0';
+  sessions.forEach(c=>{const b=document.createElement('span');b.className='pill';b.textContent=c.day||'Día pendiente';days.append(b);});
+  card.append(days);
+  const time=document.createElement('div');time.className='muted small';time.textContent=(first.start||'Hora no definida')+(first.end?' – '+first.end:'');card.append(time);
+  const actions=document.createElement('div');actions.className='row';actions.style.cssText='gap:8px;flex-wrap:wrap;margin-top:12px';
+  const edit=document.createElement('button');edit.className='secondary';edit.textContent='Editar materia';
+  const remove=document.createElement('button');remove.className='danger';remove.textContent='Eliminar materia';
+  actions.append(edit,remove);card.append(actions);
+  remove.onclick=()=>{
+   if(!confirm('¿Eliminar '+(first.name||'esta materia')+' y todas sus sesiones ('+sessions.length+')?'))return;
+   sessions.forEach(queueClassDeletion);
+   const ids=new Set(sessions.map(c=>c.id));classes=classes.filter(c=>!ids.has(c.id));
+   write('msb_classes',classes);renderClasses();if(cloudUser)scheduleCloudSync(0);
+  };
+  edit.onclick=()=>{
+   if(card.querySelector('.class-edit-panel'))return;
+   const panel=document.createElement('div');panel.className='class-edit-panel';panel.style.cssText='border-top:1px solid var(--line);margin-top:12px;padding-top:12px';
+   const addField=(labelText,el)=>{const l=document.createElement('label');l.textContent=labelText;panel.append(l,el);};
+   const nameInput=document.createElement('input');nameInput.value=first.name||'';addField('Nombre de la materia',nameInput);
+   const dayWrap=document.createElement('div');dayWrap.className='row';dayWrap.style.cssText='gap:8px;flex-wrap:wrap;margin:8px 0';
+   const selectedDays=new Set(sessions.map(c=>c.day));
+   ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'].forEach(d=>{
+    const l=document.createElement('label');l.style.cssText='display:flex;align-items:center;gap:4px';
+    const cb=document.createElement('input');cb.type='checkbox';cb.value=d;cb.checked=selectedDays.has(d);l.append(cb,document.createTextNode(d.slice(0,3)));dayWrap.append(l);
+   });
+   addField('Días de clase',dayWrap);
+   const startInput=document.createElement('input');startInput.type='time';startInput.value=first.start||'';addField('Hora de inicio',startInput);
+   const endInput=document.createElement('input');endInput.type='time';endInput.value=first.end||'';addField('Hora de finalización',endInput);
+   const typeSelect=document.createElement('select');
+   ['Presencial','Virtual','Laboratorio','Por confirmar'].forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;typeSelect.append(o)});
+   typeSelect.value=classKind(first);addField('Tipo de sesión',typeSelect);
+   const buttons=document.createElement('div');buttons.className='row';buttons.style.cssText='gap:8px;margin-top:12px';
+   const save=document.createElement('button');save.textContent='Guardar cambios';
+   const cancel=document.createElement('button');cancel.className='secondary';cancel.textContent='Cancelar';buttons.append(save,cancel);panel.append(buttons);card.append(panel);
+   cancel.onclick=()=>panel.remove();
+   save.onclick=()=>{
+    const newName=nameInput.value.trim(),newStart=startInput.value,newEnd=endInput.value;
+    const days=Array.from(dayWrap.querySelectorAll('input:checked')).map(x=>x.value);
+    if(!newName)return alert('Escribe el nombre de la materia.');
+    if(!days.length)return alert('Selecciona al menos un día.');
+    if(!newEnd)return alert('Indica la hora de finalización.');
+    if(newStart&&newEnd<=newStart)return alert('La hora de finalización debe ser posterior a la de inicio.');
+    const oldByDay=new Map(sessions.map(c=>[c.day,c]));
+    const retained=[];
+    days.forEach(day=>{
+     const old=oldByDay.get(day);
+     if(old){old.name=newName;old.start=newStart;old.end=newEnd;old.type=typeSelect.value;retained.push(old);}
+     else retained.push({id:Date.now()+Math.random(),client_uid:msbNewUid(),name:newName,day,start:newStart,end:newEnd,type:typeSelect.value});
+    });
+    sessions.filter(c=>!days.includes(c.day)).forEach(queueClassDeletion);
+    const sessionIds=new Set(sessions.map(c=>c.id));
+    classes=classes.filter(c=>!sessionIds.has(c.id)).concat(retained);
+    write('msb_classes',classes);renderClasses();if(cloudUser)scheduleCloudSync(0);
+   };
+  };
+  root.append(card);
+ });
+}
+$('addClass').onclick=()=>{
+ let name=$('className').value.trim(),start=$('classStart').value,end=$('classEnd').value;
+ const days=Array.from(document.querySelectorAll('input[name="classDays"]:checked')).map(x=>x.value);
+ if(!name||!end)return alert('Completa la materia y la hora de finalización.');
+ if(!days.length)return alert('Selecciona al menos un día de clase.');
+ if(start&&end<=start)return alert('La hora de finalización debe ser posterior a la de inicio.');
+ const type=$('classType').value;
+ days.forEach(day=>classes.push({id:Date.now()+Math.random(),client_uid:msbNewUid(),name,day,start,end,type}));
+ write('msb_classes',classes);if(cloudUser)scheduleCloudSync(250);
+ $('className').value='';$('classStart').value='';$('classEnd').value='';
+ document.querySelectorAll('input[name="classDays"]').forEach(x=>x.checked=false);
+ renderClasses();
+};
+
+// Calendario académico visual: utiliza las clases y pendientes de la cuenta activa.
+let calendarCursor=new Date();calendarCursor.setHours(0,0,0,0);
+let calendarMode='week',calendarSelectedDate=new Date();calendarSelectedDate.setHours(0,0,0,0);
+const calendarDayNames=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const calendarPad=n=>String(n).padStart(2,'0');
+const calendarISO=d=>d.getFullYear()+'-'+calendarPad(d.getMonth()+1)+'-'+calendarPad(d.getDate());
+function calendarMonday(d){const x=new Date(d);const delta=(x.getDay()+6)%7;x.setDate(x.getDate()-delta);return x}
+function calendarTypeClass(type){const t=(type||'').toLowerCase();return t.includes('virtual')?'virtual':t.includes('laboratorio')?'lab':'inperson'}
+function calendarRender(){
+ const weekStart=calendarMonday(calendarCursor),weekDates=Array.from({length:7},(_,i)=>{const d=new Date(weekStart);d.setDate(d.getDate()+i);return d});
+ const fmt=d=>d.toLocaleDateString('es-HN',{day:'numeric',month:'short'});
+ const rangeEnd=weekDates[6];
+ $('calendarRange').textContent=calendarMode==='week'?fmt(weekDates[0])+' – '+fmt(rangeEnd):calendarCursor.toLocaleDateString('es-HN',{month:'long',year:'numeric'});
+ $('calendarWeek').classList.toggle('hidden',calendarMode!=='week');$('calendarMonth').classList.toggle('hidden',calendarMode!=='month');
+ $('calendarWeekMode').classList.toggle('active',calendarMode==='week');$('calendarWeekMode').classList.toggle('secondary',calendarMode!=='week');
+ $('calendarMonthMode').classList.toggle('active',calendarMode==='month');$('calendarMonthMode').classList.toggle('secondary',calendarMode!=='month');
+ if(calendarMode==='week'){
+  $('calendarDays').innerHTML=weekDates.map(d=>{const selected=calendarISO(d)===calendarISO(calendarSelectedDate),today=calendarISO(d)===calendarISO(new Date());return `<button class="calendar-day ${selected?'selected':''}" data-date="${calendarISO(d)}">${['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'][(d.getDay()+6)%7]}<strong>${d.getDate()}</strong>${today?'<small>Hoy</small>':''}</button>`}).join('');
+  $('calendarDays').querySelectorAll('[data-date]').forEach(b=>b.onclick=()=>{calendarSelectedDate=new Date(b.dataset.date+'T00:00:00');calendarRender()});
+  const dayName=calendarDayNames[calendarSelectedDate.getDay()];
+  const dayClasses=classes.filter(c=>c.day===dayName).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+  const dayTasks=tasks.filter(t=>t.date===calendarISO(calendarSelectedDate)&&!t.done);
+  let items=dayClasses.map(c=>({kind:calendarTypeClass(classKind(c)),time:(c.start||'--:--')+' – '+(c.end||'--:--'),name:c.name||'Clase',meta:classKind(c)}));
+  items.push(...dayTasks.map(t=>({kind:'due',time:'Por entregar',name:t.name,meta:[t.subject,t.type].filter(Boolean).join(' · ')})));
+  items.sort((a,b)=>a.time.localeCompare(b.time));
+  $('calendarEvents').innerHTML=items.length?items.map(x=>`<div class="calendar-event ${x.kind}"><time>${x.time}</time><div><b>${escapeCalendarText(x.name)}</b><small>${escapeCalendarText(x.meta||'')}</small></div></div>`).join(''):'<div class="muted small" style="padding:12px">No tienes clases ni pendientes registrados para este día.</div>';
+  $('calendarEmptyHint').textContent='Selecciona un día para consultar sus clases y actividades.';
+ }else{
+  const year=calendarCursor.getFullYear(),month=calendarCursor.getMonth(),first=new Date(year,month,1),offset=(first.getDay()+6)%7,days=new Date(year,month+1,0).getDate();
+  let cells=['L','M','X','J','V','S','D'].map(x=>`<div class="month-cell" style="min-height:auto;text-align:center;font-weight:700">${x}</div>`).join('');
+  for(let i=0;i<offset;i++)cells+='<div class="month-cell" style="opacity:.25"></div>';
+  for(let n=1;n<=days;n++){const d=new Date(year,month,n),iso=calendarISO(d),hasClass=classes.some(c=>c.day===calendarDayNames[d.getDay()]),hasTask=tasks.some(t=>t.date===iso&&!t.done),today=iso===calendarISO(new Date());cells+=`<button class="month-cell ${today?'today':''}" data-date="${iso}"><span class="month-num">${n}</span>${hasClass?'<i class="month-mark"></i>':''}${hasTask?'<i class="month-mark" style="background:#ff6fba"></i>':''}</button>`}
+  $('calendarMonth').innerHTML=cells;$('calendarMonth').querySelectorAll('[data-date]').forEach(b=>b.onclick=()=>{calendarSelectedDate=new Date(b.dataset.date+'T00:00:00');calendarCursor=new Date(calendarSelectedDate);calendarMode='week';calendarRender()});
+  $('calendarEmptyHint').textContent='Los puntos morados indican clases y los rosados pendientes con fecha límite.';
+ }
+}
+function escapeCalendarText(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('calendarPrev').onclick=()=>{calendarCursor.setDate(calendarCursor.getDate()+(calendarMode==='week'?-7:-30));calendarSelectedDate=new Date(calendarCursor);calendarRender()};
+$('calendarNext').onclick=()=>{calendarCursor.setDate(calendarCursor.getDate()+(calendarMode==='week'?7:30));calendarSelectedDate=new Date(calendarCursor);calendarRender()};
+$('calendarToday').onclick=()=>{calendarCursor=new Date();calendarCursor.setHours(0,0,0,0);calendarSelectedDate=new Date(calendarCursor);calendarRender()};
+$('calendarWeekMode').onclick=()=>{calendarMode='week';calendarRender()};
+$('calendarMonthMode').onclick=()=>{calendarMode='month';calendarRender()};
+
+function renderTopics(){$('topicList').innerHTML='';if(!topics.length){$('topicList').textContent='Todavía no hay temas registrados.';return}topics.forEach(t=>{let p=document.createElement('div');p.className='card';let b=document.createElement('b');b.textContent=t.subject+' — '+t.topic;p.append(b);let s=document.createElement('div');s.className='muted small';s.textContent=t.files?'('+t.files+' imagen(es) de origen)':'';p.append(s);if(t.outline){let details=document.createElement('details');details.style.marginTop='8px';let summary=document.createElement('summary');summary.textContent='Ver temario guardado';let pre=document.createElement('pre');pre.style='white-space:pre-wrap;font:inherit;font-size:13px;margin-top:8px';pre.textContent=t.outline;details.append(summary,pre);p.append(details)}$('topicList').append(p)})}
+$('saveTopic').onclick=()=>{let topic=$('topic').value.trim();if(!topic)return alert('Escribe el título o tema.');let f=$('studyFiles').files.length;topics.unshift({id:Date.now()+Math.random(),client_uid:msbNewUid(),subject:$('subject').value,topic,files:f});write('msb_topics',topics);if(cloudUser)scheduleCloudSync(250);$('topic').value='';$('studyFiles').value='';renderTopics();alert(cloudUser?'Tema registrado y enviado a sincronización. Los archivos de origen no se suben en esta versión.':'Tema registrado en este dispositivo. Inicia sesión para sincronizarlo.')};
+let selectedMin=25,remaining=1500,interval=null;
+function showTimer(){let m=Math.floor(remaining/60),s=remaining%60;$('timer').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')}
+document.querySelectorAll('.duration').forEach(b=>b.onclick=()=>{if(interval)return;selectedMin=+b.dataset.min;remaining=selectedMin*60;document.querySelectorAll('.duration').forEach(x=>x.className=x===b?'duration':'secondary duration');showTimer()});
+$('timerStart').onclick=()=>{if(interval){clearInterval(interval);interval=null;$('timerStart').textContent='Continuar';$('timerStatus').textContent='Sesión pausada.';return}if(remaining<=0)remaining=selectedMin*60;interval=setInterval(()=>{remaining--;showTimer();if(remaining<=0){clearInterval(interval);interval=null;$('timerStart').textContent='Iniciar';$('timerStatus').textContent='¡Sesión terminada! Tómate un descanso.';alert('¡Terminaste tu sesión! Descansa un momento.')}},1000);$('timerStart').textContent='Pausar';$('timerStatus').textContent='Enfócate solo en esta tarea.'};
+$('timerReset').onclick=()=>{clearInterval(interval);interval=null;remaining=selectedMin*60;showTimer();$('timerStart').textContent='Iniciar';$('timerStatus').textContent='Temporizador reiniciado.'};
+let recorder=null,stream=null,chunks=[],recordMode='fragmento',startedAt=0,marks=[];
+$('shortMode').onclick=()=>{if(recorder?.state==='recording')return;recordMode='fragmento';$('recordMode').textContent='Modo seleccionado: fragmento.'};
+$('fullMode').onclick=()=>{if(recorder?.state==='recording')return;recordMode='clase completa';$('recordMode').textContent='Modo seleccionado: clase completa.'};
+$('recordStart').onclick=async()=>{try{if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw new Error('Este navegador no permite grabar audio desde esta página. Prueba en Chrome y abre el archivo desde un contexto compatible.');stream=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];recorder=new MediaRecorder(stream);recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=async()=>{let blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});let filename='clase-'+new Date().toISOString().replace(/[:.]/g,'-')+'.webm';let url=URL.createObjectURL(blob);let a=document.createElement('a');a.href=url;a.download=filename;a.textContent='Descargar grabación ('+recordMode+')';a.style.display='block';a.style.margin='8px 0';$('recordings').prepend(a);stream?.getTracks().forEach(t=>t.stop());$('recordStatus').textContent='Grabación lista. Transcribiendo con IA…';$('voiceTranscriptPanel').classList.remove('hidden');try{const transcript=await transcribeMSBAudio(blob);$('voiceTranscript').value=transcript;$('recordStatus').textContent=transcript?'Transcripción lista. Revísala y detecta tareas si corresponde.':'No se detectó voz clara en la grabación.';}catch(txErr){$('recordStatus').textContent='No se pudo transcribir: '+txErr.message+' La grabación descargada se conserva.';}if(cloudUser){try{const path=cloudUser.id+'/'+crypto.randomUUID()+'.webm';const {error:upErr}=await cloudClient.storage.from('voice-recordings').upload(path,blob,{contentType:blob.type||'audio/webm',upsert:false});if(upErr)throw upErr;const duration=Math.round((Date.now()-startedAt)/1000);const {error:metaErr}=await cloudClient.from('voice_recordings').insert({user_id:cloudUser.id,file_path:path,file_name:filename,recording_mode:recordMode,duration_seconds:duration,markers:marks.slice()});if(metaErr){await cloudClient.storage.from('voice-recordings').remove([path]);throw metaErr;}$('recordStatus').textContent='Grabación guardada en la nube. Ya podrás escucharla desde tu teléfono y computadora.';await loadCloudRecordings();}catch(err){$('recordStatus').textContent='No se pudo guardar en la nube: '+err.message+' Puedes descargar el audio como respaldo.';}}};startedAt=Date.now();recorder.start();$('recordStart').disabled=true;$('recordStop').disabled=false;$('markImportant').disabled=false;$('recordStatus').innerHTML='<span class="recording">● Grabando: '+recordMode+'</span>'}catch(e){alert(e.message)}};
+$('recordStop').onclick=()=>{if(recorder&&recorder.state==='recording'){recorder.stop();$('recordStart').disabled=false;$('recordStop').disabled=true;$('markImportant').disabled=true}};
+$('markImportant').onclick=()=>{if(!recorder||recorder.state!=='recording')return;let sec=Math.floor((Date.now()-startedAt)/1000);let m=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');marks.push(m);let p=document.createElement('p');p.textContent='⭐ Momento importante · '+m;$('markers').append(p)};
+const authFeedback = (message) => {
+  const el = $("authMessage");
+  if (el) el.textContent = message;
+};
+let authRegistrationMode = false;
+const setAuthRegistrationMode = (enabled) => {
+  authRegistrationMode = enabled;
+  $("confirmPasswordWrap").classList.toggle("hidden", !enabled);
+  $("authCancelRegistration").classList.toggle("hidden", !enabled);
+  $("cloudSignIn").classList.toggle("hidden", enabled);
+  $("cloudSignUp").textContent = enabled ? "Crear mi cuenta" : "Crear cuenta";
+  $("cloudPassword").autocomplete = enabled ? "new-password" : "current-password";
+  $("cloudPasswordConfirm").value = "";
+  $("cloudPasswordConfirm").required = enabled;
+  authFeedback(enabled
+    ? "Completa tu correo y contraseña. Luego repite la contraseña para verificar que coincidan."
+    : "Inicia sesión o crea una cuenta para comenzar.");
+};
+document.getElementById("cloudSignUp").onclick = async () => {
+  if (!authRegistrationMode) {
+    setAuthRegistrationMode(true);
+    $("cloudPassword").focus();
+    return;
+  }
+  if (!cloudClient) return authFeedback("No se pudo conectar con el servicio de cuentas. Comprueba tu conexión e inténtalo de nuevo.");
+  const email=$("cloudEmail").value.trim();
+  const password=$("cloudPassword").value;
+  const confirmation=$("cloudPasswordConfirm").value;
+  if (!email || !$("cloudEmail").checkValidity()) return authFeedback("Escribe una dirección de correo electrónico válida.");
+  if (password.length < 8) return authFeedback("La contraseña debe tener al menos 8 caracteres.");
+  if (password !== confirmation) return authFeedback("Las contraseñas no coinciden. Vuelve a escribirlas para continuar.");
+  const button=$("cloudSignUp"); button.disabled=true; authFeedback("Creando tu cuenta…");
+  try {
+    const { data, error } = await cloudClient.auth.signUp({ email, password });
+    if(error) throw error;
+    if (data.session) {
+      authFeedback("¡Cuenta creada correctamente! Tu correo quedó registrado. Ya puedes comenzar a usar Mi Segundo Cerebro.");
+      await cloudRefreshSession();
+      setupTaskRealtime();
+      await cloudSyncAll();
+    } else {
+      authFeedback("¡Cuenta creada! Te enviamos un correo de verificación a " + email + ". Abre ese mensaje y pulsa el enlace para confirmar tu dirección. Después vuelve aquí e inicia sesión. Si no aparece, revisa Spam o Correo no deseado.");
+      $("cloudPassword").value = "";
+      $("cloudPasswordConfirm").value = "";
+      setAuthRegistrationMode(false);
+      authFeedback("¡Cuenta creada! Revisa " + email + " y confirma tu correo desde el enlace que te enviamos. Después podrás iniciar sesión. Si no lo encuentras, revisa Spam o Correo no deseado.");
+    }
+  } catch (e) { authFeedback("No se pudo crear la cuenta: " + e.message); }
+  finally { button.disabled=false; }
+};
+document.getElementById("authCancelRegistration").onclick = () => {
+  $("cloudPasswordConfirm").value = "";
+  setAuthRegistrationMode(false);
+};
+document.getElementById("cloudSignIn").onclick = async () => {
+  if (!cloudClient) return authFeedback("No se pudo conectar con el servicio de cuentas. Comprueba tu conexión e inténtalo de nuevo.");
+  const email=$("cloudEmail").value.trim(), password=$("cloudPassword").value;
+  if(!email || !password) return authFeedback("Escribe tu correo y contraseña.");
+  const button=$("cloudSignIn"); button.disabled=true; authFeedback("Iniciando sesión…");
+  try {
+    const { error } = await cloudClient.auth.signInWithPassword({ email, password });
+    if(error) throw error;
+    await cloudRefreshSession();
+    setupTaskRealtime();
+    await cloudSyncAll();
+  } catch (e) { authFeedback("No se pudo iniciar sesión: " + e.message); }
+  finally { button.disabled=false; }
+};
+document.getElementById("cloudSignOut").onclick = async () => {
+  clearTimeout(cloudSyncTimer);
+  cloudSyncQueued = false;
+  if(taskRealtimeChannel){
+    await cloudClient.removeChannel(taskRealtimeChannel);
+    taskRealtimeChannel=null;
+  }
+  const { error } = await cloudClient.auth.signOut();
+  if(error){
+    cloudMessage("No se pudo cerrar la sesión: " + error.message);
+    return;
+  }
+  await cloudRefreshSession();
+};
+window.addEventListener("online", () => scheduleCloudSync(250));
+document.addEventListener("visibilitychange", () => { if (!document.hidden) scheduleCloudSync(250); });
+// Respaldo automático si el navegador mantuvo cambios pendientes en segundo plano.
+window.setInterval(() => { if (cloudUser && !document.hidden) scheduleCloudSync(0); }, 30000);
+if (cloudClient) cloudClient.auth.onAuthStateChange((_event, session) => {
+  // Evita cambiar cloudUser antes de que cloudRefreshSession termine de aislar
+  // los datos locales de la sesión anterior.
+  setTimeout(async()=>{
+    await cloudRefreshSession();
+    if (cloudUser?.id === session?.user?.id) {
+      setupTaskRealtime();
+      scheduleCloudSync(250);
+    }
+  }, 0);
+});
+
+
+// MEMORIA DE VOZ EN LA NUBE: almacena audio privado y metadatos.
+async function loadCloudRecordings(userId = cloudUser?.id){
+  const box=$("cloudRecordings");
+  if(!box)return;
+  if(!userId || cloudUser?.id !== userId){box.innerHTML='<p class="muted small">Inicia sesión para ver tus grabaciones sincronizadas.</p>';return;}
+  box.innerHTML='<p class="muted small">Cargando grabaciones…</p>';
+  const {data,error}=await cloudClient.from("voice_recordings").select("*").eq("user_id",userId).order("created_at",{ascending:false});
+  if(cloudUser?.id !== userId)return;
+  if(error){box.innerHTML='<p class="muted small">No se pudieron cargar las grabaciones: '+escapeHtml(error.message)+'</p>';return;}
+  box.innerHTML="";
+  if(!data?.length){box.innerHTML='<p class="muted small">Todavía no hay grabaciones guardadas en la nube.</p>';return;}
+  for(const rec of data){
+    const item=document.createElement("div");item.className="task";
+    const info=document.createElement("div");info.style.flex="1";
+    const title=document.createElement("strong");title.textContent=rec.file_name||"Grabación";
+    const meta=document.createElement("p");meta.className="muted small";meta.textContent=(rec.recording_mode||"Audio")+" · "+Math.ceil((rec.duration_seconds||0)/60)+" min · "+new Date(rec.created_at).toLocaleString();
+    info.append(title,meta);
+    const {data:signed,error:sErr}=await cloudClient.storage.from("voice-recordings").createSignedUrl(rec.file_path,3600);
+    if(!sErr&&signed?.signedUrl){const audio=document.createElement("audio");audio.controls=true;audio.src=signed.signedUrl;audio.style.width="100%";audio.style.marginTop="8px";info.append(audio);}
+    const del=document.createElement("button");del.className="danger";del.textContent="Eliminar";del.onclick=async()=>{if(!confirm("¿Eliminar esta grabación de todos tus dispositivos?"))return;const {error:dbErr}=await cloudClient.from("voice_recordings").delete().eq("id",rec.id).eq("user_id",cloudUser.id);if(dbErr)return alert(dbErr.message);const {error:stErr}=await cloudClient.storage.from("voice-recordings").remove([rec.file_path]);if(stErr)alert("Se eliminó el registro, pero no el archivo: "+stErr.message);await loadCloudRecordings();};
+    item.append(info,del);box.append(item);
+  }
+}
+$("uploadExistingAudio").addEventListener("click",async()=>{
+  const file=$("existingAudio").files?.[0];
+  if(!file)return alert("Selecciona primero un archivo de audio.");
+  if(!cloudUser)return alert("Inicia sesión antes de subir el audio.");
+  try{
+    $("uploadExistingAudio").disabled=true;
+    const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+    const path=cloudUser.id+"/"+crypto.randomUUID()+"-"+safeName;
+    const {error:upErr}=await cloudClient.storage.from("voice-recordings").upload(path,file,{contentType:file.type||"audio/webm",upsert:false});
+    if(upErr)throw upErr;
+    const {error:metaErr}=await cloudClient.from("voice_recordings").insert({
+      user_id:cloudUser.id,file_path:path,file_name:file.name,recording_mode:"audio importado",duration_seconds:0,markers:[]
+    });
+    if(metaErr){await cloudClient.storage.from("voice-recordings").remove([path]);throw metaErr;}
+    $("existingAudio").value="";
+    await loadCloudRecordings();
+    alert("Audio guardado en la nube. Ya puedes abrirlo desde tus otros dispositivos.");
+  }catch(e){alert("No se pudo subir el audio: "+e.message);}
+  finally{$("uploadExistingAudio").disabled=false;}
+});
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+// LECTOR OCR DE IMÁGENES: extrae texto y propone campos editables.
+let ocrSelectedFile = null;
+let ocrEvidenceData = null;
+const ocrDateFromText = (text) => {
+  const iso = text.match(/\b(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\b/);
+  if (iso) return `${iso[1]}-${String(iso[2]).padStart(2,'0')}-${String(iso[3]).padStart(2,'0')}`;
+  const dmy = text.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](20\d{2})\b/);
+  if (dmy) return `${dmy[3]}-${String(dmy[2]).padStart(2,'0')}-${String(dmy[1]).padStart(2,'0')}`;
+  const months = {enero:1,febrero:2,marzo:3,abril:4,mayo:5,junio:6,julio:7,agosto:8,septiembre:9,setiembre:9,octubre:10,noviembre:11,diciembre:12};
+  const named = text.toLowerCase().match(/\b(\d{1,2})\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)(?:\s+de\s+(20\d{2}))?\b/);
+  if (named) {
+    const year = Number(named[3] || new Date().getFullYear());
+    return `${year}-${String(months[named[2]]).padStart(2,'0')}-${String(named[1]).padStart(2,'0')}`;
+  }
+  return "";
+};
+const ocrGuessSubject = (text) => {
+  const m = text.match(/(?:asignatura|materia|clase)\s*[:\-]\s*([^\n,;]+)/i);
+  if (m) return m[1].trim().slice(0,70);
+  const known = ["Microbiología","Embriología","Fisiología","Enfermería","Investigación","Nutrición","Epidemiología","Anatomía","Histología","Semiología"];
+  return known.find(s => new RegExp(s,"i").test(text)) || "";
+};
+const ocrGuessType = (text) => {
+  if (/\b(examen|parcial|evaluaci[oó]n)\b/i.test(text)) return "Examen";
+  if (/\b(proyecto|informe|investigaci[oó]n|exposici[oó]n|trabajo)\b/i.test(text)) return "Trabajo";
+  if (/\b(lectura|leer|cap[ií]tulo)\b/i.test(text)) return "Lectura";
+  return "Tarea";
+};
+const ocrGuessTitle = (text) => {
+  const lines = text.split(/\n/).map(x=>x.replace(/\s+/g," ").trim()).filter(x=>x.length>5);
+  const candidate = lines.find(x => /\b(tarea|actividad|asignaci[oó]n|trabajo|informe|proyecto|realizar|elaborar|entregar|investigar|examen|parcial)\b/i.test(x) && x.length>=12);
+  const fallback = lines.find(x=>x.length>=18 && !/^(inicio|men[uú]|campus|bienvenid[oa]|inicio de sesi[oó]n)$/i.test(x));
+  return (candidate || fallback || "").slice(0,150);
+};
+const makeOcrEvidence = async (file) => new Promise((resolve,reject)=>{
+  const url=URL.createObjectURL(file), img=new Image();
+  img.onload=()=>{
+    const scale=Math.min(1,1400/Math.max(img.width,img.height));
+    const canvas=document.createElement("canvas");
+    canvas.width=Math.max(1,Math.round(img.width*scale)); canvas.height=Math.max(1,Math.round(img.height*scale));
+    canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+    URL.revokeObjectURL(url); resolve(canvas.toDataURL("image/jpeg",.72));
+  };
+  img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("No se pudo leer la imagen."));};
+  img.src=url;
+});
+// Evidencia visual avanzada para horarios complejos: vista general + 3 recortes ampliados.
+// Los recortes se solapan para no cortar encabezados o filas entre segmentos.
+const makeScheduleEvidence = async (file) => new Promise((resolve,reject)=>{
+  const url=URL.createObjectURL(file), img=new Image();
+  img.onload=()=>{
+    try{
+      const maxSide=2200, maxImageChars=Math.ceil(5.2*1024*1024);
+      const encodeCrop=(sx,sy,sw,sh,upscale=true)=>{
+        const scale=Math.min(maxSide/Math.max(sw,sh),upscale?3:1);
+        const canvas=document.createElement('canvas');
+        canvas.width=Math.max(1,Math.round(sw*scale)); canvas.height=Math.max(1,Math.round(sh*scale));
+        const ctx=canvas.getContext('2d',{alpha:false}); ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
+        ctx.fillStyle='#fff'; ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.drawImage(img,sx,sy,sw,sh,0,0,canvas.width,canvas.height);
+        let quality=.86,data=canvas.toDataURL('image/jpeg',quality);
+        while(data.length>maxImageChars&&quality>.62){quality-=.06;data=canvas.toDataURL('image/jpeg',quality);}
+        if(data.length>maxImageChars)throw new Error('Uno de los recortes supera el límite de tamaño. Recorta la imagen y vuelve a intentarlo.');
+        return data;
+      };
+      const overview=encodeCrop(0,0,img.width,img.height,false);
+      const band=Math.ceil(img.height/3), overlap=Math.max(12,Math.round(band*.08)), tiles=[];
+      for(let i=0;i<3;i++){const sy=Math.max(0,i*band-overlap),ey=Math.min(img.height,(i+1)*band+overlap);tiles.push(encodeCrop(0,sy,img.width,ey-sy,true));}
+      URL.revokeObjectURL(url); resolve([overview,...tiles]);
+    }catch(e){URL.revokeObjectURL(url);reject(e);}
+  };
+  img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('No se pudo leer la imagen del horario.'));}; img.src=url;
+});
+function msbNormalizeScheduleDays(value){
+  const raw=String(value||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const tokens=[['miercoles','Miércoles'],['miércoles','Miércoles'],['martes','Martes'],['jueves','Jueves'],['viernes','Viernes'],['domingo','Domingo'],['sabado','Sábado'],['lunes','Lunes'],['lun','Lunes'],['mar','Martes'],['mie','Miércoles'],['jue','Jueves'],['vie','Viernes'],['sab','Sábado'],['dom','Domingo'],['lu','Lunes'],['ma','Martes'],['mi','Miércoles'],['ju','Jueves'],['vi','Viernes'],['sa','Sábado'],['do','Domingo']].sort((a,b)=>b[0].length-a[0].length);
+  const compact=raw.replace(/[^a-z]/g,'');
+  const days=[];let i=0;
+  while(i<compact.length){const hit=tokens.find(([key])=>compact.startsWith(key,i));if(!hit)return [];if(!days.includes(hit[1]))days.push(hit[1]);i+=hit[0].length;}
+  return days;
+}
+function msbNormalizeScheduleDay(value){return msbNormalizeScheduleDays(value)[0]||'';}
+function msbNormalizeScheduleTime(value){
+  const v=String(value||'').trim().toUpperCase().replace(/\s+/g,'');
+  if(!v)return '';
+  let m=v.match(/^(\d{1,2}):(\d{2})(?::\d{2})?(AM|PM)$/);
+  if(m){let h=Number(m[1]);if(h<1||h>12||Number(m[2])>59)return '';if(m[3]==='AM'){if(h===12)h=0;}else if(h!==12)h+=12;return String(h).padStart(2,'0')+':'+m[2];}
+  m=v.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+  if(m&&Number(m[1])<24&&Number(m[2])<60)return String(Number(m[1])).padStart(2,'0')+':'+m[2];
+  return '';
+}
+function msbNormalizeScheduleRows(classes,source){
+  if(!Array.isArray(classes))return [];
+  const rows=classes.flatMap(c=>{
+    const days=msbNormalizeScheduleDays(c.day||c.day_name||c.dia);
+    const name=String(c.name||c.subject||c.course||c.materia||c.activity||'').trim();
+    const rawType=[c.type,c.modality,c.kind,c.session_type,c.table,c.table_type,c.category,c.modality_section,c.section_type,c.source_table].filter(Boolean).join(' ').toLowerCase();
+    const type=/laborat|\blab\b/.test(rawType)?'Laboratorio':/virtual|online|en.linea|aula virtual/.test(rawType)?'Virtual':/presencial|in.person/.test(rawType)?'Presencial':'Por confirmar';
+    const rowDays=days.length?days:[''];
+    return rowDays.map(day=>({day,name,start:msbNormalizeScheduleTime(c.start||c.start_time||c.hora_inicio),end:msbNormalizeScheduleTime(c.end||c.end_time||c.hora_fin),type,selected:true,source,needsReview:!!c.needs_review||!day||!c.start&&!c.start_time&&!c.hora_inicio,sourceTable:c.source_table||c.table_type||c.table||''}));
+  }).filter(c=>c.name&&(c.day||c.type==='Virtual'||c.type==='Laboratorio'));
+  const seen=new Set();
+  return rows.filter(c=>{const k=[c.day,c.name.toLowerCase(),c.start,c.end,c.type].join('|');if(seen.has(k))return false;seen.add(k);return true;});
+}
+// MSB Intelligence Cloud: todas las llamadas pasan por Cloudflare Worker.
+const MSB_AI_ENDPOINT_KEY="msb_ai_endpoint_v1";
+function msbAIEndpoint(){return (localStorage.getItem(MSB_AI_ENDPOINT_KEY)||$("aiEndpoint")?.value||"https://msb-ai-api.cristiandanielrdgz02.workers.dev").trim().replace(/\/$/,"");}
+function setMSBAIStatus(label,ok=false){const b=$("aiStatus"),m=$("aiMessage");if(b){b.textContent=label;b.className=ok?"pill":"pill amber";}if(m)m.textContent=ok?"Servicio de IA disponible. El procesamiento se realiza en la nube.":label;}
+async function msbAuthToken(){
+  if(!cloudClient)throw new Error("No se pudo inicializar Supabase.");
+  const {data,error}=await cloudClient.auth.getSession();
+  if(error)throw error;
+  const token=data.session?.access_token;
+  if(!token)throw new Error("Inicia sesión en tu cuenta MSB antes de usar la IA.");
+  return token;
+}
+function dataUrlParts(dataUrl){
+  const m=String(dataUrl||"").match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+  if(!m)throw new Error("La imagen no tiene un formato compatible. Usa JPG, PNG o WebP.");
+  return {mimeType:m[1],data:m[2]};
+}
+async function callMSBCloudAI({mode,instruction,imageData=null,imageDatas=null,sourceText=""}){
+  const endpoint=msbAIEndpoint();
+  if(!endpoint)throw new Error("El servicio de IA todavía no está configurado. Falta publicar el Worker de Cloudflare.");
+  const token=await msbAuthToken();
+  const images=(imageDatas|| (imageData?[imageData]:[])).map(dataUrlParts);
+  const response=await fetch(endpoint+"/analyze",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({mode,instruction,images,sourceText})});
+  let payload={};try{payload=await response.json();}catch{}
+  if(!response.ok)throw new Error(payload.error||("Servicio de IA respondió HTTP "+response.status));
+  if(!payload.result||typeof payload.result!=="object")throw new Error("La IA no devolvió un resultado válido.");
+  return payload.result;
+}
+async function transcribeMSBAudio(blob){
+  const token=await msbAuthToken();
+  if(blob.size>20*1024*1024)throw new Error("La grabación supera 20 MB. Para transcribir clases largas, la dividiremos en fragmentos en una siguiente mejora.");
+  const dataUrl=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(",")[1]||"");r.onerror=()=>reject(new Error("No se pudo preparar el audio."));r.readAsDataURL(blob);});
+  const response=await fetch(msbAIEndpoint()+"/transcribe",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({mimeType:blob.type||"audio/webm",data:dataUrl})});
+  const payload=await response.json().catch(()=>({}));if(!response.ok)throw new Error(payload.error||("Transcripción respondió HTTP "+response.status));return payload.text||"";
+}
+function renderVoiceTaskReview(tasksFound){
+ const host=$("voiceTaskReview");host.innerHTML="";if(!tasksFound.length){host.textContent="No encontré compromisos claros en la transcripción.";return;}
+ const title=document.createElement("h3");title.textContent="Compromisos detectados · revisa antes de guardar";host.append(title);
+ tasksFound.forEach((t,i)=>{const row=document.createElement("div");row.className="card";const check=document.createElement("input");check.type="checkbox";check.checked=true;check.dataset.index=i;const name=document.createElement("input");name.value=t.title||"";const subject=document.createElement("input");subject.placeholder="Materia";subject.value=t.subject||"";const date=document.createElement("input");date.type="date";date.value=t.due_date||"";row.append(check,name,subject,date);row.dataset.voiceTask="1";row._task=t;row._fields={check,name,subject,date};host.append(row);});
+ const save=document.createElement("button");save.textContent="Guardar tareas seleccionadas";save.onclick=()=>{let added=0;host.querySelectorAll("[data-voice-task]").forEach(row=>{const f=row._fields;if(!f.check.checked||!f.name.value.trim())return;const t=row._task;tasks.unshift({id:Date.now()+Math.random(),client_uid:crypto.randomUUID?crypto.randomUUID():"msb-"+Date.now(),name:f.name.value.trim(),subject:f.subject.value.trim(),date:f.date.value||"",type:t.task_type||"Tarea",done:false});added++;});write("msb_tasks",tasks);renderTasks();scheduleCloudSync(100);host.innerHTML="Se guardaron "+added+" tarea(s).";};host.append(save);
+}
+$("detectVoiceTasks").onclick=async()=>{const text=$("voiceTranscript").value.trim();if(!text)return alert("Primero transcribe o pega una transcripción.");const b=$("detectVoiceTasks");b.disabled=true;b.textContent="Detectando compromisos…";try{const ai=await callMSBCloudAI({mode:"voice_tasks",sourceText:text,instruction:"Detecta tareas, entregas, lecturas y exámenes que el docente o estudiante mencione explícitamente. Conserva fechas y materias solo si se dijeron claramente."});renderVoiceTaskReview(Array.isArray(ai.tasks)?ai.tasks:[]);}catch(e){alert("No se pudieron detectar tareas: "+e.message);}finally{b.disabled=false;b.textContent="Detectar tareas mencionadas";}};
+$("saveVoiceTranscript").onclick=()=>{const text=$("voiceTranscript").value.trim();if(!text)return alert("No hay transcripción para guardar.");const saved=read("msb_voice_transcripts",[]);saved.unshift({created_at:new Date().toISOString(),text});write("msb_voice_transcripts",saved.slice(0,50));alert("Transcripción guardada en este dispositivo.");};
+
+async function checkMSBAI(showAlert=false){
+  const endpoint=msbAIEndpoint();
+  if(!endpoint){setMSBAIStatus("Falta configurar la dirección del Worker.");if(showAlert)alert("Primero debemos publicar el Worker de Cloudflare y colocar aquí su dirección.");return false;}
+  try{
+    const token=await msbAuthToken();
+    const r=await fetch(endpoint+"/health",{headers:{Authorization:"Bearer "+token}});
+    const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||"El servicio no respondió correctamente.");
+    if(!d.aiConfigured)throw new Error("El Worker responde, pero falta configurar GEMINI_API_KEY u OPENAI_API_KEY en Cloudflare.");
+    const label=d.openaiFallbackConfigured?"Gemini + respaldo OpenAI":"Gemini";setMSBAIStatus("Conectada · "+label,true);if(showAlert)alert("MSB Intelligence está conectada. Proveedores configurados: "+label+". Transcripción: "+(d.transcriptionConfigured?"disponible":"pendiente de OpenAI")+".");return true;
+  }catch(e){setMSBAIStatus(e.message);if(showAlert)alert("No se pudo conectar MSB Intelligence: "+e.message);return false;}
+}
+$("aiEndpoint").value=localStorage.getItem(MSB_AI_ENDPOINT_KEY)||"https://msb-ai-api.cristiandanielrdgz02.workers.dev";
+$("aiEndpoint").addEventListener("change",()=>{localStorage.setItem(MSB_AI_ENDPOINT_KEY,$("aiEndpoint").value.trim());checkMSBAI(false);});
+$("testAI").onclick=()=>checkMSBAI(true);
+
+$("chooseOcrImage").onclick=()=> $("ocrImage").click();
+$("takeOcrPhoto").onclick=()=> $("ocrCamera").click();
+$("ocrCamera").addEventListener("change", e=>{
+  if(e.target.files?.[0]){
+    const dt=new DataTransfer(); dt.items.add(e.target.files[0]); $("ocrImage").files=dt.files;
+    $("ocrImage").dispatchEvent(new Event("change"));
+  }
+});
+$("ocrImage").addEventListener("change", async (e)=>{
+  ocrSelectedFile=e.target.files?.[0]||null;
+  $("analyzeImage").disabled=!ocrSelectedFile;
+  $("ocrReview").classList.add("hidden");
+  $("ocrPreview").innerHTML="";
+  ocrEvidenceData=null;
+  if(!ocrSelectedFile)return;
+  if(!ocrSelectedFile.type.startsWith("image/")) {
+    $("ocrPreview").textContent="Este lector acepta imágenes. Si tienes un PDF, toma una captura de la página que contiene la tarea.";
+    $("analyzeImage").disabled=true; return;
+  }
+  const img=document.createElement("img");
+  img.src=URL.createObjectURL(ocrSelectedFile);
+  img.style="display:block;max-width:100%;max-height:220px;border-radius:10px;margin-top:8px";
+  $("ocrPreview").append(img);
+  try { ocrEvidenceData=await makeOcrEvidence(ocrSelectedFile); } catch(e) { $("ocrPreview").textContent=e.message; }
+});
+$("analyzeImage").addEventListener("click", async ()=>{
+  if(!ocrSelectedFile)return;
+  $("analyzeImage").disabled=true;
+  $("ocrProgressWrap").classList.remove("hidden");
+  $("ocrStatus").textContent="Cargando el idioma español…";
+  $("ocrProgress").style.width="0%"; $("ocrPercent").textContent="0%";
+  try {
+    $("ocrStatus").textContent="Enviando captura a MSB Intelligence en la nube…";
+    let detected=[]; let usedVision=false; let text="";
+    try{
+      const ai=await callMSBCloudAI({mode:"tasks",imageData:ocrEvidenceData,instruction:"Analiza visualmente la captura completa. Extrae TODAS las actividades académicas independientes que requieran una acción. Lee la estructura y el contexto visual; ignora menús, botones, navegación y elementos decorativos. No unas actividades distintas. No inventes datos. Si una fecha, hora o materia no está claramente visible, déjala vacía y marca needs_review. Devuelve cada actividad por separado."});
+      detected=Array.isArray(ai.tasks)?ai.tasks:[]; usedVision=true;
+      text=String(ai.source_text||ai.ocr_text||"");
+      $("ocrStatus").textContent="La IA visual encontró "+detected.length+" posible(s) actividad(es). Revisá los resultados.";
+    }catch(visionErr){
+      if(!window.Tesseract)throw visionErr;
+      $("ocrStatus").textContent="La lectura visual no respondió. Activando OCR de respaldo…";
+      const result=await Tesseract.recognize(ocrSelectedFile,"spa",{logger:m=>{if(m.status)$("ocrStatus").textContent=m.status==="recognizing text"?"Leyendo texto de respaldo…":m.status;}});
+      text=(result.data.text||"").trim();
+      if(!text)throw new Error("No se pudo leer la imagen ni activar el respaldo OCR. "+visionErr.message);
+      const ai=await callMSBCloudAI({mode:"tasks",sourceText:text,instruction:"Extrae TODAS las actividades independientes del texto OCR. Ignora navegación, botones y menús. No inventes fechas, horas ni materias. Devuelve tareas separadas y marca datos dudosos para revisión."});
+      detected=Array.isArray(ai.tasks)?ai.tasks:[];
+      $("ocrStatus").textContent="Se utilizó OCR de respaldo y la IA encontró "+detected.length+" actividad(es).";
+    }
+    $("ocrConfidence").textContent=usedVision?"Lectura visual con IA: se analizó la imagen directamente. Revisa los campos marcados como dudosos.":"Lectura mediante OCR de respaldo y estructuración en la nube.";
+    $("ocrRawText").value=text||"La IA visual interpretó la imagen directamente; no se generó una transcripción OCR independiente.";
+    detected=detected.filter(t=>String(t.title||t.description||"").trim()).map(t=>({title:String(t.title||t.description||"Actividad sin título"),subject:String(t.subject||""),due_date:/^\d{4}-\d{2}-\d{2}$/.test(t.due_date||"")?t.due_date:"",task_type:["Tarea","Examen","Trabajo","Lectura","Personal"].includes(t.task_type)?t.task_type:"Tarea",description:String(t.description||""),due_time:/^([01]\d|2[0-3]):[0-5]\d$/.test(t.due_time||"")?t.due_time:"",needs_review:!!t.needs_review}));
+    renderOcrTaskReview(detected);
+    $("ocrReview").classList.remove("hidden");
+    $("ocrProgress").style.width="100%"; $("ocrPercent").textContent="100%";
+  } catch(err) {
+    alert("No se pudo leer la imagen: "+(err.message||err));
+    $("ocrStatus").textContent="No se pudo completar la lectura.";
+  } finally {
+    $("analyzeImage").disabled=false;
+  }
+});
+function escapeOcrHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function renderOcrTaskReview(items){
+  const host=$("ocrTaskList");
+  if(!items.length){host.innerHTML='<p class="notice">No se identificaron actividades claras. Revisa el texto reconocido o intenta con una captura más nítida.</p>';return;}
+  host.innerHTML='<p class="muted small">Separa cada actividad. Desmarca las que no quieras guardar.</p>'+items.map((t,i)=>`<div class="card" style="margin:10px 0;padding:12px"><label><input type="checkbox" class="ocr-include" data-i="${i}" checked> Incluir actividad ${i+1}</label><label>Actividad</label><input class="ocr-title" data-i="${i}" value="${escapeOcrHtml(t.title)}"><div class="grid"><div><label>Materia</label><input class="ocr-subject" data-i="${i}" value="${escapeOcrHtml(t.subject)}" placeholder="Sin identificar"></div><div><label>Fecha límite</label><input type="date" class="ocr-date" data-i="${i}" value="${escapeOcrHtml(t.due_date)}"></div></div><div class="grid"><div><label>Tipo</label><select class="ocr-type" data-i="${i}">${["Tarea","Examen","Trabajo","Lectura","Personal"].map(x=>`<option ${t.task_type===x?'selected':''}>${x}</option>`).join('')}</select></div><div><label>Hora (si aparece)</label><input class="ocr-time" data-i="${i}" type="time" value="${escapeOcrHtml(t.due_time)}"></div></div>${t.description?`<p class="muted small">${escapeOcrHtml(t.description)}</p>`:''}${t.needs_review?'<p class="notice">Revisar: hay datos incompletos o dudosos.</p>':''}</div>`).join('');
+}
+$("saveOcrTask").addEventListener("click", ()=>{
+  const cards=[...$("ocrTaskList").querySelectorAll(".card")];
+  const selected=cards.filter(card=>card.querySelector(".ocr-include")?.checked);
+  if(!selected.length)return alert("Selecciona al menos una actividad para guardar.");
+  const newTasks=[];
+  selected.forEach((card,i)=>{
+    const name=card.querySelector(".ocr-title")?.value.trim(); if(!name)return;
+    newTasks.push({id:Date.now()+i,client_uid:crypto.randomUUID?crypto.randomUUID():("msb-"+Date.now()+"-"+i),name,subject:card.querySelector(".ocr-subject")?.value.trim()||"",date:card.querySelector(".ocr-date")?.value||"",type:card.querySelector(".ocr-type")?.value||"Tarea",done:false,evidence:ocrEvidenceData,evidenceName:ocrSelectedFile?.name||"captura-analizada"});
+  });
+  if(!newTasks.length)return alert("Añade un nombre a por lo menos una actividad.");
+  tasks.unshift(...newTasks); write("msb_tasks",tasks); renderTasks(); scheduleCloudSync(100);
+  $("ocrImage").value=""; $("ocrPreview").textContent="Imagen procesada. Puedes subir otra captura.";
+  $("ocrReview").classList.add("hidden"); ocrSelectedFile=null; ocrEvidenceData=null;
+  alert(newTasks.length+" actividad(es) guardada(s) en tus pendientes. Se sincronizarán automáticamente cuando tengas conexión.");
+});
+
+
+// Lector de horarios: normaliza horas de 12 y 24 horas a HH:MM.
+function scheduleTimeTo24(raw, suffix=''){
+  if(!raw) return null;
+  let t=raw.trim().toLowerCase().replace(/[.]/g,'').replace(/\s+/g,'');
+  let ampm=(t.match(/(am|pm)$/)||[])[1] || suffix.toLowerCase().replace(/[.]/g,'');
+  t=t.replace(/(am|pm)$/,'').replace(/[^\d:]/g,'');
+  let h,m;
+  if(t.includes(':')) [h,m]=t.split(':'); else { if(t.length<3)return null; h=t.slice(0,-2);m=t.slice(-2); }
+  h=Number(h);m=Number(m||0);
+  if(!Number.isFinite(h)||!Number.isFinite(m)||m>59||h>24||h<0)return null;
+  if(ampm==='pm' && h<12)h+=12;
+  if(ampm==='am' && h===12)h=0;
+  if(h===24 && m===0)return '00:00';
+  if(h>23)return null;
+  return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+}
+function parseScheduleText(raw){
+  const dayMap=[
+    ['lunes',/lunes|lun\b/i],['martes',/martes|mar\b/i],['miércoles',/miércoles|miercoles|mi[eé]r\b/i],
+    ['jueves',/jueves|jue\b/i],['viernes',/viernes|vie\b/i],['sábado',/sábado|sabado|sáb\b/i],['domingo',/domingo|dom\b/i]
+  ];
+  const lines=raw.split(/\n+/).map(x=>x.replace(/[|¦]/g,' ').replace(/\s+/g,' ').trim()).filter(Boolean);
+  const out=[];
+  for(const line of lines){
+    const day=dayMap.find(d=>d[1].test(line));
+    if(!day) continue;
+    const timeRegex=/(\d{1,2}(?::\d{2})?\s*(?:a\.?\s*m\.?|p\.?\s*m\.?)?)/gi;
+    const matches=[...line.matchAll(timeRegex)];
+    const times=[];
+    for(let j=0;j<matches.length;j++){
+      const rawTime=matches[j][1];
+      const suffix=(line.slice(matches[j].index+rawTime.length).match(/^\s*(a\.?\s*m\.?|p\.?\s*m\.?)/i)||[])[1]||'';
+      const converted=scheduleTimeTo24(rawTime,suffix);
+      if(converted && !times.includes(converted)) times.push(converted);
+    }
+    if(!times.length) continue;
+    // Remove day and time tokens; remaining words are a best-effort subject guess.
+    let subject=line.replace(day[1],' ').replace(timeRegex,' ').replace(/\b(am|pm)\b/gi,' ').replace(/[\d:]+/g,' ').replace(/\s+/g,' ').trim();
+    subject=subject.replace(/^[\-–—:;,]+|[\-–—:;,]+$/g,'').trim();
+    if(!subject) subject='Materia por confirmar';
+    out.push({day:day[0][0].toUpperCase()+day[0].slice(1),name:subject,start:times[0],end:times[1]||'',selected:true,source:line});
+  }
+  return out;
+}
+let scheduleImageFile=null, scheduleRowsDraft=[];
+function setScheduleImage(file){
+  scheduleImageFile=file||null;
+  $('scheduleReview').classList.add('hidden');
+  $('analyzeSchedule').disabled=!file || !file.type.startsWith('image/');
+  $('schedulePreview').innerHTML='';
+  if(!file)return;
+  if(!file.type.startsWith('image/')){$('schedulePreview').textContent='Selecciona una imagen JPG, PNG o WebP.';return;}
+  const im=document.createElement('img'); im.src=URL.createObjectURL(file);
+  im.style='display:block;max-width:100%;max-height:230px;border-radius:10px;margin-top:8px';
+  $('schedulePreview').append(im);
+  const label=document.createElement('div');label.className='muted small';label.textContent=file.name;$('schedulePreview').append(label);
+}
+$('chooseScheduleImage').onclick=()=>$('scheduleImage').click();
+$('takeSchedulePhoto').onclick=()=>$('scheduleCamera').click();
+$('scheduleCamera').addEventListener('change',e=>{if(e.target.files?.[0])setScheduleImage(e.target.files[0]);});
+$('scheduleImage').addEventListener('change',e=>setScheduleImage(e.target.files?.[0]));
+$('analyzeSchedule').addEventListener('click',async()=>{
+  if(!scheduleImageFile)return;
+  const button=$('analyzeSchedule');button.disabled=true;
+  $('scheduleReview').classList.add('hidden');$('scheduleRows').innerHTML='';scheduleRowsDraft=[];
+  $('scheduleProgress').textContent='Preparando imagen en alta resolución…';
+  let visualError=null, ocrError=null, usedFallback=false;
+  try{
+    const imageDatas=await makeScheduleEvidence(scheduleImageFile);
+    $('scheduleProgress').textContent='Preparé una vista general y 3 ampliaciones. Enviando las tablas a MSB Intelligence…';
+    try{
+      const ai=await callMSBCloudAI({mode:'schedule',imageDatas,instruction:`Actúa como extractor experto de comprobantes oficiales de matrícula de la UNAH. Recibirás una vista general y tres recortes ampliados de la misma imagen; son la misma página, así que evita duplicados. DEBES revisar y extraer por separado las TRES secciones si aparecen: (1) 'Modalidad Presencial', (2) 'UNAH Virtual' y (3) 'Laboratorios'. No te detengas después de la primera tabla. Cada fila de 'UNAH Virtual' debe convertirse en una sesión con modality='Virtual', aunque sus celdas de día, sección u horas digan N/A; en ese caso conserva la materia y deja día/start/end vacíos, con needs_review=true. Cada fila de 'Laboratorios' debe convertirse en sesión modality='Laboratorio', usando exclusivamente sus propias columnas HI, HF y Días; no omitas laboratorios aunque la materia también aparezca en presencial. Para presencial usa modality='Presencial'. Devuelve objetos con {day,name,start,end,modality,kind,code,section,building,room,needs_review,source_table}. La tabla virtual suele tener columnas Cod., Asignatura, UV y Modalidad; extrae todas sus asignaturas. La tabla de laboratorios suele tener Cod., Asignatura, Sección, HI, HF, Días, Edificio y Aula; extrae cada fila. Los días pueden venir concatenados como LuMaMiJuVi o abreviados Lu, Ma, Mi, Ju, Vi, Sa, Do: expande cada día y crea una sesión independiente por día. Horas como 0900, 1000, 1300 son HH:MM de 24 horas. No confundas sección con hora. Si faltan días u horas no descartes la materia: conserva la fila con datos vacíos para revisión. No inventes información. Devuelve TODAS las filas legibles de las tres secciones.`});
+      scheduleRowsDraft=msbNormalizeScheduleRows(ai.classes,'IA visual de MSB Intelligence');
+      if(!scheduleRowsDraft.length)throw new Error('La IA respondió, pero no pudo identificar sesiones con materia y día válidos.');
+      $('scheduleProgress').textContent='Lectura visual completada. Revisa las sesiones antes de guardarlas.';
+    }catch(err){
+      visualError=err;
+      // No ocultar errores de autenticación/configuración: OCR no los corrige.
+      const msg=String(err?.message||err);
+      if(/HTTP 401|401|sesión|inicia sesión|HTTP 403|403|origen no autorizado|SUPABASE|Falta configurar/i.test(msg))throw new Error('La IA visual no pudo autenticarse o no está configurada: '+msg);
+      if(!window.Tesseract)throw new Error('Falló la IA visual ('+msg+') y el OCR no está disponible en este navegador.');
+      usedFallback=true;
+      $('scheduleProgress').textContent='La IA visual falló ('+msg+'). Activando OCR de respaldo…';
+      try{
+        const result=await Tesseract.recognize(scheduleImageFile,'spa',{logger:m=>{if(m.status==='recognizing text')$('scheduleProgress').textContent='OCR de respaldo: leyendo texto…';}});
+        const recognized=(result.data.text||'').trim();
+        if(!recognized)throw new Error('El OCR no pudo reconocer texto legible.');
+        $('scheduleProgress').textContent='OCR completado. Organizando el texto reconocido con IA…';
+        const ai=await callMSBCloudAI({mode:'schedule',sourceText:recognized,instruction:`Organiza el OCR de un comprobante de matrícula UNAH. Extrae por separado todas las filas de Modalidad Presencial, UNAH Virtual y Laboratorios. Conserva TODAS las asignaturas virtuales aunque tengan N/A en día u horas; marca needs_review=true y deja esos campos vacíos. Conserva cada laboratorio como modality='Laboratorio' y usa sus propias horas y días. Devuelve {day,name,start,end,modality,kind,code,section,needs_review,source_table}. Expande días concatenados, una sesión por día cuando sí existan días. No descartes filas por falta de hora. No inventes ni mezcles datos.`});
+        scheduleRowsDraft=msbNormalizeScheduleRows(ai.classes,'OCR + IA (respaldo)');
+        if(!scheduleRowsDraft.length)throw new Error('La IA no pudo estructurar las líneas reconocidas.');
+      }catch(fallbackErr){ocrError=fallbackErr;throw new Error('Falló la IA visual: '+msg+'. También falló el respaldo OCR: '+(fallbackErr.message||fallbackErr));}
+    }
+    $('scheduleRows').innerHTML='';
+    scheduleRowsDraft.forEach((r,i)=>{
+      const wrap=document.createElement('div');wrap.className='card';wrap.style.margin='10px 0';
+      const check=document.createElement('input');check.type='checkbox';check.checked=true;check.onchange=()=>r.selected=check.checked;
+      const title=document.createElement('div');title.className='row';title.append(check);
+      const label=document.createElement('label');label.textContent='Guardar esta clase';title.append(label);
+      const name=document.createElement('input');name.value=r.name;name.placeholder='Materia';name.oninput=()=>r.name=name.value;
+      const day=document.createElement('select');const pendingDay=document.createElement('option');pendingDay.value='';pendingDay.textContent='Por confirmar';day.append(pendingDay);['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'].forEach(d=>{const o=document.createElement('option');o.textContent=d;o.value=d;day.append(o)});day.value=r.day||'';day.onchange=()=>r.day=day.value;
+      const startTime=document.createElement('input');startTime.type='time';startTime.value=r.start;startTime.onchange=()=>r.start=startTime.value;
+      const finish=document.createElement('input');finish.type='time';finish.value=r.end;finish.onchange=()=>r.end=finish.value;
+      const type=document.createElement('select');['Por confirmar','Presencial','Virtual','Laboratorio'].forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;type.append(o)});type.value=r.type;type.onchange=()=>r.type=type.value;
+      for(const [txt,el] of [['Materia',name],['Día',day],['Hora de inicio',startTime],['Hora de finalización',finish],['Tipo de sesión',type]]){const l=document.createElement('label');l.textContent=txt;wrap.append(l,el);}
+      wrap.prepend(title);$('scheduleRows').append(wrap);
+    });
+    const updateScheduleSelection=()=>{const n=scheduleRowsDraft.filter(r=>r.selected).length;$('scheduleSelectionCount').textContent=n+' de '+scheduleRowsDraft.length+' seleccionadas';};
+    $('scheduleSelectAll').onclick=()=>{scheduleRowsDraft.forEach(r=>r.selected=true);$('scheduleRows').querySelectorAll('input[type=checkbox]').forEach(c=>c.checked=true);updateScheduleSelection();};
+    $('scheduleSelectNone').onclick=()=>{scheduleRowsDraft.forEach(r=>r.selected=false);$('scheduleRows').querySelectorAll('input[type=checkbox]').forEach(c=>c.checked=false);updateScheduleSelection();};
+    $('scheduleRows').querySelectorAll('input[type=checkbox]').forEach(c=>c.addEventListener('change',updateScheduleSelection));
+    updateScheduleSelection();
+    $('scheduleProgress').textContent=(usedFallback?'Se utilizó OCR de respaldo. ':'')+'Encontré '+scheduleRowsDraft.length+' sesión(es). Puedes seleccionar todas o elegir individualmente.';
+    $('scheduleReview').classList.remove('hidden');
+  }catch(err){$('scheduleProgress').textContent='No se pudo leer el horario: '+(err.message||err);}
+  finally{button.disabled=false;}
+});
+$('saveScheduleRows').onclick=()=>{
+  const selected=scheduleRowsDraft.filter(r=>r.selected && r.name.trim() && r.day && r.end);
+  if(!selected.length)return alert('Marca al menos una clase y confirma su materia, día y hora de finalización. Las filas virtuales con N/A quedan en revisión hasta completar su horario.');
+  selected.forEach(r=>classes.push({id:Date.now()+Math.random(),client_uid:msbNewUid(),name:r.name.trim(),day:r.day,end:r.end,start:r.start||'',type:r.type||'Por confirmar'}));
+  write('msb_classes',classes);renderClasses();if(cloudUser)scheduleCloudSync(250);
+  $('scheduleProgress').textContent=`Se guardaron ${selected.length} clase(s) en tu agenda.`;
+  $('scheduleReview').classList.add('hidden');
+};
+// Generación de temarios desde imágenes: OCR local + estructuración con MSB Intelligence.
+let studySelectedFiles=[];
+$("chooseStudyImages").onclick=()=>$("studyFiles").click();
+$("takeStudyPhoto").onclick=()=>$("studyCamera").click();
+$("studyCamera").addEventListener("change",e=>{if(e.target.files?.[0]){studySelectedFiles=[e.target.files[0]];$("studyFileInfo").textContent="1 fotografía seleccionada: "+e.target.files[0].name;$("analyzeStudyImages").disabled=false;}});
+$("studyFiles").addEventListener("change",e=>{studySelectedFiles=Array.from(e.target.files||[]);$("studyFileInfo").textContent=studySelectedFiles.length+" imagen(es) seleccionada(s).";$("analyzeStudyImages").disabled=!studySelectedFiles.length;});
+$("analyzeStudyImages").addEventListener("click",async()=>{
+  if(!studySelectedFiles.length)return;
+  $("analyzeStudyImages").disabled=true;$("studyAIStatus").textContent="Analizando material de estudio…";
+  try{
+    const images=[];for(const f of studySelectedFiles){if(!f.type.startsWith("image/"))continue;images.push(await makeOcrEvidence(f));}
+    if(!images.length)throw new Error("Selecciona imágenes JPG, PNG o WebP.");
+    const ai=await callMSBCloudAI({mode:"study",imageDatas:images,instruction:"Organiza un temario académico usando exclusivamente el contenido visible en las imágenes. Conserva la terminología del material. No agregues conceptos externos. Devuelve title, outline (secciones con heading e items) y source_notes para partes ilegibles. Materia indicada: "+$("subject").value+". Título indicado: "+($("topic").value.trim()||"sin título")+"."});
+    let lines=[];lines.push(ai.title||$("topic").value.trim()||"Temario de "+$("subject").value);
+    (ai.outline||[]).forEach((section,i)=>{lines.push("\n"+(i+1)+". "+(section.heading||"Tema por revisar"));(section.items||[]).forEach((it,j)=>lines.push("   "+(i+1)+"."+(j+1)+" "+it));});
+    if(ai.source_notes?.length){lines.push("\nNotas de revisión:");ai.source_notes.forEach(n=>lines.push("- "+n));}
+    $("topic").value=ai.title||$("topic").value;$("studyOutlineText").value=lines.join("\n");$("studyOutlineReview").classList.remove("hidden");
+    $("studyAIStatus").textContent="Temario preparado mediante lectura visual. Revísalo antes de guardarlo.";window.msbStudySourceText=ai.source_text||"Imágenes analizadas directamente por MSB Intelligence.";
+  }catch(err){$("studyAIStatus").textContent="No se pudo crear el temario: "+err.message;}
+  finally{$("analyzeStudyImages").disabled=false;}
+});
+$("saveAIStudyTopic").onclick=()=>{
+  const outline=$("studyOutlineText").value.trim();if(!outline)return alert("No hay un temario para guardar.");
+  topics.unshift({subject:$("subject").value,topic:$("topic").value.trim()||"Temario generado",files:studySelectedFiles.length,outline,sourceText:window.msbStudySourceText||""});
+  write("msb_topics",topics);renderTopics();$("studyOutlineReview").classList.add("hidden");$("studyAIStatus").textContent="Temario guardado en este dispositivo.";
+};
+
+// Centro de exámenes 4.9.3. Los cuestionarios se guardan localmente por cuenta;
+// la sincronización entre dispositivos requiere una tabla Supabase específica y se deja explícita como pendiente.
+let quizDraftQuestions=[];
+let quizzes=read("msb_quizzes",[]);
+function renderQuizDraft(){
+ const host=$("quizDraftList");host.innerHTML="";
+ if(!quizDraftQuestions.length){host.textContent="Todavía no hay preguntas en el examen.";$ ("saveQuiz").disabled=true;return;}
+ quizDraftQuestions.forEach((q,i)=>{const box=document.createElement("div");box.className="ocr-result";const title=document.createElement("b");title.textContent=(i+1)+". "+q.question;const meta=document.createElement("p");meta.className="muted small";meta.textContent=q.options.length+" opciones · Correcta: "+q.answer;const del=document.createElement("button");del.type="button";del.className="danger";del.textContent="Quitar";del.onclick=()=>{quizDraftQuestions.splice(i,1);renderQuizDraft();};box.append(title,meta,del);host.append(box);});
+ $("saveQuiz").disabled=false;
+}
+function renderQuizList(){
+ const host=$("quizList");host.innerHTML="";
+ if(!quizzes.length){host.textContent="Todavía no has creado exámenes.";return;}
+ quizzes.forEach((quiz,index)=>{const box=document.createElement("div");box.className="ocr-result";const title=document.createElement("b");title.textContent=quiz.title;const meta=document.createElement("p");meta.className="muted small";meta.textContent=(quiz.subject||"Sin materia")+" · "+quiz.questions.length+" preguntas"+(quiz.lastScore!=null?" · Último resultado: "+quiz.lastScore+"%":"");const start=document.createElement("button");start.type="button";start.textContent="Resolver examen";start.onclick=()=>startQuizAttempt(quiz.id);const remove=document.createElement("button");remove.type="button";remove.className="danger";remove.style.marginLeft="7px";remove.textContent="Eliminar";remove.onclick=()=>{if(!confirm("¿Eliminar este examen de este dispositivo?"))return;quizzes=quizzes.filter(q=>q.id!==quiz.id);write("msb_quizzes",quizzes);renderQuizList();};box.append(title,meta,start,remove);host.append(box);});
+}
+$("addManualQuestion").onclick=()=>{
+ const question=$("manualQuestion").value.trim();const options=$("manualOptions").value.split("\n").map(x=>x.trim()).filter(Boolean);const answer=$("manualCorrect").value.trim();
+ if(!question||options.length<2||!answer)return alert("Completa la pregunta, al menos dos opciones y la respuesta correcta.");
+ if(!options.includes(answer))return alert("La respuesta correcta debe coincidir exactamente con una de las opciones.");
+ quizDraftQuestions.push({question,options,answer,explanation:$("manualExplanation").value.trim()});
+ $("manualQuestion").value="";$("manualOptions").value="";$("manualCorrect").value="";$("manualExplanation").value="";renderQuizDraft();
+};
+$("generateQuizAI").onclick=async()=>{
+ const status=$("quizAIStatus");let source="";
+ if($("quizSource").value==="current") source=$("studyOutlineText").value.trim();
+ else {const topic=topics.find(t=>t.outline);source=topic?.outline||"";if(topic&&!$("quizSubject").value)$("quizSubject").value=topic.subject||"";}
+ if(!source)return status.textContent="Primero genera o guarda un temario con contenido para usarlo como base.";
+ $("generateQuizAI").disabled=true;status.textContent="Preparando preguntas a partir del material…";
+ try{
+  const count=Number($("quizCount").value);const difficulty=$("quizDifficulty").value;
+  const result=await callMSBCloudAI({mode:"study",sourceText:source,instruction:"Crea un examen académico basado EXCLUSIVAMENTE en el material fuente. No uses conocimientos externos ni inventes. Devuelve un objeto JSON con title y questions; cada pregunta debe incluir question (texto), options (array de 4 opciones), answer (texto idéntico a una opción) y explanation (explicación basada en el material). Genera exactamente "+count+" preguntas de dificultad "+difficulty+". Varía los conceptos y evita duplicados. Si el material no permite crear suficientes preguntas válidas, devuelve solo las que sí estén sustentadas y explica la limitación en source_notes."});
+  const incoming=Array.isArray(result.questions)?result.questions:[];
+  const valid=incoming.filter(q=>q&&typeof q.question==="string"&&Array.isArray(q.options)&&q.options.length>=2&&q.options.includes(q.answer)).map(q=>({question:q.question.trim(),options:q.options.map(String),answer:String(q.answer),explanation:String(q.explanation||"")}));
+  if(!valid.length)throw new Error("La IA no devolvió preguntas con opciones y respuestas válidas. Intenta de nuevo o crea preguntas manualmente.");
+  quizDraftQuestions.push(...valid);if(!$("quizTitle").value.trim())$("quizTitle").value=result.title||"Examen de estudio";status.textContent="Se prepararon "+valid.length+" preguntas. Revísalas y elimina las que no correspondan antes de guardar."+(result.source_notes?.length?" Observaciones: "+result.source_notes.join("; "):"");renderQuizDraft();
+ }catch(err){status.textContent="No se pudo generar el examen: "+err.message;}
+ finally{$("generateQuizAI").disabled=false;}
+};
+$("saveQuiz").onclick=()=>{
+ if(!quizDraftQuestions.length)return;const title=$("quizTitle").value.trim()||"Examen sin título";
+ quizzes.unshift({id:msbNewUid(),title,subject:$("quizSubject").value.trim(),questions:quizDraftQuestions.map(q=>({...q})),createdAt:new Date().toISOString(),lastScore:null});
+ write("msb_quizzes",quizzes);quizDraftQuestions=[];$("quizTitle").value="";$("quizSubject").value="";renderQuizDraft();renderQuizList();alert("Examen guardado en este dispositivo.");
+};
+function startQuizAttempt(id){
+ const quiz=quizzes.find(q=>q.id===id);if(!quiz)return;const host=$("quizList");host.innerHTML="";const heading=document.createElement("h3");heading.textContent=quiz.title;host.append(heading);const form=document.createElement("div");const selects=[];
+ quiz.questions.forEach((q,i)=>{const block=document.createElement("div");block.className="ocr-result";const prompt=document.createElement("b");prompt.textContent=(i+1)+". "+q.question;const select=document.createElement("select");select.innerHTML='<option value="">Selecciona una respuesta</option>';q.options.forEach(option=>{const opt=document.createElement("option");opt.value=option;opt.textContent=option;select.append(opt);});selects.push(select);block.append(prompt,select);form.append(block);});
+ const submit=document.createElement("button");submit.type="button";submit.textContent="Entregar respuestas";submit.onclick=()=>{if(selects.some(x=>!x.value))return alert("Responde todas las preguntas antes de entregar.");let score=0;const feedback=document.createElement("div");quiz.questions.forEach((q,i)=>{const correct=selects[i].value===q.answer;if(correct)score++;const line=document.createElement("p");line.className="small";line.textContent=(i+1)+". "+(correct?"Correcto":"Incorrecto · Respuesta: "+q.answer)+(q.explanation?" — "+q.explanation:"");feedback.append(line);});const percent=Math.round(score/quiz.questions.length*100);quiz.lastScore=percent;quiz.lastAttemptAt=new Date().toISOString();write("msb_quizzes",quizzes);const result=document.createElement("div");result.className="notice";result.textContent="Resultado: "+score+" de "+quiz.questions.length+" («"+percent+"%»).";host.innerHTML="";host.append(heading,result,feedback);const back=document.createElement("button");back.type="button";back.className="secondary";back.textContent="Volver a mis exámenes";back.onclick=renderQuizList;host.append(back);};
+ const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="Cancelar";cancel.style.marginLeft="8px";cancel.onclick=renderQuizList;host.append(form,submit,cancel);
+}
+renderQuizDraft();renderQuizList();
+
+
+// Captura universal MSB 4.9.3: conserva originales en IndexedDB y extrae texto para clasificación.
+const MSB_FILE_DB='msb_files_db_v1', MSB_FILE_STORE='documents';
+let masterSelectedFiles=[], masterAnalysis=null;
+function openMSBFileDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(MSB_FILE_DB,1);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(MSB_FILE_STORE))db.createObjectStore(MSB_FILE_STORE,{keyPath:'id'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('No se pudo abrir la biblioteca local.'));});}
+async function saveMSBOriginal(file,meta){const db=await openMSBFileDB();return new Promise((resolve,reject)=>{const tx=db.transaction(MSB_FILE_STORE,'readwrite');tx.objectStore(MSB_FILE_STORE).put({id:meta.id,name:file.name,type:file.type,size:file.size,blob:file,createdAt:meta.createdAt,owner:meta.owner||null});tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();reject(tx.error)};});}
+async function deleteMSBOriginal(id){const db=await openMSBFileDB();return new Promise((resolve,reject)=>{const tx=db.transaction(MSB_FILE_STORE,'readwrite');tx.objectStore(MSB_FILE_STORE).delete(id);tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();reject(tx.error)};});}
+function loadExternalScript(src,test){return new Promise((resolve,reject)=>{if(test())return resolve();const old=document.querySelector('script[data-msb-lib="'+src+'"]');if(old){old.addEventListener('load',resolve,{once:true});old.addEventListener('error',()=>reject(new Error('No se pudo cargar el lector de documentos.')),{once:true});return;}const sc=document.createElement('script');sc.src=src;sc.async=true;sc.dataset.msbLib=src;sc.onload=resolve;sc.onerror=()=>reject(new Error('No se pudo cargar el lector necesario. Revisa tu conexión.'));document.head.append(sc);});}
+async function extractMSBFile(file){
+ const MAX_FILE_BYTES=25*1024*1024;
+ if(file.size>MAX_FILE_BYTES)throw new Error('El archivo '+file.name+' supera el límite de 25 MB por archivo.');
+ const ext=(file.name.split('.').pop()||'').toLowerCase();
+ if(file.type.startsWith('image/')){const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(new Error('No se pudo leer la imagen.'));r.readAsDataURL(file);});return {text:'',image:data,kind:'Imagen'};}
+ if(ext==='txt'||ext==='md'||ext==='csv'||ext==='rtf'){return {text:(await file.text()).slice(0,90000),kind:ext.toUpperCase()};}
+ if(ext==='pdf'){
+  await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',()=>!!window.pdfjsLib);window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const pdf=await window.pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;let out=[];
+  for(let n=1;n<=Math.min(pdf.numPages,35);n++){const page=await pdf.getPage(n),content=await page.getTextContent();out.push('\n[Página '+n+']\n'+content.items.map(x=>x.str).join(' '));}
+  return {text:out.join('\n').slice(0,90000),kind:'PDF',pages:pdf.numPages,partial:pdf.numPages>35};
+ }
+ if(ext==='docx'){
+  await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js',()=>!!window.mammoth);
+  const r=await window.mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});return {text:r.value.slice(0,90000),kind:'Word'};
+ }
+ if(ext==='xlsx'||ext==='xls'||ext==='pptx'){
+  await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',()=>!!window.JSZip);
+  if(ext==='xlsx'||ext==='xls'){
+   await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',()=>!!window.XLSX);
+   const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});return {text:wb.SheetNames.map(n=>'[Hoja: '+n+']\n'+XLSX.utils.sheet_to_csv(wb.Sheets[n])).join('\n').slice(0,90000),kind:'Excel'};
+  }
+  const zip=await JSZip.loadAsync(await file.arrayBuffer());const names=Object.keys(zip.files).filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a,b)=>Number(a.match(/slide(\d+)/)[1])-Number(b.match(/slide(\d+)/)[1]));let slides=[];
+  for(const name of names.slice(0,50)){const xml=new DOMParser().parseFromString(await zip.files[name].async('text'),'application/xml');slides.push('[Diapositiva '+name.match(/slide(\d+)/)[1]+'] '+Array.from(xml.getElementsByTagName('a:t')).map(x=>x.textContent).join(' '));}
+  return {text:slides.join('\n').slice(0,90000),kind:'PowerPoint',partial:names.length>50};
+ }
+ throw new Error('Formato no compatible todavía: .'+ext+'. Puedes guardar el archivo original en la biblioteca, pero no analizarlo automáticamente.');
+}
+function renderMSBLibrary(){const host=$('masterLibrary');const docs=read('msb_file_library',[]);$('masterLibraryCount').textContent=docs.length+' archivos';host.innerHTML='';if(!docs.length){host.textContent='Todavía no has guardado archivos.';return;}docs.forEach(doc=>{const row=document.createElement('div');row.className='library-item';const icon=document.createElement('div');icon.textContent=doc.kind==='PDF'?'📕':doc.kind==='Imagen'?'🖼️':doc.kind==='Word'?'📝':doc.kind==='PowerPoint'?'📊':doc.kind==='Excel'?'📗':'📄';const meta=document.createElement('div');meta.className='library-meta';const name=document.createElement('b');name.textContent=doc.name;const sub=document.createElement('div');sub.className='muted small';sub.textContent=[doc.kind,Math.max(1,Math.round(doc.size/1024))+' KB',doc.destinationLabel||'Biblioteca',new Date(doc.createdAt).toLocaleDateString('es-HN')].join(' · ');meta.append(name,sub);const del=document.createElement('button');del.className='danger';del.type='button';del.textContent='Quitar';del.onclick=async()=>{if(!confirm('¿Quitar este archivo de la biblioteca de este dispositivo?'))return;await deleteMSBOriginal(doc.id).catch(()=>{});write('msb_file_library',docs.filter(x=>x.id!==doc.id));renderMSBLibrary();};row.append(icon,meta,del);host.append(row);});}
+$('masterFiles').addEventListener('change',()=>{masterSelectedFiles=Array.from($('masterFiles').files||[]);$('masterFileInfo').textContent=masterSelectedFiles.length?masterSelectedFiles.map(f=>f.name).join(' · '):'Aún no has seleccionado archivos.';$('analyzeMasterFiles').disabled=!masterSelectedFiles.length;$('saveOriginalFiles').disabled=!masterSelectedFiles.length;});
+$('analyzeMasterFiles').onclick=async()=>{
+ const btn=$('analyzeMasterFiles');btn.disabled=true;$('masterStatus').textContent='Leyendo archivos y preparando el análisis…';let textParts=[],images=[],fileMeta=[];
+ try{
+  for(const file of masterSelectedFiles){const extracted=await extractMSBFile(file);textParts.push('\n### ARCHIVO: '+file.name+' ('+extracted.kind+')\n'+(extracted.text||'[Imagen adjunta para análisis visual]'));if(extracted.image)images.push(extracted.image);fileMeta.push({file,extracted,id:(crypto.randomUUID?crypto.randomUUID():'msbfile-'+Date.now()+'-'+Math.random())});}
+  const source=textParts.join('\n').slice(0,100000);if(!source.trim()&&!images.length)throw new Error('No se pudo extraer contenido de los archivos.');
+  $('masterStatus').textContent='MSB Intelligence está clasificando '+fileMeta.length+' archivo(s)…';
+  const result=await callMSBCloudAI({mode:'study',sourceText:source,imageDatas:images,instruction:'Eres el clasificador académico de Mi Segundo Cerebro. Analiza el material adjunto y clasifícalo para organizarlo. Devuelve JSON con: title, subject, destination (uno de tasks, study, agenda, library), summary, extracted_text (resumen fiel del contenido), tasks (array de {title,subject,due_date,task_type,description}), schedule (array de {name,day,start,end,modality}), study_outline (array de {heading,items}). Puedes sugerir más de un destino si el documento contiene varias clases de información, pero el destino principal debe ser uno. No inventes fechas, horarios, materias ni actividades. Si no hay evidencia clara, usa library. Para imágenes, lee el contenido visual. Para documentos, utiliza el texto extraído. Si hay páginas no legibles o contenido truncado, indícalo en summary. Material fuente:\n'+source});
+  masterAnalysis={result,source,fileMeta};$('masterSummary').textContent=result.summary||'Clasificación preparada. Revisa el destino y el contenido antes de guardar.';$('masterDestination').value=['tasks','study','agenda','library'].includes(result.destination)?result.destination:'library';$('masterTitle').value=result.title||fileMeta[0].file.name;$('masterSubject').value=result.subject||'';$('masterExtract').value=result.extracted_text||source;$('masterRouteHint').textContent='Destino sugerido por MSB: '+$('masterDestination').selectedOptions[0].text+'. '+(result.tasks?.length||0)+' tarea(s) y '+(result.schedule?.length||0)+' sesión(es) detectada(s).';$('masterReview').classList.remove('hidden');$('masterStatus').textContent='Análisis terminado. Revisa la propuesta antes de guardar.';
+ }catch(err){$('masterStatus').textContent='No se pudo analizar: '+err.message+'. Puedes volver a intentarlo o guardar los originales en la Biblioteca.';}
+ finally{btn.disabled=false;}
+};
+
+$('saveOriginalFiles').onclick=async()=>{const btn=$('saveOriginalFiles');if(!masterSelectedFiles.length)return;btn.disabled=true;let docs=read('msb_file_library',[]),saved=0;try{for(const file of masterSelectedFiles){const id=crypto.randomUUID?crypto.randomUUID():'msbfile-'+Date.now()+'-'+Math.random();await saveMSBOriginal(file,{id,createdAt:new Date().toISOString(),owner:cloudUser?.id||null});docs.unshift({id,name:file.name,type:file.type,size:file.size,kind:file.type.startsWith('image/')?'Imagen':(file.name.split('.').pop()||'Archivo').toUpperCase(),destination:'library',destinationLabel:'Biblioteca',createdAt:new Date().toISOString()});saved++;}write('msb_file_library',docs);renderMSBLibrary();$('masterStatus').textContent='Se guardaron '+saved+' archivo(s) originales en la Biblioteca de este dispositivo.';$('masterFileInfo').textContent='Originales guardados. Puedes analizarlos cuando quieras.';$('masterFiles').value='';masterSelectedFiles=[];$('analyzeMasterFiles').disabled=true;}catch(e){$('masterStatus').textContent='No se pudieron guardar todos los archivos: '+e.message;}finally{btn.disabled=false;}};
+$('masterDestination').onchange=()=>{const d=$('masterDestination').value;$('masterRouteHint').textContent=({library:'Se conservarán los archivos originales en la Biblioteca.',tasks:'Se crearán pendientes a partir de las actividades que la IA haya identificado.',study:'Se guardará el contenido como material de estudio de la materia indicada.',agenda:'Se guardarán las sesiones de horario que la IA haya identificado; revisa días y horas.'})[d];};
+$('cancelMasterReview').onclick=()=>{$('masterReview').classList.add('hidden');masterAnalysis=null;};
+$('saveMasterContent').onclick=async()=>{
+ if(!masterAnalysis)return;const {result,fileMeta}=masterAnalysis;const destination=$('masterDestination').value;const title=$('masterTitle').value.trim()||'Material académico';const subject=$('masterSubject').value.trim();let docs=read('msb_file_library',[]);let saved=0;
+ try{for(const item of fileMeta){await saveMSBOriginal(item.file,{id:item.id,createdAt:new Date().toISOString(),owner:cloudUser?.id||null});docs.unshift({id:item.id,name:item.file.name,type:item.file.type,size:item.file.size,kind:item.extracted.kind,destination,destinationLabel:({library:'Biblioteca',tasks:'Pendientes',study:'Estudio',agenda:'Agenda'})[destination],createdAt:new Date().toISOString(),subject,title});saved++;}write('msb_file_library',docs);
+  const content=$('masterExtract').value.trim();
+  if(destination==='tasks'){
+   const found=Array.isArray(result.tasks)?result.tasks:[];if(found.length){found.forEach(t=>tasks.unshift({id:Date.now()+Math.random(),client_uid:crypto.randomUUID?crypto.randomUUID():'msb-'+Date.now()+'-'+Math.random(),name:String(t.title||t.name||title),subject:String(t.subject||subject),date:/^\d{4}-\d{2}-\d{2}$/.test(t.due_date||'')?t.due_date:'',type:t.task_type||'Tarea',done:false,description:t.description||''}));write('msb_tasks',tasks);renderTasks();scheduleCloudSync(100);}else{topics.unshift({subject,topic:title,files:fileMeta.length,outline:content,sourceText:content});write('msb_topics',topics);renderTopics();alert('No se detectaron tareas concretas. El contenido quedó guardado como material en Biblioteca; no se inventaron pendientes.');}
+  }else if(destination==='study'){
+   const outline=Array.isArray(result.study_outline)?result.study_outline.map(x=>'## '+(x.heading||'Tema')+'\n'+(x.items||[]).map(y=>'• '+y).join('\n')).join('\n\n'):'';topics.unshift({subject,topic:title,files:fileMeta.length,outline:content||outline,sourceText:content});write('msb_topics',topics);renderTopics();showTab('study');
+  }else if(destination==='agenda'){
+   const rows=Array.isArray(result.schedule)?result.schedule:[];if(rows.length){rows.forEach(c=>{const days=msbNormalizeScheduleDays(c.day||'');(days.length?days:['']).forEach(day=>classes.push({id:Date.now()+Math.random(),client_uid:crypto.randomUUID?crypto.randomUUID():'msbclass-'+Date.now(),name:String(c.name||title),day,start:msbNormalizeScheduleTime(c.start||''),end:msbNormalizeScheduleTime(c.end||''),type:c.modality||'Por confirmar'}));});write('msb_classes',classes);renderClasses();scheduleCloudSync(100);showTab('agenda');}else{alert('No se detectaron sesiones de horario con datos suficientes. El archivo quedó conservado en Biblioteca para revisión.');showTab('agenda');}
+  }
+  renderMSBLibrary();$('masterReview').classList.add('hidden');$('masterStatus').textContent='Se guardaron '+saved+' archivo(s). '+(cloudUser?'Se solicitará sincronización de los registros compatibles.':'Los originales permanecen en este dispositivo.');$('masterFiles').value='';$('masterFileInfo').textContent='Archivos guardados correctamente.';masterSelectedFiles=[];masterAnalysis=null;
+ }catch(err){$('masterStatus').textContent='No se pudieron guardar todos los archivos: '+err.message;}
+};
+renderMSBLibrary();
+
+renderTasks();renderClasses();renderTopics();showTimer();calendarRender();
+(async()=>{ await cloudRefreshSession(); if(cloudUser){ setupTaskRealtime(); await cloudSyncAll().catch(e=>console.warn("No se pudo completar la sincronización inicial:",e)); checkMSBAI(false); } })();
+</script>
+
+<style>
+#msbPwaNotice{position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;display:none;background:#20364d;color:#fff;padding:12px 14px;border-radius:14px;box-shadow:0 8px 30px #0003;align-items:center;gap:10px}
+#msbPwaNotice button{border:0;border-radius:9px;padding:9px 12px;font-weight:700;background:#fff;color:#20364d}
+#msbPwaNotice span{flex:1;font-size:13px}
+</style>
+<div id="msbPwaNotice"><span id="msbPwaMessage">Hay una actualización disponible.</span><button id="msbPwaAction">Actualizar</button><button id="msbPwaClose" aria-label="Cerrar">×</button></div>
+<script>
+(function(){
+ let waitingWorker=null, installPrompt=null;
+ const notice=document.getElementById('msbPwaNotice');
+ const msg=document.getElementById('msbPwaMessage');
+ const action=document.getElementById('msbPwaAction');
+ const close=document.getElementById('msbPwaClose');
+ function show(text,label,fn){msg.textContent=text;action.textContent=label;action.onclick=fn;notice.style.display='flex';}
+ close.onclick=()=>notice.style.display='none';
+ if('serviceWorker' in navigator && location.protocol!=='file:'){
+   window.addEventListener('load',async()=>{
+     try{
+       const reg=await navigator.serviceWorker.register('/sw.js',{scope:'/'});
+       if(reg.waiting){waitingWorker=reg.waiting;show('Hay una nueva versión de Mi Segundo Cerebro.','Actualizar',()=>waitingWorker.postMessage({type:'SKIP_WAITING'}));}
+       reg.addEventListener('updatefound',()=>{
+         const worker=reg.installing;
+         if(worker)worker.addEventListener('statechange',()=>{
+           if(worker.state==='installed' && navigator.serviceWorker.controller){
+             waitingWorker=worker;show('Nueva versión lista. Tus datos guardados en Supabase se conservan.','Actualizar',()=>worker.postMessage({type:'SKIP_WAITING'}));
+           }
+         });
+       });
+       // Check for updates when returning to the app.
+       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{});});
+       let refreshed=false;
+       navigator.serviceWorker.addEventListener('controllerchange',()=>{
+         if(!refreshed){refreshed=true;location.reload();}
+       });
+     }catch(e){console.warn('No se pudo registrar el service worker',e);}
+   });
+ }
+ window.addEventListener('beforeinstallprompt',e=>{
+   e.preventDefault();installPrompt=e;
+   show('Podés instalar Mi Segundo Cerebro en este dispositivo.','Instalar',async()=>{
+     if(!installPrompt)return;
+     installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;notice.style.display='none';
+   });
+ });
+})();
+</script></body></html>
