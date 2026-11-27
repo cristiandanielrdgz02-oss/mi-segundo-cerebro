@@ -500,7 +500,7 @@ Opción D"></textarea>
  <div class="notice">La transcripción se procesa en la nube cuando termina la grabación. Puedes revisar el texto y detectar tareas mencionadas. Para grabar clases completas, obtén autorización del docente y respeta las normas de tu universidad. Las grabaciones extensas pueden necesitar dividirse en fragmentos.</div>
 </section>
 </main>
-<footer>Mi Segundo Cerebro · Versión 5.0 · Sincronización académica por cuenta.</footer>
+<footer>Mi Segundo Cerebro · Versión 5.1 · Sincronización académica por cuenta.</footer>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -848,17 +848,25 @@ async function cloudUploadTasks(userId, taskSnapshot) {
 
 async function cloudDownloadTasks(userId = cloudUser?.id) {
   if (!userId || cloudUser?.id !== userId) return;
+  // No hacer embed de subjects: existen varias FK entre tasks y subjects,
+  // por lo que PostgREST no puede elegir una relación automáticamente.
   const { data, error } = await cloudClient.from("tasks")
-    .select("id,client_uid,title,description,task_type,due_at,status,subjects(name)")
+    .select("id,client_uid,subject_id,title,description,task_type,due_at,status")
     .eq("user_id", userId)
     .order("created_at", { ascending: false });
   if (cloudUser?.id !== userId) return;
   if (error) throw error;
+  // Resolver materias con una consulta independiente, siempre limitada al usuario.
+  const { data: subjectRows, error: subjectError } = await cloudClient.from("subjects")
+    .select("id,name").eq("user_id", userId);
+  if (cloudUser?.id !== userId) return;
+  if (subjectError) throw subjectError;
+  const subjectNames = new Map((subjectRows || []).map(s => [String(s.id), s.name || ""]));
   const remote = (data || []).map(r => {
     const subjectMatch = (r.description || "").match(/Materia: ([^\n]+)/);
     return {
       id: "cloud-" + r.id, cloudId: r.id, client_uid: r.client_uid,
-      name: r.title, subject: r.subjects?.name || (subjectMatch ? subjectMatch[1] : ""),
+      name: r.title, subject: subjectNames.get(String(r.subject_id)) || (subjectMatch ? subjectMatch[1] : ""),
       date: r.due_at ? r.due_at.slice(0,10) : "",
       type: r.task_type || "Tarea", done: r.status === "completada",
       evidenceName: "", evidence: null
