@@ -339,7 +339,7 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
 </div>
 
 <header>
- <div class="headrow"><div class="logo">🧠</div><div><h1>Mi Segundo Cerebro</h1><p>Tu organizador personal · MSB 5.5</p></div></div>
+ <div class="headrow"><div class="logo">🧠</div><div><h1>Mi Segundo Cerebro</h1><p>Tu organizador personal · MSB 5.9</p></div></div>
  <div id="headerDashboard" class="header-dashboard">
   <div class="hello">¡Hola! Vamos paso a paso.</div><div style="color:#d5e0e9;font-size:13px">No tienes que resolverlo todo hoy. Solo elegir el siguiente paso.</div>
 
@@ -445,10 +445,11 @@ Opción D"></textarea>
    <div class="msb-confirm-actions"><button id="cancelDeleteAccount" class="secondary" type="button">Cancelar</button><button id="continueDeleteAccount" class="danger" type="button">Sí, continuar</button></div>
   </div>
   <div id="deletePasswordStep" class="hidden">
-   <h2>Confirma tu contraseña</h2><p class="muted">Por seguridad, vuelve a escribir tu contraseña para completar la eliminación.</p>
-   <label for="deleteAccountPassword">Contraseña actual</label><input id="deleteAccountPassword" type="password" autocomplete="current-password" placeholder="Tu contraseña actual">
+   <div class="msb-confirm-icon">!</div>
+   <h2>Última confirmación</h2>
+   <p class="muted">Esta acción eliminará permanentemente tu cuenta y los datos asociados. No se puede deshacer.</p>
    <p id="deleteAccountModalStatus" class="muted small" aria-live="polite"></p>
-   <div class="msb-confirm-actions"><button id="backDeleteAccount" class="secondary" type="button">Atrás</button><button id="confirmDeleteAccount" class="danger" type="button">Eliminar definitivamente</button></div>
+   <div class="msb-confirm-actions"><button id="backDeleteAccount" class="secondary" type="button">Atrás</button><button id="confirmDeleteAccount" class="danger" type="button">Sí, eliminar definitivamente</button></div>
   </div>
  </div>
 </div>
@@ -699,7 +700,7 @@ Opción D"></textarea>
  <div class="notice">La transcripción se procesa en la nube cuando termina la grabación. Puedes revisar el texto y detectar tareas mencionadas. Para grabar clases completas, obtén autorización del docente y respeta las normas de tu universidad. Las grabaciones extensas pueden necesitar dividirse en fragmentos.</div>
 </section>
 </main>
-<footer>Mi Segundo Cerebro · MSB 5.7 · Experiencia de estudio y voz simplificada.</footer>
+<footer>Mi Segundo Cerebro · MSB 5.9 · Experiencia de estudio y voz simplificada.</footer>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -1734,30 +1735,26 @@ $("deleteAccountBtn")?.addEventListener("click", () => {
   if (!cloudUser) return;
   $("deleteConfirmStep").classList.remove("hidden");
   $("deletePasswordStep").classList.add("hidden");
-  $("deleteAccountPassword").value="";
-  $("deleteAccountModalStatus").textContent="";
+  $("deleteAccountModalStatus").textContent = "";
   $("deleteAccountDialog").classList.add("open");
 });
 $("cancelDeleteAccount")?.addEventListener("click",()=>$("deleteAccountDialog").classList.remove("open"));
 $("backDeleteAccount")?.addEventListener("click",()=>{ $("deletePasswordStep").classList.add("hidden"); $("deleteConfirmStep").classList.remove("hidden"); });
-$("continueDeleteAccount")?.addEventListener("click",()=>{ $("deleteConfirmStep").classList.add("hidden"); $("deletePasswordStep").classList.remove("hidden"); $("deleteAccountPassword").focus(); });
+$("continueDeleteAccount")?.addEventListener("click",()=>{ $("deleteConfirmStep").classList.add("hidden"); $("deletePasswordStep").classList.remove("hidden"); });
 $("confirmDeleteAccount")?.addEventListener("click", async () => {
   if (!cloudUser) return;
-  const password = $("deleteAccountPassword").value;
-  if (!password) { $("deleteAccountModalStatus").textContent = "Escribe tu contraseña actual para confirmar."; return; }
-  const email = cloudUser.email;
-  const button = $("deleteAccountBtn"); button.disabled = true;
-  $("deleteAccountModalStatus").textContent = "Verificando tu identidad…";
+  const button = $("confirmDeleteAccount");
+  button.disabled = true;
+  $("deleteAccountModalStatus").textContent = "Verificando tu sesión y conectando con el servicio seguro…";
   try {
-    const { data: reauth, error: authError } = await cloudClient.auth.signInWithPassword({ email, password });
-    if (authError) throw new Error("La contraseña no es correcta. No se eliminó nada.");
-    const token = reauth.session?.access_token;
-    if (!token) throw new Error("No se pudo renovar la sesión. Vuelve a iniciar sesión e inténtalo otra vez.");
+    const { data: sessionData, error: sessionError } = await cloudClient.auth.getSession();
+    if (sessionError) throw sessionError;
+    const token = sessionData?.session?.access_token;
+    if (!token) throw new Error("Tu sesión expiró. Inicia sesión nuevamente antes de eliminar la cuenta.");
     const endpoint = (localStorage.getItem(MSB_AI_ENDPOINT_KEY) || "https://msb-ai-api.cristiandanielrdgz02.workers.dev").trim().replace(/\/+$/, "");
     let endpointUrl;
     try { endpointUrl = new URL(endpoint); } catch { throw new Error("La dirección de la API de MSB no es válida. Revisa Configuración → API de IA."); }
     if (endpointUrl.protocol !== "https:") throw new Error("La API de MSB debe usar una dirección HTTPS segura.");
-    $("deleteAccountModalStatus").textContent = "Conectando con el servicio seguro…";
     let response;
     try {
       response = await fetch(endpointUrl.origin + endpointUrl.pathname.replace(/\/$/, "") + "/account/delete", {
@@ -1765,8 +1762,8 @@ $("confirmDeleteAccount")?.addEventListener("click", async () => {
         headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
         body: JSON.stringify({ confirm: true })
       });
-    } catch (networkError) {
-      throw new Error("No se pudo conectar con la API de MSB. Comprueba que el Worker esté activo y que su CORS permita el dominio de esta página. Prueba abrir " + endpointUrl.origin + "/health en otra pestaña. No se eliminó la cuenta.");
+    } catch {
+      throw new Error("No se pudo conectar con la API de MSB. Comprueba CORS y que el Worker permita el dominio de esta página. No se eliminó la cuenta.");
     }
     const payload = await response.json().catch(()=>({}));
     if (!response.ok || !payload.ok) throw new Error(payload.error || "El servicio no pudo completar la eliminación.");
@@ -1791,12 +1788,14 @@ $("confirmDeleteAccount")?.addEventListener("click", async () => {
     } catch (localErr) { console.warn("No se pudo limpiar la caché local de archivos:", localErr); }
     await cloudClient.auth.signOut();
     cloudUser = null; activeLocalUserId = null;
-    $("deleteAccountModalStatus").textContent = "Cuenta eliminada. Cerrando sesión…";
     $("deleteAccountDialog").classList.remove("open");
     alert("Tu cuenta y los datos asociados en la nube fueron eliminados.");
     location.reload();
-  } catch (e) { $("deleteAccountModalStatus").textContent = e.message; }
-  finally { button.disabled = false; }
+  } catch (e) {
+    $("deleteAccountModalStatus").textContent = e.message;
+  } finally {
+    button.disabled = false;
+  }
 });
 
 document.getElementById("cloudSignOut").onclick = async () => {
@@ -2517,20 +2516,21 @@ renderTasks();renderClasses();renderTopics();showTimer();calendarRender();
    });
  }
  window.addEventListener('beforeinstallprompt',e=>{
+   const isPhone=/Android|iPhone|iPod/i.test(navigator.userAgent) && !/iPad/i.test(navigator.userAgent);
+   if(!isPhone)return; // En computadoras no mostramos la opción de instalación.
    e.preventDefault();installPrompt=e;
-   show('Podés instalar Mi Segundo Cerebro en este dispositivo.','Instalar',async()=>{
+   show('Podés instalar Mi Segundo Cerebro en tu teléfono.','Instalar',async()=>{
      if(!installPrompt)return;
      installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;notice.style.display='none';
    });
  });
 })();
 
-// Bienvenida posterior al acceso: solo primera sesión por cuenta o nueva versión mayor.
+// Bienvenida: mostrar solo una vez por cuenta; no repetir tras recargar o volver a entrar.
 (function initMSBGuide(){
  const welcome=document.getElementById('msbWelcome'),help=document.getElementById('msbHelp');
  if(!welcome||!help)return;
- const releaseKey='msb_onboarding_release_v2';
- const closeWelcome=()=>{welcome.classList.remove('open');try{localStorage.setItem(releaseKey,'5.2')}catch{}};
+ const closeWelcome=()=>{welcome.classList.remove('open');};
  document.getElementById('msbCaptureFab')?.addEventListener('click',()=>showTab('capture'));
  document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('deleteAccountDialog')?.classList.remove('open')});
  document.getElementById('msbWelcomeSkip')?.addEventListener('click',closeWelcome);
@@ -2540,12 +2540,18 @@ renderTasks();renderClasses();renderTopics();showTimer();calendarRender();
  document.getElementById('msbReplayWelcome')?.addEventListener('click',()=>{help.classList.remove('open');welcome.classList.add('open')});
  [welcome,help].forEach(el=>el.addEventListener('click',e=>{if(e.target===el)el.classList.remove('open')}));
  window.msbMaybeShowWelcome=()=>{
-   if(!document.body.classList.contains('authenticated'))return;
-   let seen='';try{seen=localStorage.getItem(releaseKey)||''}catch{}
-   const accountKey='msb_welcome_account_'+(cloudUser?.id||'');
-   let accountSeen='';try{accountSeen=localStorage.getItem(accountKey)||''}catch{}
-   if(seen!=='5.2'||!accountSeen){welcome.classList.add('open');try{localStorage.setItem(accountKey,'1')}catch{}}
-   try{localStorage.setItem(releaseKey,'5.2')}catch{}
+   if(!document.body.classList.contains('authenticated')||!cloudUser?.id)return;
+   const accountKey='msb_welcome_seen_v3_'+cloudUser.id;
+   try{
+     const seen=localStorage.getItem(accountKey)||localStorage.getItem('msb_welcome_account_'+cloudUser.id)||'';
+     if(!seen){
+       localStorage.setItem(accountKey,'1');
+       localStorage.setItem('msb_welcome_account_'+cloudUser.id,'1');
+       welcome.classList.add('open');
+     } else {
+       localStorage.setItem(accountKey,'1');
+     }
+   }catch{}
  };
 })();
 </script></body></html>
