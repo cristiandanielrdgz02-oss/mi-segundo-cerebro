@@ -250,6 +250,19 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
 @media(max-width:1119px){.msb-confirm-card{padding:22px}}
 
 </style>
+
+<style id="msb57-refinements">
+.rail-course-select{display:block;border:1px solid var(--line);background:rgba(255,255,255,.035);padding:12px;border-radius:14px;margin:8px 0;color:inherit;cursor:pointer}
+.rail-course-select.active{border-color:var(--accent,#7c9cff);background:rgba(124,156,255,.10);box-shadow:inset 3px 0 0 var(--accent,#7c9cff)}
+.rail-study-details{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.035)}
+.rail-study-details h4{margin:0 0 10px}
+.rail-study-topic{padding:10px 0;border-top:1px solid var(--line)}
+.rail-study-topic pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;max-height:240px;overflow:auto}
+#cloudRecordings:empty{display:none}
+#voiceTranscriptPanel{margin-top:14px}
+#voice .row button{min-height:42px}
+@media(max-width:800px){.rail-study-details{margin-top:10px}.rail-course-select{padding:10px}}
+</style>
 </head>
 <body>
 
@@ -347,7 +360,7 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
  <section class="rail-context active" data-rail="home"><div class="rail-head"><strong>Tu resumen</strong></div><div class="rail-card"><span class="muted small">Pendientes abiertos</span><div class="rail-number" id="railHomePending">0</div></div><div class="rail-card"><span class="muted small">Completados</span><div class="rail-number" id="railHomeDone">0</div></div><div class="rail-card"><b>Actividad reciente</b><div id="railHomeRecent" class="rail-mini-list"><span class="muted small">Tus pendientes aparecerán aquí.</span></div></div><div class="rail-card"><b>Un paso a la vez</b><span class="muted small">Elige una actividad pequeña y avanza sin saturarte.</span><button class="secondary rail-action" type="button" onclick="showTab('tasks')">Ver pendientes</button></div></section>
  <section class="rail-context" data-rail="tasks"><div class="rail-head"><strong>Mis pendientes</strong><button type="button" class="secondary" id="railAddTask" title="Agregar tarea">＋</button></div><div id="railTaskList"><p class="muted small">Tus tareas aparecerán aquí.</p></div><button type="button" class="secondary rail-all" id="railViewAll">Ver todas las tareas</button></section>
  <section class="rail-context" data-rail="agenda"><div class="rail-head"><strong>Agenda rápida</strong></div><div class="rail-card"><b>Organiza tu tiempo</b><span class="muted small">Consulta tus clases, eventos y fechas importantes en el calendario.</span><button class="secondary rail-action" type="button" onclick="document.getElementById('calendarDatePicker')?.focus()">Ir al calendario</button></div><div class="rail-card"><b>Consejo</b><span class="muted small">Separa los horarios que se repiten de las actividades de una sola fecha.</span></div></section>
- <section class="rail-context" data-rail="study"><div class="rail-head"><strong>Mis materias</strong></div><div id="railStudyCourses"><p class="muted small">Tus materias y avances aparecerán aquí.</p></div><button class="secondary rail-action" type="button" onclick="document.getElementById('subject')?.focus()">＋ Agregar tema</button></section>
+ <section class="rail-context" data-rail="study"><div class="rail-head"><strong>Mis materias</strong></div><div id="railStudyCourses"><p class="muted small">Tus materias y avances aparecerán aquí.</p></div><div id="railStudyDetails" class="rail-study-details"><p class="muted small">Selecciona una materia para consultar sus temas y progreso.</p></div><button class="secondary rail-action" type="button" onclick="document.getElementById('subject')?.focus()">＋ Agregar tema</button></section>
  <section class="rail-context" data-rail="voice"><div class="rail-head"><strong>Audios por clase</strong></div><div id="railVoiceClasses"><p class="muted small">Tus grabaciones aparecerán aquí.</p></div><div class="rail-card"><b>Transcripciones guardadas</b><div id="railVoiceTranscriptCount" class="rail-number">0</div><span class="muted small">Puedes buscarlas en esta sección.</span></div></section>
  <section class="rail-context" data-rail="account"><div class="rail-head"><strong>Tu cuenta</strong></div><div class="rail-card"><b>Sincronización</b><span class="muted small">Usa la misma cuenta en tus dispositivos para mantener tus datos actualizados.</span></div><div class="rail-card"><b>Privacidad</b><span class="muted small">Tus registros deben permanecer separados de los de otras cuentas.</span></div></section>
  <section class="rail-context" data-rail="capture"><div class="rail-head"><strong>Captura inteligente</strong></div><div class="rail-card"><b>Sube varios archivos</b><span class="muted small">Arrástralos al recuadro o selecciónalos juntos. Revisa siempre la clasificación propuesta.</span></div></section>
@@ -593,7 +606,7 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
   </div>
   <button id="saveTopic" class="secondary">Guardar solo el título manualmente</button>
  </div>
- <div class="card"><h3>Mi temario</h3><div id="topicList" class="muted">Todavía no hay temas registrados.</div></div>
+ <div class="hidden" aria-hidden="true"><div id="topicList"></div></div>
  <div class="card" id="quizStudio">
   <h3>🧠 Centro de exámenes</h3>
   <p class="muted">Crea cuestionarios manualmente o genera preguntas con IA a partir de tu temario. Revisa las preguntas antes de guardarlas.</p>
@@ -639,20 +652,16 @@ Opción D"></textarea>
  <div class="card">
   <h3>1. Elige el tipo de grabación</h3>
   <div class="grid"><button class="secondary" id="shortMode">🎙️ Fragmento</button><button class="secondary" id="fullMode">🔴 Clase completa</button></div>
-  <p class="muted" id="recordMode">Modo seleccionado: fragmento.</p><label for="voiceClassName">Clase o materia de este audio</label><input id="voiceClassName" type="text" maxlength="80" placeholder="Ej. Microbiología, Anatomía…">
-  <div class="row"><button id="recordStart">Iniciar grabación</button><button class="danger" id="recordStop" disabled>Detener</button></div>
+  <p class="muted" id="recordMode">Modo seleccionado: fragmento.</p>
+  <div class="row" style="align-items:center;flex-wrap:wrap"><button id="recordStart">Iniciar grabación</button><button class="danger" id="recordStop" disabled>Detener</button><button class="secondary" id="markImportant" disabled>⭐ Marcar como importante</button></div><div id="markers" class="filelist"></div>
   <p id="recordStatus" class="muted">La grabación está detenida.</p><div id="recordings" class="filelist"></div>
-  <div id="voiceTranscriptPanel" class="ocr-result hidden"><h3>Transcripción de la grabación</h3><p class="muted small">Revisa y corrige la transcripción antes de detectar compromisos.</p><textarea id="voiceTranscript" rows="9" placeholder="La transcripción aparecerá aquí..."></textarea><div class="row" style="flex-wrap:wrap"><button id="detectVoiceTasks">Detectar tareas mencionadas</button><button id="saveVoiceTranscript" class="secondary">Guardar y sincronizar transcripción</button></div><div id="voiceTaskReview"></div></div>
-  <h3>Transcripciones guardadas</h3><input id="voiceTranscriptSearch" type="search" placeholder="Buscar en tus transcripciones…" aria-label="Buscar transcripciones"><div id="savedVoiceTranscripts" class="filelist"><p class="muted small">Tus transcripciones aparecerán aquí.</p></div><h3>Grabaciones guardadas en la nube</h3><p class="muted small">Estas grabaciones estarán disponibles en cualquier dispositivo donde inicies sesión.</p><div id="cloudRecordings" class="filelist"><p class="muted small">Inicia sesión para ver tus grabaciones sincronizadas.</p></div><label for="existingAudio">Subir una grabación que ya tenías guardada</label><input id="existingAudio" type="file" accept="audio/*"><button id="uploadExistingAudio" class="secondary">Guardar audio existente en la nube</button>
- </div>
- <div class="card">
-  <h3>2. Guarda un momento importante</h3><p class="muted">Mientras grabas, marca el instante para encontrarlo después.</p>
-  <button class="secondary" id="markImportant" disabled>⭐ Marcar como importante</button><div id="markers" class="filelist"></div>
+  <div id="voiceTranscriptPanel" class="ocr-result hidden"><h3>Transcripción de la grabación</h3><p class="muted small">Revisa y corrige la transcripción antes de guardarla.</p><label for="voiceClassName">¿A qué clase o materia pertenece este audio?</label><input id="voiceClassName" type="text" maxlength="80" placeholder="Ej. Biofísica, Microbiología…"><textarea id="voiceTranscript" rows="9" placeholder="La transcripción aparecerá aquí..."></textarea><div class="row" style="flex-wrap:wrap"><button id="detectVoiceTasks">Detectar tareas mencionadas</button><button id="saveVoiceTranscript" class="secondary">Guardar y sincronizar transcripción</button></div><div id="voiceTaskReview"></div></div>
+  <h3>Transcripciones guardadas</h3><input id="voiceTranscriptSearch" type="search" placeholder="Buscar en tus transcripciones…" aria-label="Buscar transcripciones"><div id="savedVoiceTranscripts" class="filelist"><p class="muted small">Tus transcripciones aparecerán aquí.</p></div><div id="cloudRecordings" class="filelist" aria-live="polite"></div><label for="existingAudio">Subir una grabación que ya tenías guardada</label><input id="existingAudio" type="file" accept="audio/*"><button id="uploadExistingAudio" class="secondary">Guardar audio existente en la nube</button>
  </div>
  <div class="notice">La transcripción se procesa en la nube cuando termina la grabación. Puedes revisar el texto y detectar tareas mencionadas. Para grabar clases completas, obtén autorización del docente y respeta las normas de tu universidad. Las grabaciones extensas pueden necesitar dividirse en fragmentos.</div>
 </section>
 </main>
-<footer>Mi Segundo Cerebro · MSB 5.5 · Identidad, privacidad y experiencia renovada.</footer>
+<footer>Mi Segundo Cerebro · MSB 5.7 · Experiencia de estudio y voz simplificada.</footer>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -1329,7 +1338,7 @@ function renderClasses(){
   const name=document.createElement('strong');name.textContent=first.name||'Materia sin nombre';
   const kind=document.createElement('span');kind.className='pill';kind.textContent=classKind(first);
   title.append(name);head.append(title,kind);card.append(head);
-  const days=document.createElement('div');days.className='row';days.style.cssText='gap:6px;flex-wrap:wrap;margin:10px 0';
+  const days=document.createElement('div');days.className='class-days-vertical';days.style.cssText='display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin:10px 0';
   sessions.forEach(c=>{const b=document.createElement('span');b.className='pill';b.textContent=c.day||'Día pendiente';days.append(b);});
   card.append(days);
   const time=document.createElement('div');time.className='muted small';time.textContent=(first.start||'Hora no definida')+(first.end?' – '+first.end:'');card.append(time);
@@ -1477,25 +1486,45 @@ function renderTopics(){
  });
  renderStudyRail();
 }
+let selectedStudyCourse = "";
 function renderStudyRail(){
  const box=$("railStudyCourses");if(!box)return;box.innerHTML="";
  const groups=new Map();classes.forEach(c=>{const n=(c.name||"Sin materia").trim();if(n&&!groups.has(n))groups.set(n,[])});
  topics.forEach(t=>{const n=(t.subject||"Aprendizaje general").trim()||"Aprendizaje general";if(!groups.has(n))groups.set(n,[]);groups.get(n).push(t)});
- if(!groups.size){box.innerHTML='<p class="muted small">Aún no tienes materias. Agrega una clase o tema para ver tu progreso.</p>';return;}
- groups.forEach((items,name)=>{const pct=items.length?Math.round(items.reduce((a,t)=>a+Math.max(0,Math.min(100,Number(t.progress)||0)),0)/items.length):0;const card=document.createElement("div");card.className="rail-course";const head=document.createElement("div");head.className="rail-course-head";const label=document.createElement("b");label.textContent=name;const value=document.createElement("strong");value.textContent=pct+"%";head.append(label,value);const track=document.createElement("div");track.className="study-progress";const fill=document.createElement("span");fill.style.width=pct+"%";track.append(fill);const sub=document.createElement("span");sub.className="muted small";sub.textContent=items.length+" tema(s) registrado(s)";card.append(head,track,sub);box.append(card);});
+ if(!groups.size){box.innerHTML='<p class="muted small">Aún no tienes materias. Agrega una clase o tema para ver tu progreso.</p>';const detail=$("railStudyDetails");if(detail)detail.innerHTML='<p class="muted small">Cuando agregues una materia, aquí aparecerán sus temas y avances.</p>';return;}
+ if(!selectedStudyCourse || !groups.has(selectedStudyCourse)) selectedStudyCourse=groups.keys().next().value;
+ groups.forEach((items,name)=>{
+  const pct=items.length?Math.round(items.reduce((a,t)=>a+Math.max(0,Math.min(100,Number(t.progress)||0)),0)/items.length):0;
+  const card=document.createElement("button");card.type="button";card.className="rail-course rail-course-select"+(selectedStudyCourse===name?" active":"");card.setAttribute("aria-pressed",String(selectedStudyCourse===name));card.style.width="100%";card.style.textAlign="left";
+  const head=document.createElement("div");head.className="rail-course-head";const label=document.createElement("b");label.textContent=name;const value=document.createElement("strong");value.textContent=pct+"%";head.append(label,value);
+  const track=document.createElement("div");track.className="study-progress";const fill=document.createElement("span");fill.style.width=pct+"%";track.append(fill);
+  const sub=document.createElement("span");sub.className="muted small";sub.textContent=items.length+" tema(s) registrado(s)";
+  card.append(head,track,sub);card.addEventListener("click",()=>{selectedStudyCourse=name;renderStudyRail();});box.append(card);
+ });
+ const detail=$("railStudyDetails");if(!detail)return;detail.innerHTML="";
+ const name=selectedStudyCourse;const selected=topics.map((t,index)=>({t,index})).filter(x=>((x.t.subject||"Aprendizaje general").trim()||"Aprendizaje general")===name);
+ const heading=document.createElement("h4");heading.textContent=name;detail.append(heading);
+ if(!selected.length){const empty=document.createElement("p");empty.className="muted small";empty.textContent="Todavía no hay temas guardados en esta materia. Agrega el primero desde el espacio de estudio.";detail.append(empty);return;}
+ selected.forEach(({t,index})=>{
+  const item=document.createElement("div");item.className="rail-study-topic";
+  const top=document.createElement("div");top.className="rail-course-head";const title=document.createElement("b");title.textContent=t.topic||"Tema sin título";const pct=document.createElement("strong");pct.textContent=Math.max(0,Math.min(100,Number(t.progress)||0))+"%";top.append(title,pct);
+  const track=document.createElement("div");track.className="study-progress";const fill=document.createElement("span");fill.style.width=Math.max(0,Math.min(100,Number(t.progress)||0))+"%";track.append(fill);item.append(top,track);
+  if(t.outline){const details=document.createElement("details");const summary=document.createElement("summary");summary.textContent="Ver contenido";const body=document.createElement("pre");body.textContent=t.outline;details.append(summary,body);item.append(details);}
+  detail.append(item);
+ });
 }
 function renderVoiceRail(){
  const box=$("railVoiceClasses");if(!box)return;box.innerHTML="";const recs=window.msbCloudRecordingsCache||[];const groups=new Map();
  recs.forEach(r=>{const fromName=String(r.file_name||"").match(/^clase-(.+?)_\d{4}-\d{2}-\d{2}T/i)?.[1]?.replace(/_/g," ");const name=String(r.subject||r.class_name||r.course_name||fromName||"Sin materia asignada").trim();groups.set(name,(groups.get(name)||0)+1)});
- if(!groups.size)box.innerHTML='<p class="muted small">Todavía no hay audios guardados. Cuando agregues grabaciones, aparecerán agrupadas por materia si tienen esa información.</p>';
+ if(!groups.size)box.innerHTML='';
  else groups.forEach((count,name)=>{const row=document.createElement("div");row.className="rail-voice-item";const b=document.createElement("b");b.textContent=name;const span=document.createElement("span");span.textContent=count+" audio(s)";row.append(b,span);box.append(row)});
  const saved=read("msb_voice_transcripts",[]);const count=$("railVoiceTranscriptCount");if(count)count.textContent=String(saved.length);
 }
 function renderSavedVoiceTranscripts(){
  const box=$("savedVoiceTranscripts");if(!box)return;const query=String($("voiceTranscriptSearch")?.value||"").trim().toLocaleLowerCase("es");const saved=read("msb_voice_transcripts",[]).slice().sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));box.innerHTML="";
- const filtered=saved.filter(t=>String(t.text||t.content||"").toLocaleLowerCase("es").includes(query));
+ const filtered=saved.filter(t=>(String(t.text||t.content||"")+" "+String(t.subject||"")).toLocaleLowerCase("es").includes(query));
  if(!filtered.length){box.innerHTML='<p class="muted small">'+(query?'No hay transcripciones que coincidan con esa búsqueda.':'Todavía no hay transcripciones guardadas.')+'</p>';renderVoiceRail();return;}
- filtered.forEach(t=>{const d=document.createElement("details");d.className="saved-transcript";const summary=document.createElement("summary");const date=t.created_at?new Date(t.created_at).toLocaleString():"Sin fecha";summary.textContent="Transcripción · "+date;const p=document.createElement("p");p.textContent=t.text||t.content||"";d.append(summary,p);box.append(d)});renderVoiceRail();
+ filtered.forEach(t=>{const d=document.createElement("details");d.className="saved-transcript";const summary=document.createElement("summary");const date=t.created_at?new Date(t.created_at).toLocaleString():"Sin fecha";const subject=t.subject||String(t.text||t.content||"").match(/^\[Materia: ([^\]]+)\]\n/)?.[1]||"";summary.textContent=(subject?subject+" · ":"")+"Transcripción · "+date;const p=document.createElement("p");p.textContent=String(t.text||t.content||"").replace(/^\[Materia: [^\]]+\]\n/,"");d.append(summary,p);box.append(d)});renderVoiceRail();
 }
 $("voiceTranscriptSearch")?.addEventListener("input",renderSavedVoiceTranscripts);
 $('saveTopic').onclick=()=>{let topic=$('topic').value.trim();if(!topic)return alert('Escribe el título o tema.');let f=$('studyFiles').files.length;topics.unshift({id:Date.now()+Math.random(),client_uid:msbNewUid(),subject:$('subject').value,topic,files:f,progress:0});write('msb_topics',topics);if(cloudUser)scheduleCloudSync(250);$('topic').value='';$('studyFiles').value='';renderTopics();alert(cloudUser?'Tema registrado y enviado a sincronización.':'Tema registrado localmente. Inicia sesión para sincronizarlo.')};
@@ -1741,13 +1770,13 @@ async function loadCloudRecordings(userId = cloudUser?.id){
   const box=$("cloudRecordings");
   if(!box)return;
   if(!userId || cloudUser?.id !== userId){box.innerHTML='<p class="muted small">Inicia sesión para ver tus grabaciones sincronizadas.</p>';return;}
-  box.innerHTML='<p class="muted small">Cargando grabaciones…</p>';
+  box.innerHTML="";
   const {data,error}=await cloudClient.from("voice_recordings").select("*").eq("user_id",userId).order("created_at",{ascending:false});
   if(cloudUser?.id !== userId)return;
   if(error){box.innerHTML='<p class="muted small">No se pudieron cargar las grabaciones: '+escapeHtml(error.message)+'</p>';return;}
   window.msbCloudRecordingsCache=data||[];renderVoiceRail();
   box.innerHTML="";
-  if(!data?.length){box.innerHTML='<p class="muted small">Todavía no hay grabaciones guardadas en la nube.</p>';return;}
+  if(!data?.length){box.innerHTML="";return;}
   for(const rec of data){
     const item=document.createElement("div");item.className="task";
     const info=document.createElement("div");info.style.flex="1";
@@ -1942,7 +1971,7 @@ function renderVoiceTaskReview(tasksFound){
  const save=document.createElement("button");save.textContent="Guardar tareas seleccionadas";save.onclick=()=>{let added=0;host.querySelectorAll("[data-voice-task]").forEach(row=>{const f=row._fields;if(!f.check.checked||!f.name.value.trim())return;const t=row._task;tasks.unshift({id:Date.now()+Math.random(),client_uid:crypto.randomUUID?crypto.randomUUID():"msb-"+Date.now(),name:f.name.value.trim(),subject:f.subject.value.trim(),date:f.date.value||"",type:t.task_type||"Tarea",done:false});added++;});write("msb_tasks",tasks);renderTasks();scheduleCloudSync(100);host.innerHTML="Se guardaron "+added+" tarea(s).";};host.append(save);
 }
 $("detectVoiceTasks").onclick=async()=>{const text=$("voiceTranscript").value.trim();if(!text)return alert("Primero transcribe o pega una transcripción.");const b=$("detectVoiceTasks");b.disabled=true;b.textContent="Detectando compromisos…";try{const ai=await callMSBCloudAI({mode:"voice_tasks",sourceText:text,instruction:"Detecta tareas, entregas, lecturas y exámenes que el docente o estudiante mencione explícitamente. Conserva fechas y materias solo si se dijeron claramente."});renderVoiceTaskReview(Array.isArray(ai.tasks)?ai.tasks:[]);}catch(e){alert("No se pudieron detectar tareas: "+e.message);}finally{b.disabled=false;b.textContent="Detectar tareas mencionadas";}};
-$("saveVoiceTranscript").onclick=()=>{const text=$("voiceTranscript").value.trim();if(!text)return alert("No hay transcripción para guardar.");const saved=read("msb_voice_transcripts",[]);saved.unshift({client_uid:msbNewUid(),created_at:new Date().toISOString(),text});write("msb_voice_transcripts",saved.slice(0,50));scheduleCloudSync(100);renderSavedVoiceTranscripts();alert("Transcripción guardada. Se sincronizará con tus otros dispositivos cuando haya conexión.");};
+$("saveVoiceTranscript").onclick=()=>{const text=$("voiceTranscript").value.trim();if(!text)return alert("No hay transcripción para guardar.");const saved=read("msb_voice_transcripts",[]);const subject=String($("voiceClassName")?.value||"").trim();saved.unshift({client_uid:msbNewUid(),created_at:new Date().toISOString(),subject,text:(subject?"[Materia: "+subject+"]\n":"")+text});write("msb_voice_transcripts",saved.slice(0,50));scheduleCloudSync(100);renderSavedVoiceTranscripts();alert("Transcripción guardada. Se sincronizará con tus otros dispositivos cuando haya conexión.");};
 
 async function checkMSBAI(showAlert=false){
   const endpoint=msbAIEndpoint();
