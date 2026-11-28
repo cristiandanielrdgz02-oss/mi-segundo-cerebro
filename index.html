@@ -249,6 +249,39 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
 #voiceTranscriptSearch{width:100%;margin:6px 0 12px}.saved-transcript{padding:12px;margin:8px 0;border:1px solid #ffffff18;border-radius:14px;background:#ffffff08}.saved-transcript summary{cursor:pointer;font-weight:700}.saved-transcript p{white-space:pre-wrap;font-size:13px;line-height:1.55;color:#d7dcef}
 @media(max-width:1119px){.msb-confirm-card{padding:22px}}
 
+
+/* MSB 5.8 · estudio por materia y formularios compactos */
+.study-create-compact{padding:14px 16px;margin:12px 0}
+.study-create-compact>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none}
+.study-create-compact>summary::-webkit-details-marker{display:none}
+.study-create-compact>summary strong{font-size:14px}
+.study-create-fields{padding-top:14px}
+.study-course-workspace{min-height:250px;padding:20px;border:1px solid #ffffff20;border-radius:20px;background:linear-gradient(145deg,#1b2343,#121a34);margin-top:14px}
+.study-workspace-empty{min-height:210px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px}
+.study-workspace-empty>span{font-size:34px}
+.study-workspace-empty h3{margin:4px 0}
+.study-workspace-header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.study-workspace-header h3{margin:0 0 4px}
+.study-workspace-topic{padding:15px 0;border-top:1px solid #ffffff18}
+.study-workspace-topic:first-of-type{margin-top:12px}
+.study-course-workspace .study-progress{background:#30365b}
+.study-create-compact input,.study-create-compact textarea{max-width:100%}
+#quizStudio{margin-top:16px;padding:14px;background:#171e3a;border:1px solid #ffffff18;border-radius:16px}
+#quizStudio h3{font-size:15px;margin:0 0 8px}
+#quizStudio>p,#quizStudio .notice{font-size:11px}
+#quizStudio label{font-size:11px}
+#quizStudio input,#quizStudio select,#quizStudio textarea{font-size:12px;padding:8px}
+#quizStudio button{font-size:12px;padding:9px}
+.task-ocr-details{margin-top:14px;padding-top:12px;border-top:1px solid #ffffff20}
+.task-ocr-details>summary{cursor:pointer;font-weight:700;font-size:13px;padding:7px 0}
+.task-ocr-content{padding-top:10px}
+.task-ocr-content .notice{font-size:11px}
+@media(max-width:900px){
+ .study-course-workspace{padding:15px;min-height:180px}
+ .study-create-compact>summary{align-items:flex-start;flex-direction:column;gap:3px}
+ #quizStudio{margin-top:12px}
+}
+
 </style>
 
 <style id="msb57-refinements">
@@ -360,7 +393,45 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
  <section class="rail-context active" data-rail="home"><div class="rail-head"><strong>Tu resumen</strong></div><div class="rail-card"><span class="muted small">Pendientes abiertos</span><div class="rail-number" id="railHomePending">0</div></div><div class="rail-card"><span class="muted small">Completados</span><div class="rail-number" id="railHomeDone">0</div></div><div class="rail-card"><b>Actividad reciente</b><div id="railHomeRecent" class="rail-mini-list"><span class="muted small">Tus pendientes aparecerán aquí.</span></div></div><div class="rail-card"><b>Un paso a la vez</b><span class="muted small">Elige una actividad pequeña y avanza sin saturarte.</span><button class="secondary rail-action" type="button" onclick="showTab('tasks')">Ver pendientes</button></div></section>
  <section class="rail-context" data-rail="tasks"><div class="rail-head"><strong>Mis pendientes</strong><button type="button" class="secondary" id="railAddTask" title="Agregar tarea">＋</button></div><div id="railTaskList"><p class="muted small">Tus tareas aparecerán aquí.</p></div><button type="button" class="secondary rail-all" id="railViewAll">Ver todas las tareas</button></section>
  <section class="rail-context" data-rail="agenda"><div class="rail-head"><strong>Agenda rápida</strong></div><div class="rail-card"><b>Organiza tu tiempo</b><span class="muted small">Consulta tus clases, eventos y fechas importantes en el calendario.</span><button class="secondary rail-action" type="button" onclick="document.getElementById('calendarDatePicker')?.focus()">Ir al calendario</button></div><div class="rail-card"><b>Consejo</b><span class="muted small">Separa los horarios que se repiten de las actividades de una sola fecha.</span></div></section>
- <section class="rail-context" data-rail="study"><div class="rail-head"><strong>Mis materias</strong></div><div id="railStudyCourses"><p class="muted small">Tus materias y avances aparecerán aquí.</p></div><div id="railStudyDetails" class="rail-study-details"><p class="muted small">Selecciona una materia para consultar sus temas y progreso.</p></div><button class="secondary rail-action" type="button" onclick="document.getElementById('subject')?.focus()">＋ Agregar tema</button></section>
+ <section class="rail-context" data-rail="study"><div class="rail-head"><strong>Mis materias</strong></div><div id="railStudyCourses"><p class="muted small">Tus materias y avances aparecerán aquí.</p></div><div id="railStudyDetails" class="rail-study-details hidden"></div><div class="rail-card" id="quizStudio">
+  <h3>🧠 Centro de exámenes</h3>
+  <p class="muted">Crea cuestionarios manualmente o genera preguntas con IA a partir de tu temario. Revisa las preguntas antes de guardarlas.</p>
+  <label for="quizTitle">Nombre del examen</label><input id="quizTitle" placeholder="Ej. Repaso de la segunda semana">
+  <label for="quizSubject">Curso, materia o área (opcional)</label><input id="quizSubject" placeholder="Ej. Historia, Programación, Anatomía…">
+  <div class="grid">
+   <div><label for="quizCount">Cantidad de preguntas para IA</label><select id="quizCount"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></div>
+   <div><label for="quizDifficulty">Dificultad</label><select id="quizDifficulty"><option>Fácil</option><option selected>Intermedia</option><option>Difícil</option><option>Mixta</option></select></div>
+  </div>
+  <label for="quizSource">Material base para IA</label><select id="quizSource"><option value="current">Temario que estoy editando</option><option value="saved">Último temario guardado</option></select>
+  <button id="generateQuizAI" type="button">✨ Generar examen con IA</button>
+  <p id="quizAIStatus" class="muted small" aria-live="polite"></p>
+  <div id="quizProgressPanel" class="quiz-progress-panel hidden" aria-live="polite">
+   <div class="row between"><strong id="quizProgressLabel">Preparando material…</strong><span id="quizElapsed" class="muted small">0:00</span></div>
+   <div class="progress quiz-progress"><div id="quizProgressBar"></div></div>
+   <div class="row between"><span id="quizProgressStep" class="muted small">Analizando contenido</span><span id="quizEstimate" class="muted small">Estimando tiempo…</span></div>
+  </div>
+  <div class="notice">La generación automática debe usar únicamente el material seleccionado. Si falta información para una respuesta, la IA debe indicarlo en lugar de inventarla.</div>
+  <details style="margin-top:14px"><summary><b>Crear pregunta manualmente</b></summary>
+   <label for="manualQuestion">Pregunta</label><textarea id="manualQuestion" rows="2" placeholder="Escribe la pregunta"></textarea>
+   <label for="manualOptions">Opciones (una por línea; mínimo dos)</label><textarea id="manualOptions" rows="4" placeholder="Opción A
+Opción B
+Opción C
+Opción D"></textarea>
+   <label for="manualCorrect">Respuesta correcta (copia exactamente una opción)</label><input id="manualCorrect" placeholder="Respuesta correcta">
+   <label for="manualExplanation">Explicación (opcional)</label><textarea id="manualExplanation" rows="2" placeholder="Explica brevemente por qué es correcta"></textarea>
+   <button id="addManualQuestion" type="button" class="secondary">Añadir pregunta al examen</button>
+  </details>
+  <div id="quizDraftList" class="muted small">Todavía no hay preguntas en el examen.</div>
+  <button id="saveQuiz" type="button" disabled>Guardar examen</button>
+ </div>
+ <div class="card"><h3>Mis exámenes</h3><div id="quizList" class="muted">Todavía no has creado exámenes.</div></div>
+ <div class="card">
+  <h3>Modo concentración</h3><p class="muted">Elige una sesión corta para comenzar.</p>
+  <div class="row"><button class="secondary duration" data-min="15">15 min</button><button class="duration" data-min="25">25 min</button><button class="secondary duration" data-min="40">40 min</button></div>
+  <div class="timer" id="timer">25:00</div><div class="row"><button id="timerStart">Iniciar</button><button class="secondary" id="timerReset">Reiniciar</button></div><p class="muted small" id="timerStatus">Una sesión a la vez. Puedes pausar cuando lo necesites.</p>
+ </div>
+ <div class="notice">Los temarios y cuestionarios generados con IA deben revisarse antes de guardarse. Los exámenes se sincronizan con tu cuenta cuando hay conexión.</div>
+</section>
  <section class="rail-context" data-rail="voice"><div class="rail-head"><strong>Audios por clase</strong></div><div id="railVoiceClasses"><p class="muted small">Tus grabaciones aparecerán aquí.</p></div><div class="rail-card"><b>Transcripciones guardadas</b><div id="railVoiceTranscriptCount" class="rail-number">0</div><span class="muted small">Puedes buscarlas en esta sección.</span></div></section>
  <section class="rail-context" data-rail="account"><div class="rail-head"><strong>Tu cuenta</strong></div><div class="rail-card"><b>Sincronización</b><span class="muted small">Usa la misma cuenta en tus dispositivos para mantener tus datos actualizados.</span></div><div class="rail-card"><b>Privacidad</b><span class="muted small">Tus registros deben permanecer separados de los de otras cuentas.</span></div></section>
  <section class="rail-context" data-rail="capture"><div class="rail-head"><strong>Captura inteligente</strong></div><div class="rail-card"><b>Sube varios archivos</b><span class="muted small">Arrástralos al recuadro o selecciónalos juntos. Revisa siempre la clasificación propuesta.</span></div></section>
@@ -469,7 +540,20 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
 <section id="tasks" class="panel">
  <h2>Mis pendientes</h2><p class="muted">Tus tareas importantes, con su estado siempre visible y sincronizado.</p>
  <div class="card">
-  <div class="row between"><h3>📷 Leer una captura o fotografía</h3><span class="pill">IA visual en la nube</span></div>
+  <label for="taskName">¿Qué tienes que hacer?</label><input id="taskName" placeholder="Ej. Estudiar resistencia bacteriana">
+  <div class="grid"><div><label for="taskSubject">Materia</label><input id="taskSubject" placeholder="Microbiología"></div><div><label for="taskDate">Fecha límite</label><input id="taskDate" type="date"></div></div>
+  <label for="taskType">Tipo</label><select id="taskType"><option>Tarea</option><option>Examen</option><option>Trabajo</option><option>Lectura</option><option>Personal</option></select>
+  <label>Adjuntar evidencia a esta tarea</label>
+  <div class="upload-actions">
+   <button type="button" class="upload-choice" id="chooseTaskFile">＋ Agregar evidencia</button>
+   <button type="button" class="upload-choice" id="takeTaskPhoto">📷 Tomar fotografía</button>
+  </div>
+  <input id="taskEvidence" type="file" accept="image/*,.pdf" hidden>
+  <input id="taskCamera" type="file" accept="image/*" capture="environment" hidden>
+  <div class="upload-hint">Puedes elegir una captura, PDF o imagen de tu galería, o abrir directamente la cámara del teléfono.</div>
+  <div id="evidencePreview" class="muted small">Todavía no has adjuntado ningún archivo.</div>
+  <button id="addTask">＋ Agregar pendiente</button>
+  <details class="task-ocr-details"><summary>📷 Leer captura o fotografía con IA</summary><div class="task-ocr-content">
   <p class="muted">Sube una imagen de Moodle, WhatsApp, una pizarra o una diapositiva. Antes de leerla, el sistema mejorará el contraste y ampliará el texto para reducir errores.</p><p class="notice">Consejo: recorta la captura para dejar solamente el texto de la actividad. Evita fondos decorativos, fotografías y zonas que no contienen instrucciones.</p>
   <div class="upload-actions">
    <button type="button" class="upload-choice" id="chooseOcrImage">＋ Agregar imagen o archivo</button>
@@ -491,21 +575,7 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
    <button id="saveOcrTask">Guardar actividades seleccionadas en Pendientes</button>
   </div>
   <p class="muted small">La IA visual analiza la captura completa y propone todas las actividades. Revisa la información antes de guardarla.</p>
- </div>
- <div class="card">
-  <label for="taskName">¿Qué tienes que hacer?</label><input id="taskName" placeholder="Ej. Estudiar resistencia bacteriana">
-  <div class="grid"><div><label for="taskSubject">Materia</label><input id="taskSubject" placeholder="Microbiología"></div><div><label for="taskDate">Fecha límite</label><input id="taskDate" type="date"></div></div>
-  <label for="taskType">Tipo</label><select id="taskType"><option>Tarea</option><option>Examen</option><option>Trabajo</option><option>Lectura</option><option>Personal</option></select>
-  <label>Adjuntar evidencia a esta tarea</label>
-  <div class="upload-actions">
-   <button type="button" class="upload-choice" id="chooseTaskFile">＋ Agregar evidencia</button>
-   <button type="button" class="upload-choice" id="takeTaskPhoto">📷 Tomar fotografía</button>
-  </div>
-  <input id="taskEvidence" type="file" accept="image/*,.pdf" hidden>
-  <input id="taskCamera" type="file" accept="image/*" capture="environment" hidden>
-  <div class="upload-hint">Puedes elegir una captura, PDF o imagen de tu galería, o abrir directamente la cámara del teléfono.</div>
-  <div id="evidencePreview" class="muted small">Todavía no has adjuntado ningún archivo.</div>
-  <button id="addTask">＋ Agregar pendiente</button>
+ </div></details>
  </div>
  <div class="card"><div class="row between"><h3>Lista de tareas</h3><span class="pill" id="taskBadge">0 tareas</span></div>
   <div class="row between" style="flex-wrap:wrap;gap:8px;margin:10px 0"><label style="display:flex;align-items:center;gap:8px;margin:0"><input type="checkbox" id="selectAllTasks"> Seleccionar todos</label><span class="muted small" id="selectedTaskCount" aria-live="polite">0 seleccionados</span></div>
@@ -587,8 +657,10 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
 </section>
 
 <section id="study" class="panel">
- <h2>Estudio inteligente</h2><p class="muted">Organiza materias y prepara tu espacio de aprendizaje.</p>
- <div class="card">
+ <h2>Estudio inteligente</h2><p class="muted">Tus materias, temas y avances en un solo espacio.</p>
+ <details class="card study-create-compact">
+  <summary><strong>＋ Agregar material o crear temario</strong><span class="muted small">Materia, tema e imágenes de clase</span></summary>
+  <div class="study-create-fields">
   <label for="subject">Curso, materia o área (opcional)</label><input id="subject" placeholder="Ej. Diseño gráfico, Derecho, Biología…"><p class="muted small">MSB se adapta a cualquier carrera, oficio o aprendizaje personal. No necesitas elegir una materia predeterminada.</p>
   <label>Tema o título (opcional)</label><input id="topic" placeholder="Ej. Desarrollo embrionario de la tercera semana">
   <label>Imágenes de apuntes, diapositivas o material de clase</label>
@@ -605,46 +677,12 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
    <button id="saveAIStudyTopic">Guardar temario</button>
   </div>
   <button id="saveTopic" class="secondary">Guardar solo el título manualmente</button>
+   </div>
+ </details>
+ <div id="studyCourseWorkspace" class="study-course-workspace">
+  <div class="study-workspace-empty"><span>📚</span><h3>Selecciona una materia</h3><p class="muted">Elige una materia del menú lateral para abrir aquí sus temas, materiales y progreso.</p></div>
  </div>
  <div class="hidden" aria-hidden="true"><div id="topicList"></div></div>
- <div class="card" id="quizStudio">
-  <h3>🧠 Centro de exámenes</h3>
-  <p class="muted">Crea cuestionarios manualmente o genera preguntas con IA a partir de tu temario. Revisa las preguntas antes de guardarlas.</p>
-  <label for="quizTitle">Nombre del examen</label><input id="quizTitle" placeholder="Ej. Repaso de la segunda semana">
-  <label for="quizSubject">Curso, materia o área (opcional)</label><input id="quizSubject" placeholder="Ej. Historia, Programación, Anatomía…">
-  <div class="grid">
-   <div><label for="quizCount">Cantidad de preguntas para IA</label><select id="quizCount"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></div>
-   <div><label for="quizDifficulty">Dificultad</label><select id="quizDifficulty"><option>Fácil</option><option selected>Intermedia</option><option>Difícil</option><option>Mixta</option></select></div>
-  </div>
-  <label for="quizSource">Material base para IA</label><select id="quizSource"><option value="current">Temario que estoy editando</option><option value="saved">Último temario guardado</option></select>
-  <button id="generateQuizAI" type="button">✨ Generar examen con IA</button>
-  <p id="quizAIStatus" class="muted small" aria-live="polite"></p>
-  <div id="quizProgressPanel" class="quiz-progress-panel hidden" aria-live="polite">
-   <div class="row between"><strong id="quizProgressLabel">Preparando material…</strong><span id="quizElapsed" class="muted small">0:00</span></div>
-   <div class="progress quiz-progress"><div id="quizProgressBar"></div></div>
-   <div class="row between"><span id="quizProgressStep" class="muted small">Analizando contenido</span><span id="quizEstimate" class="muted small">Estimando tiempo…</span></div>
-  </div>
-  <div class="notice">La generación automática debe usar únicamente el material seleccionado. Si falta información para una respuesta, la IA debe indicarlo en lugar de inventarla.</div>
-  <details style="margin-top:14px"><summary><b>Crear pregunta manualmente</b></summary>
-   <label for="manualQuestion">Pregunta</label><textarea id="manualQuestion" rows="2" placeholder="Escribe la pregunta"></textarea>
-   <label for="manualOptions">Opciones (una por línea; mínimo dos)</label><textarea id="manualOptions" rows="4" placeholder="Opción A
-Opción B
-Opción C
-Opción D"></textarea>
-   <label for="manualCorrect">Respuesta correcta (copia exactamente una opción)</label><input id="manualCorrect" placeholder="Respuesta correcta">
-   <label for="manualExplanation">Explicación (opcional)</label><textarea id="manualExplanation" rows="2" placeholder="Explica brevemente por qué es correcta"></textarea>
-   <button id="addManualQuestion" type="button" class="secondary">Añadir pregunta al examen</button>
-  </details>
-  <div id="quizDraftList" class="muted small">Todavía no hay preguntas en el examen.</div>
-  <button id="saveQuiz" type="button" disabled>Guardar examen</button>
- </div>
- <div class="card"><h3>Mis exámenes</h3><div id="quizList" class="muted">Todavía no has creado exámenes.</div></div>
- <div class="card">
-  <h3>Modo concentración</h3><p class="muted">Elige una sesión corta para comenzar.</p>
-  <div class="row"><button class="secondary duration" data-min="15">15 min</button><button class="duration" data-min="25">25 min</button><button class="secondary duration" data-min="40">40 min</button></div>
-  <div class="timer" id="timer">25:00</div><div class="row"><button id="timerStart">Iniciar</button><button class="secondary" id="timerReset">Reiniciar</button></div><p class="muted small" id="timerStatus">Una sesión a la vez. Puedes pausar cuando lo necesites.</p>
- </div>
- <div class="notice">Los temarios y cuestionarios generados con IA deben revisarse antes de guardarse. Los exámenes se sincronizan con tu cuenta cuando hay conexión.</div>
 </section>
 
 <section id="voice" class="panel">
@@ -1489,9 +1527,15 @@ function renderTopics(){
 let selectedStudyCourse = "";
 function renderStudyRail(){
  const box=$("railStudyCourses");if(!box)return;box.innerHTML="";
- const groups=new Map();classes.forEach(c=>{const n=(c.name||"Sin materia").trim();if(n&&!groups.has(n))groups.set(n,[])});
+ const groups=new Map();
+ classes.forEach(c=>{const n=(c.name||"Sin materia").trim();if(n&&!groups.has(n))groups.set(n,[])});
  topics.forEach(t=>{const n=(t.subject||"Aprendizaje general").trim()||"Aprendizaje general";if(!groups.has(n))groups.set(n,[]);groups.get(n).push(t)});
- if(!groups.size){box.innerHTML='<p class="muted small">Aún no tienes materias. Agrega una clase o tema para ver tu progreso.</p>';const detail=$("railStudyDetails");if(detail)detail.innerHTML='<p class="muted small">Cuando agregues una materia, aquí aparecerán sus temas y avances.</p>';return;}
+ const workspace=$("studyCourseWorkspace");
+ if(!groups.size){
+  box.innerHTML='<p class="muted small">Aún no tienes materias. Agrega una clase o tema para comenzar.</p>';
+  if(workspace)workspace.innerHTML='<div class="study-workspace-empty"><span>📚</span><h3>Tu espacio de estudio</h3><p class="muted">Agrega una materia o guarda tu primer tema para comenzar.</p></div>';
+  return;
+ }
  if(!selectedStudyCourse || !groups.has(selectedStudyCourse)) selectedStudyCourse=groups.keys().next().value;
  groups.forEach((items,name)=>{
   const pct=items.length?Math.round(items.reduce((a,t)=>a+Math.max(0,Math.min(100,Number(t.progress)||0)),0)/items.length):0;
@@ -1501,16 +1545,29 @@ function renderStudyRail(){
   const sub=document.createElement("span");sub.className="muted small";sub.textContent=items.length+" tema(s) registrado(s)";
   card.append(head,track,sub);card.addEventListener("click",()=>{selectedStudyCourse=name;renderStudyRail();});box.append(card);
  });
- const detail=$("railStudyDetails");if(!detail)return;detail.innerHTML="";
+ if(!workspace)return;
+ workspace.innerHTML="";
  const name=selectedStudyCourse;const selected=topics.map((t,index)=>({t,index})).filter(x=>((x.t.subject||"Aprendizaje general").trim()||"Aprendizaje general")===name);
- const heading=document.createElement("h4");heading.textContent=name;detail.append(heading);
- if(!selected.length){const empty=document.createElement("p");empty.className="muted small";empty.textContent="Todavía no hay temas guardados en esta materia. Agrega el primero desde el espacio de estudio.";detail.append(empty);return;}
+ const courseItems=groups.get(name)||[];
+ const pct=courseItems.length?Math.round(courseItems.reduce((a,t)=>a+Math.max(0,Math.min(100,Number(t.progress)||0)),0)/courseItems.length):0;
+ const header=document.createElement("div");header.className="study-workspace-header";
+ const titleWrap=document.createElement("div");const title=document.createElement("h3");title.textContent=name;const subtitle=document.createElement("p");subtitle.className="muted small";subtitle.textContent=selected.length+" temas guardados · Espacio de aprendizaje";titleWrap.append(title,subtitle);
+ const percentage=document.createElement("strong");percentage.className="study-course-percent";percentage.textContent=pct+"%";header.append(titleWrap,percentage);workspace.append(header);
+ const bar=document.createElement("div");bar.className="study-progress";const fill=document.createElement("span");fill.style.width=pct+"%";bar.append(fill);workspace.append(bar);
+ const intro=document.createElement("p");intro.className="muted small";intro.textContent="Contenido de la materia";workspace.append(intro);
+ if(!selected.length){const empty=document.createElement("div");empty.className="study-workspace-empty";empty.innerHTML='<span>📝</span><h3>Aún no hay temas en esta materia</h3><p class="muted">Agrega material o crea tu primer temario desde el botón superior.</p>';workspace.append(empty);return;}
  selected.forEach(({t,index})=>{
-  const item=document.createElement("div");item.className="rail-study-topic";
-  const top=document.createElement("div");top.className="rail-course-head";const title=document.createElement("b");title.textContent=t.topic||"Tema sin título";const pct=document.createElement("strong");pct.textContent=Math.max(0,Math.min(100,Number(t.progress)||0))+"%";top.append(title,pct);
-  const track=document.createElement("div");track.className="study-progress";const fill=document.createElement("span");fill.style.width=Math.max(0,Math.min(100,Number(t.progress)||0))+"%";track.append(fill);item.append(top,track);
-  if(t.outline){const details=document.createElement("details");const summary=document.createElement("summary");summary.textContent="Ver contenido";const body=document.createElement("pre");body.textContent=t.outline;details.append(summary,body);item.append(details);}
-  detail.append(item);
+  const item=document.createElement("article");item.className="study-workspace-topic";
+  const top=document.createElement("div");top.className="row between study-topic-top";const topicName=document.createElement("b");topicName.textContent=t.topic||"Tema sin título";const topicPct=document.createElement("span");topicPct.className="study-topic-percent";topicPct.textContent=Math.max(0,Math.min(100,Number(t.progress)||0))+"%";top.append(topicName,topicPct);item.append(top);
+  const track=document.createElement("div");track.className="study-progress";const trackFill=document.createElement("span");trackFill.style.width=Math.max(0,Math.min(100,Number(t.progress)||0))+"%";track.append(trackFill);item.append(track);
+  const controls=document.createElement("div");controls.className="study-topic-controls";const range=document.createElement("input");range.type="range";range.min="0";range.max="100";range.step="5";range.value=String(Math.max(0,Math.min(100,Number(t.progress)||0)));range.setAttribute("aria-label","Progreso de "+(t.topic||"tema"));
+  range.addEventListener("input",()=>{topicPct.textContent=range.value+"%";trackFill.style.width=range.value+"%";});
+  range.addEventListener("change",()=>{topics[index].progress=Number(range.value);write("msb_topics",topics);if(cloudUser)scheduleCloudSync(300);renderTopics();});
+  const done=document.createElement("button");done.type="button";done.className=Number(t.progress)>=100?"secondary study-done":"study-mark-done";done.textContent=Number(t.progress)>=100?"✓ Completado":"Marcar completo";done.addEventListener("click",()=>{topics[index].progress=Number(t.progress)>=100?0:100;write("msb_topics",topics);if(cloudUser)scheduleCloudSync(250);renderTopics();});
+  controls.append(range,done);item.append(controls);
+  if(t.files){const source=document.createElement("div");source.className="muted small";source.textContent=t.files+" archivo(s) de origen";item.append(source);}
+  if(t.outline){const details=document.createElement("details");details.className="study-outline-details";const summary=document.createElement("summary");summary.textContent="Ver contenido del temario";const pre=document.createElement("pre");pre.textContent=t.outline;details.append(summary,pre);item.append(details);}
+  workspace.append(item);
  });
 }
 function renderVoiceRail(){
@@ -1696,13 +1753,21 @@ $("confirmDeleteAccount")?.addEventListener("click", async () => {
     if (authError) throw new Error("La contraseña no es correcta. No se eliminó nada.");
     const token = reauth.session?.access_token;
     if (!token) throw new Error("No se pudo renovar la sesión. Vuelve a iniciar sesión e inténtalo otra vez.");
-    const endpoint = (localStorage.getItem(MSB_AI_ENDPOINT_KEY) || "https://msb-ai-api.cristiandanielrdgz02.workers.dev").replace(/\/$/, "");
-    $("deleteAccountModalStatus").textContent = "Solicitando eliminación segura de tus datos…";
-    const response = await fetch(endpoint + "/account/delete", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
-      body: JSON.stringify({ confirm: true })
-    });
+    const endpoint = (localStorage.getItem(MSB_AI_ENDPOINT_KEY) || "https://msb-ai-api.cristiandanielrdgz02.workers.dev").trim().replace(/\/+$/, "");
+    let endpointUrl;
+    try { endpointUrl = new URL(endpoint); } catch { throw new Error("La dirección de la API de MSB no es válida. Revisa Configuración → API de IA."); }
+    if (endpointUrl.protocol !== "https:") throw new Error("La API de MSB debe usar una dirección HTTPS segura.");
+    $("deleteAccountModalStatus").textContent = "Conectando con el servicio seguro…";
+    let response;
+    try {
+      response = await fetch(endpointUrl.origin + endpointUrl.pathname.replace(/\/$/, "") + "/account/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+        body: JSON.stringify({ confirm: true })
+      });
+    } catch (networkError) {
+      throw new Error("No se pudo conectar con la API de MSB. Comprueba que el Worker esté activo y que su CORS permita el dominio de esta página. Prueba abrir " + endpointUrl.origin + "/health en otra pestaña. No se eliminó la cuenta.");
+    }
     const payload = await response.json().catch(()=>({}));
     if (!response.ok || !payload.ok) throw new Error(payload.error || "El servicio no pudo completar la eliminación.");
     clearTimeout(cloudSyncTimer); cloudSyncQueued = false;
