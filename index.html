@@ -188,7 +188,7 @@ footer{color:#858db5}
 @media(max-width:430px){.study-course-card{padding:13px}.study-topic-controls{gap:7px}.study-topic-controls button{padding:8px;font-size:11px}}
 
 
-/* MSB 5.5 — sistema visual editorial, navegación lateral y composición equilibrada */
+/* MSB 5.6 — sistema visual editorial, navegación lateral y composición equilibrada */
 :root{--msb-bg:#0a1020;--msb-panel:#141d35;--msb-line:#ffffff18;--msb-accent:#a78bfa;--msb-mint:#65e6c1}
 body{background:radial-gradient(ellipse at 15% 0%,#29204d 0,transparent 38%),radial-gradient(ellipse at 100% 65%,#102d3a 0,transparent 32%),#090f1e}
 header{border:1px solid #ffffff14;border-radius:0 0 26px 26px;background:linear-gradient(120deg,#171d3c,#142b3a);box-shadow:0 18px 45px #0003}
@@ -244,6 +244,11 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
  .nav-primary button,.nav-secondary button{font-size:12px;gap:7px;padding:0 10px}
 }
 
+
+.msb-confirm-overlay{display:none;position:fixed;inset:0;z-index:9500;background:#050817d9;backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:18px}.msb-confirm-overlay.open{display:flex}.msb-confirm-card{width:min(100%,470px);padding:26px;border:1px solid #ffffff25;border-radius:24px;background:linear-gradient(145deg,#202746,#111a30);box-shadow:0 28px 90px #0009}.msb-confirm-icon{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:#7c293b;color:#ffd8df;font-size:24px;font-weight:900}.msb-confirm-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:20px}.msb-confirm-actions button{min-width:120px}.rail-mini-list{margin-top:8px}.rail-mini-item{padding:8px 0;border-top:1px solid #ffffff14;font-size:12px}.rail-course{padding:12px;margin:9px 0;border:1px solid #ffffff18;border-radius:14px;background:#ffffff08}.rail-course-head{display:flex;justify-content:space-between;gap:8px;font-size:13px}.rail-course .study-progress{margin:8px 0 3px}.rail-voice-item{padding:10px 0;border-bottom:1px solid #ffffff14}.rail-voice-item b{display:block;font-size:13px}.rail-voice-item span{font-size:12px;color:#aeb8d2}
+#voiceTranscriptSearch{width:100%;margin:6px 0 12px}.saved-transcript{padding:12px;margin:8px 0;border:1px solid #ffffff18;border-radius:14px;background:#ffffff08}.saved-transcript summary{cursor:pointer;font-weight:700}.saved-transcript p{white-space:pre-wrap;font-size:13px;line-height:1.55;color:#d7dcef}
+@media(max-width:1119px){.msb-confirm-card{padding:22px}}
+
 </style>
 </head>
 <body>
@@ -291,14 +296,14 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
  <div class="headrow"><div class="logo">🧠</div><div><h1>Mi Segundo Cerebro</h1><p>Tu organizador personal · MSB 5.5</p></div></div>
  <div id="headerDashboard" class="header-dashboard">
   <div class="hello">¡Hola! Vamos paso a paso.</div><div style="color:#d5e0e9;font-size:13px">No tienes que resolverlo todo hoy. Solo elegir el siguiente paso.</div>
-  <div class="stats"><div class="stat"><strong id="pendingCount">0</strong><span>Pendientes abiertos</span></div><div class="stat"><strong id="doneCount">0</strong><span>Completados</span></div></div>
+
  </div>
 </header>
 <nav>
  <div class="nav-primary">
  <button class="active" data-tab="home">⌂ <span>Inicio</span></button><button data-tab="tasks">☑ <span>Pendientes</span></button><button data-tab="agenda">▦ <span>Agenda</span></button><button data-tab="study">▤ <span>Estudio</span></button><button data-tab="voice">◉ <span>Memoria de voz</span></button><button data-tab="account">⚙ <span>Cuenta</span></button>
  </div>
- <div class="nav-secondary"><div class="nav-section-label">HERRAMIENTAS</div><button data-tab="capture" class="nav-capture">＋ <span>Captura inteligente</span></button><div class="nav-footer"><span>MSB · Tu espacio</span><small>Organiza. Aprende. Avanza.</small></div></div>
+ <div class="nav-secondary"><div class="nav-footer"><span>MSB · Tu espacio</span><small>Organiza. Aprende. Avanza.</small></div></div>
 </nav>
 <button id="msbCaptureFab" type="button" aria-label="Capturar con MSB" title="Capturar con MSB">＋</button>
 <div id="msbCaptureSheet" role="dialog" aria-modal="true" aria-label="Capturar con MSB">
@@ -339,14 +344,30 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
  </div>
 </div>
 <aside id="desktopTaskRail" aria-label="Panel contextual de la sección">
- <section class="rail-context active" data-rail="home"><div class="rail-head"><strong>Tu resumen</strong></div><div class="rail-card"><span class="muted small">Pendientes abiertos</span><div class="rail-number" id="railHomePending">0</div></div><div class="rail-card"><span class="muted small">Completados</span><div class="rail-number" id="railHomeDone">0</div></div><div class="rail-card"><b>Un paso a la vez</b><span class="muted small">Elige una actividad pequeña y avanza sin saturarte.</span><button class="secondary rail-action" type="button" onclick="showTab('tasks')">Ver pendientes</button></div></section>
+ <section class="rail-context active" data-rail="home"><div class="rail-head"><strong>Tu resumen</strong></div><div class="rail-card"><span class="muted small">Pendientes abiertos</span><div class="rail-number" id="railHomePending">0</div></div><div class="rail-card"><span class="muted small">Completados</span><div class="rail-number" id="railHomeDone">0</div></div><div class="rail-card"><b>Actividad reciente</b><div id="railHomeRecent" class="rail-mini-list"><span class="muted small">Tus pendientes aparecerán aquí.</span></div></div><div class="rail-card"><b>Un paso a la vez</b><span class="muted small">Elige una actividad pequeña y avanza sin saturarte.</span><button class="secondary rail-action" type="button" onclick="showTab('tasks')">Ver pendientes</button></div></section>
  <section class="rail-context" data-rail="tasks"><div class="rail-head"><strong>Mis pendientes</strong><button type="button" class="secondary" id="railAddTask" title="Agregar tarea">＋</button></div><div id="railTaskList"><p class="muted small">Tus tareas aparecerán aquí.</p></div><button type="button" class="secondary rail-all" id="railViewAll">Ver todas las tareas</button></section>
  <section class="rail-context" data-rail="agenda"><div class="rail-head"><strong>Agenda rápida</strong></div><div class="rail-card"><b>Organiza tu tiempo</b><span class="muted small">Consulta tus clases, eventos y fechas importantes en el calendario.</span><button class="secondary rail-action" type="button" onclick="document.getElementById('calendarDatePicker')?.focus()">Ir al calendario</button></div><div class="rail-card"><b>Consejo</b><span class="muted small">Separa los horarios que se repiten de las actividades de una sola fecha.</span></div></section>
- <section class="rail-context" data-rail="study"><div class="rail-head"><strong>Espacio de estudio</strong></div><div class="rail-card"><b>Progreso de aprendizaje</b><span class="muted small">Divide cada curso en temas pequeños y actualiza su avance.</span></div><div class="rail-card"><b>Consejo de estudio</b><span class="muted small">Empieza por un tema concreto. Puedes guardar material sin asignarlo a una materia.</span><button class="secondary rail-action" type="button" onclick="document.getElementById('subject')?.focus()">Agregar tema</button></div></section>
- <section class="rail-context" data-rail="voice"><div class="rail-head"><strong>Memoria de voz</strong></div><div class="rail-card"><b>De audio a acciones</b><span class="muted small">Transcribe, revisa y decide qué información merece guardarse.</span></div><div class="rail-card"><b>Antes de guardar</b><span class="muted small">Comprueba nombres, fechas y tareas detectadas para evitar duplicados.</span></div></section>
+ <section class="rail-context" data-rail="study"><div class="rail-head"><strong>Mis materias</strong></div><div id="railStudyCourses"><p class="muted small">Tus materias y avances aparecerán aquí.</p></div><button class="secondary rail-action" type="button" onclick="document.getElementById('subject')?.focus()">＋ Agregar tema</button></section>
+ <section class="rail-context" data-rail="voice"><div class="rail-head"><strong>Audios por clase</strong></div><div id="railVoiceClasses"><p class="muted small">Tus grabaciones aparecerán aquí.</p></div><div class="rail-card"><b>Transcripciones guardadas</b><div id="railVoiceTranscriptCount" class="rail-number">0</div><span class="muted small">Puedes buscarlas en esta sección.</span></div></section>
  <section class="rail-context" data-rail="account"><div class="rail-head"><strong>Tu cuenta</strong></div><div class="rail-card"><b>Sincronización</b><span class="muted small">Usa la misma cuenta en tus dispositivos para mantener tus datos actualizados.</span></div><div class="rail-card"><b>Privacidad</b><span class="muted small">Tus registros deben permanecer separados de los de otras cuentas.</span></div></section>
  <section class="rail-context" data-rail="capture"><div class="rail-head"><strong>Captura inteligente</strong></div><div class="rail-card"><b>Sube varios archivos</b><span class="muted small">Arrástralos al recuadro o selecciónalos juntos. Revisa siempre la clasificación propuesta.</span></div></section>
 </aside>
+
+<div id="deleteAccountDialog" class="msb-confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="deleteDialogTitle">
+ <div class="msb-confirm-card">
+  <div id="deleteConfirmStep">
+   <div class="msb-confirm-icon">!</div><h2 id="deleteDialogTitle">¿Estás seguro de que quieres eliminar tu cuenta?</h2>
+   <p class="muted">Se eliminarán tu perfil y los datos asociados. Esta acción no se puede deshacer.</p>
+   <div class="msb-confirm-actions"><button id="cancelDeleteAccount" class="secondary" type="button">Cancelar</button><button id="continueDeleteAccount" class="danger" type="button">Sí, continuar</button></div>
+  </div>
+  <div id="deletePasswordStep" class="hidden">
+   <h2>Confirma tu contraseña</h2><p class="muted">Por seguridad, vuelve a escribir tu contraseña para completar la eliminación.</p>
+   <label for="deleteAccountPassword">Contraseña actual</label><input id="deleteAccountPassword" type="password" autocomplete="current-password" placeholder="Tu contraseña actual">
+   <p id="deleteAccountModalStatus" class="muted small" aria-live="polite"></p>
+   <div class="msb-confirm-actions"><button id="backDeleteAccount" class="secondary" type="button">Atrás</button><button id="confirmDeleteAccount" class="danger" type="button">Eliminar definitivamente</button></div>
+  </div>
+ </div>
+</div>
 <main>
 
 <section id="capture" class="panel">
@@ -398,9 +419,8 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
   <div class="profile-card">
    <div class="profile-avatar" id="profileAvatar">MS</div>
    <div class="profile-fields">
-    <label for="profileFullName">Nombre de tu perfil</label>
-    <input id="profileFullName" type="text" maxlength="70" placeholder="¿Cómo quieres que te llamemos?">
-    <button id="saveProfileName" type="button" class="secondary">Guardar nombre</button>
+    <div id="profileNameSaved" class="hidden"><strong id="profileNameLabel"></strong><button id="editProfileName" type="button" class="secondary">Editar nombre</button></div>
+    <div id="profileNameEditor"><label for="profileFullName">Nombre de tu perfil</label><input id="profileFullName" type="text" maxlength="70" placeholder="¿Cómo quieres que te llamemos?"><button id="saveProfileName" type="button" class="secondary">Guardar nombre</button></div>
     <p id="profileStatus" class="muted small" aria-live="polite"></p>
    </div>
   </div>
@@ -412,9 +432,7 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
   <div class="danger-zone">
    <h3>Zona de seguridad</h3>
    <p class="muted small">Eliminar tu cuenta borrará tu perfil y los datos asociados a ella. Esta acción no se puede deshacer.</p>
-   <label for="deleteAccountPassword">Confirma tu contraseña para continuar</label>
-   <input id="deleteAccountPassword" type="password" autocomplete="current-password" placeholder="Tu contraseña actual">
-   <button id="deleteAccountBtn" class="danger" type="button">Eliminar mi cuenta permanentemente</button>
+   <button id="deleteAccountBtn" class="danger" type="button">Eliminar cuenta</button>
    <p id="deleteAccountStatus" class="muted small" aria-live="polite"></p>
   </div>
  </div>
@@ -425,7 +443,7 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
 
 <section id="home" class="panel active">
  <h2>Tu centro de control</h2>
- <div class="card"><h3>¿Qué hacemos ahora?</h3><p class="muted">Elige una tarea pequeña. Si tienes muchas cosas en la cabeza, empieza por sacar una de ellas.</p><button onclick="showTab('tasks')">Ver mis pendientes →</button></div>
+ 
  <div class="grid">
   <div class="tile" onclick="showTab('tasks')">📋<b>Pendientes</b><span class="muted">Tareas, trabajos y fechas.</span></div>
   <div class="tile" onclick="showTab('agenda')">📅<b>Agenda</b><span class="muted">Clases y recordatorios.</span></div>
@@ -621,11 +639,11 @@ Opción D"></textarea>
  <div class="card">
   <h3>1. Elige el tipo de grabación</h3>
   <div class="grid"><button class="secondary" id="shortMode">🎙️ Fragmento</button><button class="secondary" id="fullMode">🔴 Clase completa</button></div>
-  <p class="muted" id="recordMode">Modo seleccionado: fragmento.</p>
+  <p class="muted" id="recordMode">Modo seleccionado: fragmento.</p><label for="voiceClassName">Clase o materia de este audio</label><input id="voiceClassName" type="text" maxlength="80" placeholder="Ej. Microbiología, Anatomía…">
   <div class="row"><button id="recordStart">Iniciar grabación</button><button class="danger" id="recordStop" disabled>Detener</button></div>
   <p id="recordStatus" class="muted">La grabación está detenida.</p><div id="recordings" class="filelist"></div>
   <div id="voiceTranscriptPanel" class="ocr-result hidden"><h3>Transcripción de la grabación</h3><p class="muted small">Revisa y corrige la transcripción antes de detectar compromisos.</p><textarea id="voiceTranscript" rows="9" placeholder="La transcripción aparecerá aquí..."></textarea><div class="row" style="flex-wrap:wrap"><button id="detectVoiceTasks">Detectar tareas mencionadas</button><button id="saveVoiceTranscript" class="secondary">Guardar y sincronizar transcripción</button></div><div id="voiceTaskReview"></div></div>
-  <h3>Grabaciones guardadas en la nube</h3><p class="muted small">Estas grabaciones estarán disponibles en cualquier dispositivo donde inicies sesión.</p><div id="cloudRecordings" class="filelist"><p class="muted small">Inicia sesión para ver tus grabaciones sincronizadas.</p></div><label for="existingAudio">Subir una grabación que ya tenías guardada</label><input id="existingAudio" type="file" accept="audio/*"><button id="uploadExistingAudio" class="secondary">Guardar audio existente en la nube</button>
+  <h3>Transcripciones guardadas</h3><input id="voiceTranscriptSearch" type="search" placeholder="Buscar en tus transcripciones…" aria-label="Buscar transcripciones"><div id="savedVoiceTranscripts" class="filelist"><p class="muted small">Tus transcripciones aparecerán aquí.</p></div><h3>Grabaciones guardadas en la nube</h3><p class="muted small">Estas grabaciones estarán disponibles en cualquier dispositivo donde inicies sesión.</p><div id="cloudRecordings" class="filelist"><p class="muted small">Inicia sesión para ver tus grabaciones sincronizadas.</p></div><label for="existingAudio">Subir una grabación que ya tenías guardada</label><input id="existingAudio" type="file" accept="audio/*"><button id="uploadExistingAudio" class="secondary">Guardar audio existente en la nube</button>
  </div>
  <div class="card">
   <h3>2. Guarda un momento importante</h3><p class="muted">Mientras grabas, marca el instante para encontrarlo después.</p>
@@ -698,6 +716,10 @@ async function cloudRefreshSession() {
     const profileName = String(cloudUser.user_metadata?.full_name || "").trim();
     const profileInput = document.getElementById("profileFullName");
     if (profileInput && document.activeElement !== profileInput) profileInput.value = profileName;
+    const savedName = document.getElementById("profileNameSaved");
+    const nameEditor = document.getElementById("profileNameEditor");
+    const nameLabel = document.getElementById("profileNameLabel");
+    if (savedName && nameEditor) { savedName.classList.toggle("hidden", !profileName); nameEditor.classList.toggle("hidden", !!profileName); if(nameLabel) nameLabel.textContent = profileName ? "Nombre guardado: " + profileName : ""; }
     const avatar = document.getElementById("profileAvatar");
     if (avatar) avatar.textContent = profileName ? profileName.split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase() : "MS";
     document.getElementById("cloudUser").textContent = (profileName ? profileName + " · " : "") + cloudUser.email;
@@ -705,6 +727,7 @@ async function cloudRefreshSession() {
     if (hello) hello.textContent = "¡Hola" + (profileName ? ", " + profileName.split(/\s+/)[0] : "") + "! Vamos paso a paso.";
     cloudMessage("Cuenta conectada. Pendientes, evidencias, horarios, temarios, exámenes, transcripciones, grabaciones y biblioteca se sincronizan cuando hay conexión.");
     if(typeof loadCloudRecordings==="function") await loadCloudRecordings();
+    if(typeof renderSavedVoiceTranscripts==="function") renderSavedVoiceTranscripts();
     setupTaskRealtime();
     scheduleCloudSync(250);
     setTimeout(()=>window.msbMaybeShowWelcome?.(),350);
@@ -1256,7 +1279,7 @@ document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()
 $("railViewAll")?.addEventListener('click',()=>showTab('tasks'));$("railAddTask")?.addEventListener('click',()=>{showTab('tasks');setTimeout(()=>$("taskName")?.focus(),150)});
 function renderTasks(){
  if(typeof calendarRender==='function')calendarRender();
- $('pendingCount').textContent=tasks.filter(t=>!t.done).length;$('doneCount').textContent=tasks.filter(t=>t.done).length;const rhp=$('railHomePending'),rhd=$('railHomeDone');if(rhp)rhp.textContent=tasks.filter(t=>!t.done).length;if(rhd)rhd.textContent=tasks.filter(t=>t.done).length;$('taskBadge').textContent=tasks.length+' tareas';$('taskList').innerHTML='';
+ if($('pendingCount'))$('pendingCount').textContent=tasks.filter(t=>!t.done).length;if($('doneCount'))$('doneCount').textContent=tasks.filter(t=>t.done).length;const rhp=$('railHomePending'),rhd=$('railHomeDone');if(rhp)rhp.textContent=tasks.filter(t=>!t.done).length;if(rhd)rhd.textContent=tasks.filter(t=>t.done).length;const recent=$('railHomeRecent');if(recent){recent.innerHTML='';const list=tasks.filter(t=>!t.done).slice(0,4);if(!list.length)recent.innerHTML='<span class="muted small">No tienes pendientes abiertos.</span>';else list.forEach(t=>{const row=document.createElement('div');row.className='rail-mini-item';row.textContent=t.name;recent.append(row)});} $('taskBadge').textContent=tasks.length+' tareas';$('taskList').innerHTML='';
  if(!tasks.length){$('taskList').innerHTML='<p class="muted">No tienes pendientes registrados. ¡Puedes agregar uno!</p>';const emptyRail=$("railTaskList");if(emptyRail)emptyRail.innerHTML='<p class="muted small">No tienes pendientes abiertos. ¡Buen trabajo!</p>';updateTaskSelectionUI();return}
  tasks.forEach(t=>{let d=document.createElement('div');d.className='task'+(t.done?' done':'');
  let pick=document.createElement('input');pick.type='checkbox';pick.className='task-select';pick.checked=selectedTaskIds.has(String(t.id));pick.setAttribute('aria-label','Seleccionar '+t.name);pick.onchange=()=>{if(pick.checked)selectedTaskIds.add(String(t.id));else selectedTaskIds.delete(String(t.id));updateTaskSelectionUI()};
@@ -1376,6 +1399,7 @@ $('addClass').onclick=()=>{
  $('className').value='';$('classStart').value='';$('classEnd').value='';
  document.querySelectorAll('input[name="classDays"]').forEach(x=>x.checked=false);
  renderClasses();
+ renderStudyRail();
 };
 
 // Calendario académico visual: utiliza las clases y pendientes de la cuenta activa.
@@ -1451,7 +1475,29 @@ function renderTopics(){
   });
   root.append(course);
  });
+ renderStudyRail();
 }
+function renderStudyRail(){
+ const box=$("railStudyCourses");if(!box)return;box.innerHTML="";
+ const groups=new Map();classes.forEach(c=>{const n=(c.name||"Sin materia").trim();if(n&&!groups.has(n))groups.set(n,[])});
+ topics.forEach(t=>{const n=(t.subject||"Aprendizaje general").trim()||"Aprendizaje general";if(!groups.has(n))groups.set(n,[]);groups.get(n).push(t)});
+ if(!groups.size){box.innerHTML='<p class="muted small">Aún no tienes materias. Agrega una clase o tema para ver tu progreso.</p>';return;}
+ groups.forEach((items,name)=>{const pct=items.length?Math.round(items.reduce((a,t)=>a+Math.max(0,Math.min(100,Number(t.progress)||0)),0)/items.length):0;const card=document.createElement("div");card.className="rail-course";const head=document.createElement("div");head.className="rail-course-head";const label=document.createElement("b");label.textContent=name;const value=document.createElement("strong");value.textContent=pct+"%";head.append(label,value);const track=document.createElement("div");track.className="study-progress";const fill=document.createElement("span");fill.style.width=pct+"%";track.append(fill);const sub=document.createElement("span");sub.className="muted small";sub.textContent=items.length+" tema(s) registrado(s)";card.append(head,track,sub);box.append(card);});
+}
+function renderVoiceRail(){
+ const box=$("railVoiceClasses");if(!box)return;box.innerHTML="";const recs=window.msbCloudRecordingsCache||[];const groups=new Map();
+ recs.forEach(r=>{const fromName=String(r.file_name||"").match(/^clase-(.+?)_\d{4}-\d{2}-\d{2}T/i)?.[1]?.replace(/_/g," ");const name=String(r.subject||r.class_name||r.course_name||fromName||"Sin materia asignada").trim();groups.set(name,(groups.get(name)||0)+1)});
+ if(!groups.size)box.innerHTML='<p class="muted small">Todavía no hay audios guardados. Cuando agregues grabaciones, aparecerán agrupadas por materia si tienen esa información.</p>';
+ else groups.forEach((count,name)=>{const row=document.createElement("div");row.className="rail-voice-item";const b=document.createElement("b");b.textContent=name;const span=document.createElement("span");span.textContent=count+" audio(s)";row.append(b,span);box.append(row)});
+ const saved=read("msb_voice_transcripts",[]);const count=$("railVoiceTranscriptCount");if(count)count.textContent=String(saved.length);
+}
+function renderSavedVoiceTranscripts(){
+ const box=$("savedVoiceTranscripts");if(!box)return;const query=String($("voiceTranscriptSearch")?.value||"").trim().toLocaleLowerCase("es");const saved=read("msb_voice_transcripts",[]).slice().sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));box.innerHTML="";
+ const filtered=saved.filter(t=>String(t.text||t.content||"").toLocaleLowerCase("es").includes(query));
+ if(!filtered.length){box.innerHTML='<p class="muted small">'+(query?'No hay transcripciones que coincidan con esa búsqueda.':'Todavía no hay transcripciones guardadas.')+'</p>';renderVoiceRail();return;}
+ filtered.forEach(t=>{const d=document.createElement("details");d.className="saved-transcript";const summary=document.createElement("summary");const date=t.created_at?new Date(t.created_at).toLocaleString():"Sin fecha";summary.textContent="Transcripción · "+date;const p=document.createElement("p");p.textContent=t.text||t.content||"";d.append(summary,p);box.append(d)});renderVoiceRail();
+}
+$("voiceTranscriptSearch")?.addEventListener("input",renderSavedVoiceTranscripts);
 $('saveTopic').onclick=()=>{let topic=$('topic').value.trim();if(!topic)return alert('Escribe el título o tema.');let f=$('studyFiles').files.length;topics.unshift({id:Date.now()+Math.random(),client_uid:msbNewUid(),subject:$('subject').value,topic,files:f,progress:0});write('msb_topics',topics);if(cloudUser)scheduleCloudSync(250);$('topic').value='';$('studyFiles').value='';renderTopics();alert(cloudUser?'Tema registrado y enviado a sincronización.':'Tema registrado localmente. Inicia sesión para sincronizarlo.')};
 let selectedMin=25,remaining=1500,interval=null;
 function showTimer(){let m=Math.floor(remaining/60),s=remaining%60;$('timer').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')}
@@ -1461,7 +1507,7 @@ $('timerReset').onclick=()=>{clearInterval(interval);interval=null;remaining=sel
 let recorder=null,stream=null,chunks=[],recordMode='fragmento',startedAt=0,marks=[];
 $('shortMode').onclick=()=>{if(recorder?.state==='recording')return;recordMode='fragmento';$('recordMode').textContent='Modo seleccionado: fragmento.'};
 $('fullMode').onclick=()=>{if(recorder?.state==='recording')return;recordMode='clase completa';$('recordMode').textContent='Modo seleccionado: clase completa.'};
-$('recordStart').onclick=async()=>{try{if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw new Error('Este navegador no permite grabar audio desde esta página. Prueba en Chrome y abre el archivo desde un contexto compatible.');stream=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];marks=[];$('markers').innerHTML='';recorder=new MediaRecorder(stream);recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=async()=>{let blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});let filename='clase-'+new Date().toISOString().replace(/[:.]/g,'-')+'.webm';let url=URL.createObjectURL(blob);let a=document.createElement('a');a.href=url;a.download=filename;a.textContent='Descargar grabación ('+recordMode+')';a.style.display='block';a.style.margin='8px 0';$('recordings').prepend(a);stream?.getTracks().forEach(t=>t.stop());$('recordStatus').textContent='Grabación lista. Transcribiendo con IA…';$('voiceTranscriptPanel').classList.remove('hidden');try{const transcript=await transcribeMSBAudio(blob);$('voiceTranscript').value=transcript;$('recordStatus').textContent=transcript?'Transcripción lista. Revísala y detecta tareas si corresponde.':'No se detectó voz clara en la grabación.';}catch(txErr){$('recordStatus').textContent='No se pudo transcribir: '+txErr.message+' La grabación descargada se conserva.';}if(cloudUser){try{const path=cloudUser.id+'/'+crypto.randomUUID()+'.webm';const {error:upErr}=await cloudClient.storage.from('voice-recordings').upload(path,blob,{contentType:blob.type||'audio/webm',upsert:false});if(upErr)throw upErr;const duration=Math.round((Date.now()-startedAt)/1000);const {error:metaErr}=await cloudClient.from('voice_recordings').insert({user_id:cloudUser.id,file_path:path,file_name:filename,recording_mode:recordMode,duration_seconds:duration,markers:marks.slice()});if(metaErr){await cloudClient.storage.from('voice-recordings').remove([path]);throw metaErr;}$('recordStatus').textContent='Grabación guardada en la nube. Ya podrás escucharla desde tu teléfono y computadora.';await loadCloudRecordings();}catch(err){$('recordStatus').textContent='No se pudo guardar en la nube: '+err.message+' Puedes descargar el audio como respaldo.';}}};startedAt=Date.now();recorder.start();$('recordStart').disabled=true;$('recordStop').disabled=false;$('markImportant').disabled=false;$('recordStatus').innerHTML='<span class="recording">● Grabando: '+recordMode+'</span>'}catch(e){alert(e.message)}};
+$('recordStart').onclick=async()=>{try{if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw new Error('Este navegador no permite grabar audio desde esta página. Prueba en Chrome y abre el archivo desde un contexto compatible.');stream=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];marks=[];$('markers').innerHTML='';recorder=new MediaRecorder(stream);recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=async()=>{let blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});let classLabel=String($('voiceClassName')?.value||'').trim();let safeClass=classLabel?classLabel.replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ _-]/g,'').replace(/\s+/g,'_')+'_':'sin_materia_';let filename='clase-'+safeClass+new Date().toISOString().replace(/[:.]/g,'-')+'.webm';let url=URL.createObjectURL(blob);let a=document.createElement('a');a.href=url;a.download=filename;a.textContent='Descargar grabación ('+recordMode+')';a.style.display='block';a.style.margin='8px 0';$('recordings').prepend(a);stream?.getTracks().forEach(t=>t.stop());$('recordStatus').textContent='Grabación lista. Transcribiendo con IA…';$('voiceTranscriptPanel').classList.remove('hidden');try{const transcript=await transcribeMSBAudio(blob);$('voiceTranscript').value=transcript;$('recordStatus').textContent=transcript?'Transcripción lista. Revísala y detecta tareas si corresponde.':'No se detectó voz clara en la grabación.';}catch(txErr){$('recordStatus').textContent='No se pudo transcribir: '+txErr.message+' La grabación descargada se conserva.';}if(cloudUser){try{const path=cloudUser.id+'/'+crypto.randomUUID()+'.webm';const {error:upErr}=await cloudClient.storage.from('voice-recordings').upload(path,blob,{contentType:blob.type||'audio/webm',upsert:false});if(upErr)throw upErr;const duration=Math.round((Date.now()-startedAt)/1000);const {error:metaErr}=await cloudClient.from('voice_recordings').insert({user_id:cloudUser.id,file_path:path,file_name:filename,recording_mode:recordMode,duration_seconds:duration,markers:marks.slice()});if(metaErr){await cloudClient.storage.from('voice-recordings').remove([path]);throw metaErr;}$('recordStatus').textContent='Grabación guardada en la nube. Ya podrás escucharla desde tu teléfono y computadora.';await loadCloudRecordings();}catch(err){$('recordStatus').textContent='No se pudo guardar en la nube: '+err.message+' Puedes descargar el audio como respaldo.';}}};startedAt=Date.now();recorder.start();$('recordStart').disabled=true;$('recordStop').disabled=false;$('markImportant').disabled=false;$('recordStatus').innerHTML='<span class="recording">● Grabando: '+recordMode+'</span>'}catch(e){alert(e.message)}};
 $('recordStop').onclick=()=>{if(recorder&&recorder.state==='recording'){recorder.stop();$('recordStart').disabled=false;$('recordStop').disabled=true;$('markImportant').disabled=true}};
 $('markImportant').onclick=()=>{if(!recorder||recorder.state!=='recording')return;let sec=Math.floor((Date.now()-startedAt)/1000);let m=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');marks.push(m);let p=document.createElement('p');p.textContent='⭐ Momento importante · '+m;$('markers').append(p)};
 function showAuthNotice(title,message,kind='error'){
@@ -1589,26 +1635,40 @@ $("saveProfileName")?.addEventListener("click", async () => {
     $("cloudUser").textContent = name + " · " + cloudUser.email;
     const hello = document.querySelector("header .hello");
     if (hello) hello.textContent = "¡Hola, " + name.split(/\s+/)[0] + "! Vamos paso a paso.";
-    $("profileStatus").textContent = "Nombre actualizado y asociado a tu cuenta.";
+    $("profileStatus").textContent = "Nombre guardado en tu cuenta. Se mantendrá al volver a iniciar sesión.";
+    $("profileNameLabel").textContent = "Nombre guardado: " + name;
+    $("profileNameSaved").classList.remove("hidden");
+    $("profileNameEditor").classList.add("hidden");
   } catch (e) { $("profileStatus").textContent = "No se pudo guardar: " + e.message; }
   finally { button.disabled = false; }
 });
+$("editProfileName")?.addEventListener("click",()=>{ $("profileNameSaved").classList.add("hidden"); $("profileNameEditor").classList.remove("hidden"); $("profileFullName").focus(); });
 
-$("deleteAccountBtn")?.addEventListener("click", async () => {
+$("deleteAccountBtn")?.addEventListener("click", () => {
+  if (!cloudUser) return;
+  $("deleteConfirmStep").classList.remove("hidden");
+  $("deletePasswordStep").classList.add("hidden");
+  $("deleteAccountPassword").value="";
+  $("deleteAccountModalStatus").textContent="";
+  $("deleteAccountDialog").classList.add("open");
+});
+$("cancelDeleteAccount")?.addEventListener("click",()=>$("deleteAccountDialog").classList.remove("open"));
+$("backDeleteAccount")?.addEventListener("click",()=>{ $("deletePasswordStep").classList.add("hidden"); $("deleteConfirmStep").classList.remove("hidden"); });
+$("continueDeleteAccount")?.addEventListener("click",()=>{ $("deleteConfirmStep").classList.add("hidden"); $("deletePasswordStep").classList.remove("hidden"); $("deleteAccountPassword").focus(); });
+$("confirmDeleteAccount")?.addEventListener("click", async () => {
   if (!cloudUser) return;
   const password = $("deleteAccountPassword").value;
-  if (!password) { $("deleteAccountStatus").textContent = "Escribe tu contraseña actual para confirmar."; return; }
-  if (!confirm("¿Eliminar permanentemente tu cuenta y sus datos? Esta acción no se puede deshacer.")) return;
+  if (!password) { $("deleteAccountModalStatus").textContent = "Escribe tu contraseña actual para confirmar."; return; }
   const email = cloudUser.email;
   const button = $("deleteAccountBtn"); button.disabled = true;
-  $("deleteAccountStatus").textContent = "Verificando tu identidad…";
+  $("deleteAccountModalStatus").textContent = "Verificando tu identidad…";
   try {
     const { data: reauth, error: authError } = await cloudClient.auth.signInWithPassword({ email, password });
     if (authError) throw new Error("La contraseña no es correcta. No se eliminó nada.");
     const token = reauth.session?.access_token;
     if (!token) throw new Error("No se pudo renovar la sesión. Vuelve a iniciar sesión e inténtalo otra vez.");
     const endpoint = (localStorage.getItem(MSB_AI_ENDPOINT_KEY) || "https://msb-ai-api.cristiandanielrdgz02.workers.dev").replace(/\/$/, "");
-    $("deleteAccountStatus").textContent = "Solicitando eliminación segura de tus datos…";
+    $("deleteAccountModalStatus").textContent = "Solicitando eliminación segura de tus datos…";
     const response = await fetch(endpoint + "/account/delete", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
@@ -1637,10 +1697,11 @@ $("deleteAccountBtn")?.addEventListener("click", async () => {
     } catch (localErr) { console.warn("No se pudo limpiar la caché local de archivos:", localErr); }
     await cloudClient.auth.signOut();
     cloudUser = null; activeLocalUserId = null;
-    $("deleteAccountStatus").textContent = "Cuenta eliminada. Cerrando sesión…";
+    $("deleteAccountModalStatus").textContent = "Cuenta eliminada. Cerrando sesión…";
+    $("deleteAccountDialog").classList.remove("open");
     alert("Tu cuenta y los datos asociados en la nube fueron eliminados.");
     location.reload();
-  } catch (e) { $("deleteAccountStatus").textContent = e.message; }
+  } catch (e) { $("deleteAccountModalStatus").textContent = e.message; }
   finally { button.disabled = false; }
 });
 
@@ -1684,6 +1745,7 @@ async function loadCloudRecordings(userId = cloudUser?.id){
   const {data,error}=await cloudClient.from("voice_recordings").select("*").eq("user_id",userId).order("created_at",{ascending:false});
   if(cloudUser?.id !== userId)return;
   if(error){box.innerHTML='<p class="muted small">No se pudieron cargar las grabaciones: '+escapeHtml(error.message)+'</p>';return;}
+  window.msbCloudRecordingsCache=data||[];renderVoiceRail();
   box.innerHTML="";
   if(!data?.length){box.innerHTML='<p class="muted small">Todavía no hay grabaciones guardadas en la nube.</p>';return;}
   for(const rec of data){
@@ -1880,7 +1942,7 @@ function renderVoiceTaskReview(tasksFound){
  const save=document.createElement("button");save.textContent="Guardar tareas seleccionadas";save.onclick=()=>{let added=0;host.querySelectorAll("[data-voice-task]").forEach(row=>{const f=row._fields;if(!f.check.checked||!f.name.value.trim())return;const t=row._task;tasks.unshift({id:Date.now()+Math.random(),client_uid:crypto.randomUUID?crypto.randomUUID():"msb-"+Date.now(),name:f.name.value.trim(),subject:f.subject.value.trim(),date:f.date.value||"",type:t.task_type||"Tarea",done:false});added++;});write("msb_tasks",tasks);renderTasks();scheduleCloudSync(100);host.innerHTML="Se guardaron "+added+" tarea(s).";};host.append(save);
 }
 $("detectVoiceTasks").onclick=async()=>{const text=$("voiceTranscript").value.trim();if(!text)return alert("Primero transcribe o pega una transcripción.");const b=$("detectVoiceTasks");b.disabled=true;b.textContent="Detectando compromisos…";try{const ai=await callMSBCloudAI({mode:"voice_tasks",sourceText:text,instruction:"Detecta tareas, entregas, lecturas y exámenes que el docente o estudiante mencione explícitamente. Conserva fechas y materias solo si se dijeron claramente."});renderVoiceTaskReview(Array.isArray(ai.tasks)?ai.tasks:[]);}catch(e){alert("No se pudieron detectar tareas: "+e.message);}finally{b.disabled=false;b.textContent="Detectar tareas mencionadas";}};
-$("saveVoiceTranscript").onclick=()=>{const text=$("voiceTranscript").value.trim();if(!text)return alert("No hay transcripción para guardar.");const saved=read("msb_voice_transcripts",[]);saved.unshift({client_uid:msbNewUid(),created_at:new Date().toISOString(),text});write("msb_voice_transcripts",saved.slice(0,50));scheduleCloudSync(100);alert("Transcripción guardada. Se sincronizará con tus otros dispositivos cuando haya conexión.");};
+$("saveVoiceTranscript").onclick=()=>{const text=$("voiceTranscript").value.trim();if(!text)return alert("No hay transcripción para guardar.");const saved=read("msb_voice_transcripts",[]);saved.unshift({client_uid:msbNewUid(),created_at:new Date().toISOString(),text});write("msb_voice_transcripts",saved.slice(0,50));scheduleCloudSync(100);renderSavedVoiceTranscripts();alert("Transcripción guardada. Se sincronizará con tus otros dispositivos cuando haya conexión.");};
 
 async function checkMSBAI(showAlert=false){
   const endpoint=msbAIEndpoint();
@@ -2375,6 +2437,8 @@ renderTasks();renderClasses();renderTopics();showTimer();calendarRender();
  if(!welcome||!help)return;
  const releaseKey='msb_onboarding_release_v2';
  const closeWelcome=()=>{welcome.classList.remove('open');try{localStorage.setItem(releaseKey,'5.2')}catch{}};
+ document.getElementById('msbCaptureFab')?.addEventListener('click',()=>showTab('capture'));
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('deleteAccountDialog')?.classList.remove('open')});
  document.getElementById('msbWelcomeSkip')?.addEventListener('click',closeWelcome);
  document.getElementById('msbWelcomeStart')?.addEventListener('click',closeWelcome);
  document.getElementById('msbHelpFab')?.addEventListener('click',()=>help.classList.add('open'));
