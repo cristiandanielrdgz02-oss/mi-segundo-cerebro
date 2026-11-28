@@ -9,7 +9,7 @@
 <link rel="icon" href="/icons/icon-192.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/icon-192.svg">
 
-<title>Mi Segundo Cerebro 5.3</title>
+<title>Mi Segundo Cerebro 5.4</title>
 <style>
 :root{--navy:#20364d;--blue:#315b79;--bg:#f4f6f8;--card:#fff;--ink:#182534;--muted:#667586;--line:#e4e9ee;--green:#287653;--amber:#9b6818}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -29,7 +29,7 @@ button.secondary{background:#eaf0f4;color:#29445b}button.danger{background:#fff0
 button:disabled{opacity:.45;cursor:not-allowed}
 input,select,textarea{width:100%;padding:12px;border:1px solid #d9e1e8;border-radius:11px;font:inherit;background:white;color:var(--ink);margin:5px 0 10px}
 textarea{min-height:85px;resize:vertical}label{font-size:13px;font-weight:650;color:#415365}
-.task{display:flex;align-items:flex-start;gap:12px;padding:14px 12px;border:1px solid var(--line);border-left:5px solid #d69a36;border-radius:13px;margin:9px 0;background:#fff}.task.done{border-left-color:#287653;background:#f7fbf8}.task input{width:21px;height:21px;accent-color:#287653;flex:0 0 auto;margin:2px 0 0}.taskname{font-weight:650}.upload-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.upload-choice{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;border:1px solid #cbd7e1;border-radius:14px;background:#f7fafc;color:#29445b;font-weight:700;padding:12px;text-align:center}.upload-choice:active{background:#eaf1f6}.upload-hint{font-size:12px;color:var(--muted);margin-top:5px}.task:last-child{border:0}.task input{width:auto;margin:4px 0 0}.task.done .taskname{text-decoration:line-through;color:#83909c}
+.task{display:flex;align-items:flex-start;gap:12px;padding:14px 12px;border:1px solid var(--line);border-left:5px solid #d69a36;border-radius:13px;margin:9px 0;background:#fff}.task.done{border-left-color:#287653;background:#f7fbf8}.task input{width:21px;height:21px;accent-color:#287653;flex:0 0 auto;margin:2px 0 0}.taskname{font-weight:650}.upload-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.upload-choice{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;border:1px solid #cbd7e1;border-radius:14px;background:#f7fafc;color:#29445b;font-weight:700;padding:12px;text-align:center}.upload-choice:active{background:#eaf1f6}.upload-actions{grid-template-columns:1fr}.upload-actions .upload-choice:nth-child(2){display:none!important}.upload-actions .upload-choice:first-child{width:100%}.upload-hint{font-size:12px;color:var(--muted);margin-top:5px}.task:last-child{border:0}.task input{width:auto;margin:4px 0 0}.task.done .taskname{text-decoration:line-through;color:#83909c}
 .pill{font-size:11px;padding:4px 8px;border-radius:30px;background:#eaf3ee;color:var(--green);font-weight:700}.pill.amber{background:#fff3df;color:var(--amber)}
 #classList>.card{box-shadow:none;background:#fbfcfd}.class-session{border-top:1px solid var(--line)}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tile{background:#f7f9fb;border:1px solid var(--line);border-radius:14px;padding:14px}.tile b{display:block;margin:5px 0}
@@ -153,6 +153,13 @@ footer{color:#858db5}
 .auth-card h2{font-size:26px}.auth-card input{min-height:50px;font-size:16px}.auth-card .auth-actions button{min-height:48px;font-size:15px}
 .quiz-progress-panel{padding:13px 14px;margin:12px 0;border:1px solid #ffffff20;border-radius:15px;background:#0d1530}.quiz-progress{height:10px;margin:10px 0}.quiz-progress>div{width:35%;background:linear-gradient(90deg,#39c9ff,#a46bff);animation:quizPulse 1.25s ease-in-out infinite alternate}.quiz-progress.done>div{width:100%;animation:none}@keyframes quizPulse{from{transform:translateX(-15%);opacity:.7}to{transform:translateX(180%);opacity:1}}
 #desktopTaskRail{display:none}
+.msb-dropzone{border:2px dashed #8e78d9;border-radius:18px;padding:24px 18px;text-align:center;background:linear-gradient(145deg,#211d45,#141c39);transition:.18s;cursor:pointer}
+@media(min-width:700px){#msbCaptureCamera{display:none!important}}
+.msb-dropzone.dragover{border-color:#55e3bc;background:#153b3a;box-shadow:0 0 0 4px #38d99b22}
+.msb-dropzone .drop-icon{font-size:34px;display:block;margin-bottom:7px}.msb-dropzone strong{display:block;color:#fff}.msb-dropzone small{display:block;color:#b9b9dc;margin:6px 0 12px}.msb-drop-actions{display:flex;justify-content:center;gap:9px;flex-wrap:wrap}
+#masterFiles{display:none!important}.rail-context{display:none}.rail-context.active{display:block}.rail-context .rail-card{padding:13px;margin:10px 0;border:1px solid #ffffff18;border-radius:14px;background:#ffffff08}.rail-context .rail-card b{display:block;margin-bottom:5px}.rail-context .rail-number{font-size:25px;font-weight:800;color:#c9aaff}.rail-context .rail-action{width:100%;margin-top:8px}
+@media(min-width:1120px){body.authenticated #desktopTaskRail{width:292px}body.authenticated main{margin-right:337px}body.authenticated header,body.authenticated nav{margin-right:332px}}
+
 @media(min-width:1120px){body.authenticated #desktopTaskRail{display:block;position:fixed;right:22px;top:112px;bottom:24px;width:270px;overflow:auto;padding:17px;border:1px solid #ffffff1c;border-radius:21px;background:linear-gradient(145deg,#171e3aF2,#10172ff2);box-shadow:0 12px 35px #0006;z-index:4}body.authenticated main{margin-left:max(20px,calc((100vw - 900px)/2 - 130px));margin-right:315px;max-width:900px}body.authenticated header,body.authenticated nav{margin-right:310px}.rail-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.rail-head strong{font-size:16px}.rail-task{padding:11px 9px;margin:8px 0;border:1px solid #ffffff18;border-left:3px solid #a16bff;border-radius:12px;background:#ffffff08}.rail-task b{display:block;font-size:13px}.rail-task small{display:block;color:#aeb5d3;margin-top:3px}.rail-all{width:100%;margin-top:10px}}
 @media(max-width:1119px){#desktopTaskRail{display:none!important}}
 
@@ -212,7 +219,7 @@ footer{color:#858db5}
 </div>
 
 <header>
- <div class="headrow"><div class="logo">🧠</div><div><h1>Mi Segundo Cerebro</h1><p>Tu organizador personal · MSB 5.3</p></div></div>
+ <div class="headrow"><div class="logo">🧠</div><div><h1>Mi Segundo Cerebro</h1><p>Tu organizador personal · MSB 5.4</p></div></div>
  <div id="headerDashboard" class="header-dashboard">
   <div class="hello">¡Hola! Vamos paso a paso.</div><div style="color:#d5e0e9;font-size:13px">No tienes que resolverlo todo hoy. Solo elegir el siguiente paso.</div>
   <div class="stats"><div class="stat"><strong id="pendingCount">0</strong><span>Pendientes abiertos</span></div><div class="stat"><strong id="doneCount">0</strong><span>Completados</span></div></div>
@@ -227,9 +234,8 @@ footer{color:#858db5}
   <div class="row between"><h3 style="margin:0">Capturar con MSB</h3><button id="msbCaptureClose" class="secondary" type="button" aria-label="Cerrar">✕</button></div>
   <p class="muted">¿Qué deseas agregar? MSB analizará el contenido y sugerirá dónde organizarlo.</p>
   <button class="capture-action" id="msbCaptureCamera" type="button"><span class="capture-icon">📷</span><span><b>Tomar fotografía</b><small>Abrir la cámara del dispositivo</small></span></button>
-  <button class="capture-action" id="msbCaptureGallery" type="button"><span class="capture-icon">🖼️</span><span><b>Elegir foto o imagen</b><small>Seleccionar desde tu galería</small></span></button>
-  <button class="capture-action" id="msbCaptureFiles" type="button"><span class="capture-icon">📁</span><span><b>Seleccionar archivos</b><small>PDF, Word, PowerPoint, Excel y más</small></span></button>
-  <p class="muted small" style="margin-bottom:0">Podrás revisar la clasificación antes de guardar cualquier información.</p>
+  <button class="capture-action" id="msbCaptureFiles" type="button"><span class="capture-icon">📁</span><span><b>Elegir fotos o archivos</b><small>Selecciona uno o varios desde tu dispositivo</small></span></button>
+  <p class="muted small" style="margin-bottom:0">En computadora puedes elegir o arrastrar archivos. En móvil también puedes usar la cámara.</p>
  </div>
 </div>
 <input id="msbQuickCamera" type="file" accept="image/*" capture="environment" hidden>
@@ -263,7 +269,15 @@ footer{color:#858db5}
   <div class="msb-guide-actions"><button type="button" id="msbHelpClose">Cerrar</button><button type="button" id="msbReplayWelcome" class="secondary">Ver bienvenida</button></div>
  </div>
 </div>
-<aside id="desktopTaskRail" aria-label="Tareas pendientes"><div class="rail-head"><strong>Mis pendientes</strong><button type="button" class="secondary" id="railAddTask" title="Agregar tarea">＋</button></div><div id="railTaskList"><p class="muted small">Tus tareas aparecerán aquí.</p></div><button type="button" class="secondary rail-all" id="railViewAll">Ver todas las tareas</button></aside>
+<aside id="desktopTaskRail" aria-label="Panel contextual de la sección">
+ <section class="rail-context active" data-rail="home"><div class="rail-head"><strong>Tu resumen</strong></div><div class="rail-card"><span class="muted small">Pendientes abiertos</span><div class="rail-number" id="railHomePending">0</div></div><div class="rail-card"><span class="muted small">Completados</span><div class="rail-number" id="railHomeDone">0</div></div><div class="rail-card"><b>Un paso a la vez</b><span class="muted small">Elige una actividad pequeña y avanza sin saturarte.</span><button class="secondary rail-action" type="button" onclick="showTab('tasks')">Ver pendientes</button></div></section>
+ <section class="rail-context" data-rail="tasks"><div class="rail-head"><strong>Mis pendientes</strong><button type="button" class="secondary" id="railAddTask" title="Agregar tarea">＋</button></div><div id="railTaskList"><p class="muted small">Tus tareas aparecerán aquí.</p></div><button type="button" class="secondary rail-all" id="railViewAll">Ver todas las tareas</button></section>
+ <section class="rail-context" data-rail="agenda"><div class="rail-head"><strong>Agenda rápida</strong></div><div class="rail-card"><b>Organiza tu tiempo</b><span class="muted small">Consulta tus clases, eventos y fechas importantes en el calendario.</span><button class="secondary rail-action" type="button" onclick="document.getElementById('calendarDatePicker')?.focus()">Ir al calendario</button></div><div class="rail-card"><b>Consejo</b><span class="muted small">Separa los horarios que se repiten de las actividades de una sola fecha.</span></div></section>
+ <section class="rail-context" data-rail="study"><div class="rail-head"><strong>Espacio de estudio</strong></div><div class="rail-card"><b>Progreso de aprendizaje</b><span class="muted small">Divide cada curso en temas pequeños y actualiza su avance.</span></div><div class="rail-card"><b>Consejo de estudio</b><span class="muted small">Empieza por un tema concreto. Puedes guardar material sin asignarlo a una materia.</span><button class="secondary rail-action" type="button" onclick="document.getElementById('subject')?.focus()">Agregar tema</button></div></section>
+ <section class="rail-context" data-rail="voice"><div class="rail-head"><strong>Memoria de voz</strong></div><div class="rail-card"><b>De audio a acciones</b><span class="muted small">Transcribe, revisa y decide qué información merece guardarse.</span></div><div class="rail-card"><b>Antes de guardar</b><span class="muted small">Comprueba nombres, fechas y tareas detectadas para evitar duplicados.</span></div></section>
+ <section class="rail-context" data-rail="account"><div class="rail-head"><strong>Tu cuenta</strong></div><div class="rail-card"><b>Sincronización</b><span class="muted small">Usa la misma cuenta en tus dispositivos para mantener tus datos actualizados.</span></div><div class="rail-card"><b>Privacidad</b><span class="muted small">Tus registros deben permanecer separados de los de otras cuentas.</span></div></section>
+ <section class="rail-context" data-rail="capture"><div class="rail-head"><strong>Captura inteligente</strong></div><div class="rail-card"><b>Sube varios archivos</b><span class="muted small">Arrástralos al recuadro o selecciónalos juntos. Revisa siempre la clasificación propuesta.</span></div></section>
+</aside>
 <main>
 
 <section id="capture" class="panel">
@@ -272,6 +286,11 @@ footer{color:#858db5}
  <div class="card" style="border-color:#8e6de866;background:linear-gradient(135deg,#30215a,#17264a)">
   <h3>📥 Centro de captura inteligente</h3>
   <p class="muted">Puedes seleccionar varios archivos a la vez: PDF, Word, PowerPoint, Excel, texto e imágenes.</p>
+  <div id="msbDropZone" class="msb-dropzone" role="button" tabindex="0" aria-label="Arrastra archivos aquí o selecciona archivos">
+   <span class="drop-icon">📂</span><strong>Arrastra y suelta tus archivos aquí</strong>
+   <small>También puedes seleccionar varios documentos o imágenes desde tu computadora.</small>
+   <div class="msb-drop-actions"><button id="selectMasterFiles" type="button">＋ Seleccionar archivos</button></div>
+  </div>
   <input id="masterFiles" type="file" accept="image/*,.pdf,.epub,.docx,.pptx,.xlsx,.xls,.csv,.txt,.md,.rtf,.odt,.odp,.html,.zip" multiple>
   <p id="masterFileInfo" class="muted small" aria-live="polite">Aún no has seleccionado archivos.</p>
   <div class="row" style="flex-wrap:wrap"><button id="analyzeMasterFiles" type="button" disabled>✨ Analizar y clasificar</button><button id="saveOriginalFiles" type="button" class="secondary" disabled>Guardar originales sin analizar</button></div>
@@ -336,7 +355,7 @@ footer{color:#858db5}
   <div class="row between"><h3>📷 Leer una captura o fotografía</h3><span class="pill">IA visual en la nube</span></div>
   <p class="muted">Sube una imagen de Moodle, WhatsApp, una pizarra o una diapositiva. Antes de leerla, el sistema mejorará el contraste y ampliará el texto para reducir errores.</p><p class="notice">Consejo: recorta la captura para dejar solamente el texto de la actividad. Evita fondos decorativos, fotografías y zonas que no contienen instrucciones.</p>
   <div class="upload-actions">
-   <button type="button" class="upload-choice" id="chooseOcrImage">📁 Elegir imagen o captura</button>
+   <button type="button" class="upload-choice" id="chooseOcrImage">＋ Agregar imagen o archivo</button>
    <button type="button" class="upload-choice" id="takeOcrPhoto">📷 Tomar fotografía</button>
   </div>
   <input id="ocrImage" type="file" accept="image/*" hidden>
@@ -362,7 +381,7 @@ footer{color:#858db5}
   <label for="taskType">Tipo</label><select id="taskType"><option>Tarea</option><option>Examen</option><option>Trabajo</option><option>Lectura</option><option>Personal</option></select>
   <label>Adjuntar evidencia a esta tarea</label>
   <div class="upload-actions">
-   <button type="button" class="upload-choice" id="chooseTaskFile">📁 Elegir archivo</button>
+   <button type="button" class="upload-choice" id="chooseTaskFile">＋ Agregar evidencia</button>
    <button type="button" class="upload-choice" id="takeTaskPhoto">📷 Tomar fotografía</button>
   </div>
   <input id="taskEvidence" type="file" accept="image/*,.pdf" hidden>
@@ -404,7 +423,7 @@ footer{color:#858db5}
   <div class="row between"><h3>📸 Leer mi horario desde una imagen</h3><span class="pill">IA visual</span></div>
   <p class="muted">Toma una foto de tu horario impreso o selecciona una captura de pantalla. Intentaré reconocer los días, las materias y las horas, tanto en formato de 12 horas (AM/PM) como de 24 horas (militar).</p>
   <div class="upload-actions">
-   <button type="button" class="upload-choice" id="chooseScheduleImage">📁 Elegir captura o imagen</button>
+   <button type="button" class="upload-choice" id="chooseScheduleImage">＋ Agregar horario o imagen</button>
    <button type="button" class="upload-choice" id="takeSchedulePhoto">📷 Fotografiar horario</button>
   </div>
   <input id="scheduleImage" type="file" accept="image/*" hidden>
@@ -456,7 +475,7 @@ footer{color:#858db5}
   <label for="subject">Curso, materia o área (opcional)</label><input id="subject" placeholder="Ej. Diseño gráfico, Derecho, Biología…"><p class="muted small">MSB se adapta a cualquier carrera, oficio o aprendizaje personal. No necesitas elegir una materia predeterminada.</p>
   <label>Tema o título (opcional)</label><input id="topic" placeholder="Ej. Desarrollo embrionario de la tercera semana">
   <label>Imágenes de apuntes, diapositivas o material de clase</label>
-  <div class="upload-actions"><button type="button" class="upload-choice" id="chooseStudyImages">📁 Elegir imágenes</button><button type="button" class="upload-choice" id="takeStudyPhoto">📷 Tomar fotografía</button></div>
+  <div class="upload-actions"><button type="button" class="upload-choice" id="chooseStudyImages">＋ Agregar material de estudio</button><button type="button" class="upload-choice" id="takeStudyPhoto">📷 Tomar fotografía</button></div>
   <input id="studyFiles" type="file" accept="image/*" multiple hidden>
   <input id="studyCamera" type="file" accept="image/*" capture="environment" hidden>
   <div id="studyFileInfo" class="muted small">Puedes seleccionar varias imágenes. Para PDF, usa capturas de sus páginas.</div>
@@ -1137,13 +1156,14 @@ function showTab(id){
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));
  const dashboard=document.getElementById('headerDashboard');
  if(dashboard) dashboard.classList.toggle('hidden',id!=='home');
+ document.querySelectorAll('#desktopTaskRail .rail-context').forEach(box=>box.classList.toggle('active',box.dataset.rail===id));
  window.scrollTo({top:0,behavior:'smooth'});
 }
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 $("railViewAll")?.addEventListener('click',()=>showTab('tasks'));$("railAddTask")?.addEventListener('click',()=>{showTab('tasks');setTimeout(()=>$("taskName")?.focus(),150)});
 function renderTasks(){
  if(typeof calendarRender==='function')calendarRender();
- $('pendingCount').textContent=tasks.filter(t=>!t.done).length;$('doneCount').textContent=tasks.filter(t=>t.done).length;$('taskBadge').textContent=tasks.length+' tareas';$('taskList').innerHTML='';
+ $('pendingCount').textContent=tasks.filter(t=>!t.done).length;$('doneCount').textContent=tasks.filter(t=>t.done).length;const rhp=$('railHomePending'),rhd=$('railHomeDone');if(rhp)rhp.textContent=tasks.filter(t=>!t.done).length;if(rhd)rhd.textContent=tasks.filter(t=>t.done).length;$('taskBadge').textContent=tasks.length+' tareas';$('taskList').innerHTML='';
  if(!tasks.length){$('taskList').innerHTML='<p class="muted">No tienes pendientes registrados. ¡Puedes agregar uno!</p>';const emptyRail=$("railTaskList");if(emptyRail)emptyRail.innerHTML='<p class="muted small">No tienes pendientes abiertos. ¡Buen trabajo!</p>';updateTaskSelectionUI();return}
  tasks.forEach(t=>{let d=document.createElement('div');d.className='task'+(t.done?' done':'');
  let pick=document.createElement('input');pick.type='checkbox';pick.className='task-select';pick.checked=selectedTaskIds.has(String(t.id));pick.setAttribute('aria-label','Seleccionar '+t.name);pick.onchange=()=>{if(pick.checked)selectedTaskIds.add(String(t.id));else selectedTaskIds.delete(String(t.id));updateTaskSelectionUI()};
@@ -2047,23 +2067,31 @@ async function extractMSBFile(file){
  throw new Error('Formato no compatible todavía: .'+ext+'. Puedes guardar el archivo original en la biblioteca, pero no analizarlo automáticamente.');
 }
 function renderMSBLibrary(){const host=$('masterLibrary');const docs=read('msb_file_library',[]);$('masterLibraryCount').textContent=docs.length+' archivos';host.innerHTML='';if(!docs.length){host.textContent='Todavía no has guardado archivos.';return;}docs.forEach(doc=>{const row=document.createElement('div');row.className='library-item';const icon=document.createElement('div');icon.textContent=doc.kind==='PDF'?'📕':doc.kind==='Imagen'?'🖼️':doc.kind==='Word'?'📝':doc.kind==='PowerPoint'?'📊':doc.kind==='Excel'?'📗':'📄';const meta=document.createElement('div');meta.className='library-meta';const name=document.createElement('b');name.textContent=doc.name;const sub=document.createElement('div');sub.className='muted small';sub.textContent=[doc.kind,Math.max(1,Math.round(doc.size/1024))+' KB',doc.destinationLabel||'Biblioteca',new Date(doc.createdAt).toLocaleDateString('es-HN')].join(' · ');meta.append(name,sub);const del=document.createElement('button');del.className='danger';del.type='button';del.textContent='Quitar';del.onclick=async()=>{if(!confirm('¿Quitar este archivo de todos tus dispositivos?'))return;const queue=readForUser('msb_file_deletions',[],cloudUser?.id);queue.push({client_uid:doc.client_uid||doc.id,storage_path:doc.storage_path||null});writeForUser('msb_file_deletions',queue,cloudUser?.id);await deleteMSBOriginal(doc.id).catch(()=>{});write('msb_file_library',docs.filter(x=>x.id!==doc.id));renderMSBLibrary();scheduleCloudSync(100);};row.append(icon,meta,del);host.append(row);});}
-$('masterFiles').addEventListener('change',()=>{masterSelectedFiles=Array.from($('masterFiles').files||[]);$('masterFileInfo').textContent=masterSelectedFiles.length?masterSelectedFiles.map(f=>f.name).join(' · '):'Aún no has seleccionado archivos.';$('analyzeMasterFiles').disabled=!masterSelectedFiles.length;$('saveOriginalFiles').disabled=!masterSelectedFiles.length;});
-function msbSetQuickFiles(files){
- masterSelectedFiles=Array.from(files||[]);
- $('masterFileInfo').textContent=masterSelectedFiles.length?masterSelectedFiles.map(f=>f.name).join(' · '):'Aún no has seleccionado archivos.';
- $('analyzeMasterFiles').disabled=!masterSelectedFiles.length;
- $('saveOriginalFiles').disabled=!masterSelectedFiles.length;
- $('masterFiles').value='';
- if(masterSelectedFiles.length){$('msbCaptureSheet').classList.remove('open');showTab('capture');}
+function msbMergeSelectedFiles(incoming){
+ const add=Array.from(incoming||[]);if(!add.length)return;
+ const key=f=>[f.name,f.size,f.lastModified].join('|');const map=new Map(masterSelectedFiles.map(f=>[key(f),f]));add.forEach(f=>map.set(key(f),f));masterSelectedFiles=Array.from(map.values());
+ $('masterFileInfo').textContent=masterSelectedFiles.length?masterSelectedFiles.length+' archivo(s): '+masterSelectedFiles.map(f=>f.name).join(' · '):'Aún no has seleccionado archivos.';
+ $('analyzeMasterFiles').disabled=!masterSelectedFiles.length;$('saveOriginalFiles').disabled=!masterSelectedFiles.length;
 }
+$('masterFiles').addEventListener('change',e=>{msbMergeSelectedFiles(e.target.files);e.target.value='';});
+$('selectMasterFiles')?.addEventListener('click',e=>{e.stopPropagation();$('masterFiles').click()});
+const dropZone=$('msbDropZone');
+if(dropZone){
+ dropZone.addEventListener('click',e=>{if(e.target.closest('button'))return;$('masterFiles').click()});
+ dropZone.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('masterFiles').click()}});
+ ['dragenter','dragover'].forEach(type=>dropZone.addEventListener(type,e=>{e.preventDefault();e.stopPropagation();dropZone.classList.add('dragover')}));
+ ['dragleave','drop'].forEach(type=>dropZone.addEventListener(type,e=>{e.preventDefault();e.stopPropagation();dropZone.classList.remove('dragover')}));
+ dropZone.addEventListener('drop',e=>{const files=Array.from(e.dataTransfer?.files||[]);if(files.length){msbMergeSelectedFiles(files);$('masterStatus').textContent=files.length+' archivo(s) agregado(s). Puedes añadir más o analizarlos.';}});
+}
+function msbSetQuickFiles(files){msbMergeSelectedFiles(files);$('msbCaptureSheet').classList.remove('open');if(masterSelectedFiles.length)showTab('capture');}
 $('msbCaptureFab').addEventListener('click',()=>$('msbCaptureSheet').classList.add('open'));
 $('msbCaptureClose').addEventListener('click',()=>$('msbCaptureSheet').classList.remove('open'));
 $('msbCaptureSheet').addEventListener('click',e=>{if(e.target.id==='msbCaptureSheet')$('msbCaptureSheet').classList.remove('open');});
 $('msbCaptureCamera').addEventListener('click',()=>$('msbQuickCamera').click());
-$('msbCaptureGallery').addEventListener('click',()=>$('msbQuickGallery').click());
+
 $('msbCaptureFiles').addEventListener('click',()=>{const picker=$('masterFiles');if(picker)picker.click();});
 $('msbQuickCamera').addEventListener('change',e=>msbSetQuickFiles(e.target.files));
-$('msbQuickGallery').addEventListener('change',e=>msbSetQuickFiles(e.target.files));
+
 
 $('analyzeMasterFiles').onclick=async()=>{
  const btn=$('analyzeMasterFiles');btn.disabled=true;showTab('capture');$('masterStatus').textContent='Leyendo archivos y preparando el análisis…';let textParts=[],images=[],fileMeta=[];
