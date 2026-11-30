@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#20364d">
 <meta name="description" content="Mi Segundo Cerebro: organiza tareas, horarios y estudio.">
-<link rel="mani<fest" href="/manifest.webmanifest">
+<link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/icon-192.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/icon-192.svg">
 
@@ -389,7 +389,7 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
 </header>
 <nav>
  <div class="nav-primary">
- <button class="active" data-tab="home">⌂ <span>Inicio</span></button><button data-tab="tasks">☑ <span>Pendientes</span></button><button data-tab="agenda">▦ <span>Agenda</span></button><button data-tab="study">▤ <span>Estudio</span></button><button data-tab="voice">◉ <span>Memoria de voz</span></button><button data-tab="account">⚙ <span>Cuenta</span></button>
+ <button class="active" data-tab="home">⌂ <span>Inicio</span></button><button id="msbAdminNav" class="hidden" data-tab="msbAdmin">🛡 <span>Administración</span></button><button data-tab="tasks">☑ <span>Pendientes</span></button><button data-tab="agenda">▦ <span>Agenda</span></button><button data-tab="study">▤ <span>Estudio</span></button><button data-tab="voice">◉ <span>Memoria de voz</span></button><button data-tab="account">⚙ <span>Cuenta</span></button>
  </div>
  <div class="nav-secondary"><div class="nav-footer"><span>MSB · Tu espacio</span><small>Organiza. Aprende. Avanza.</small></div></div>
 </nav>
@@ -544,6 +544,19 @@ Opción D"></textarea>
  </div>
 </section>
 
+<section id="msbAdmin" class="panel hidden" aria-labelledby="msbAdminTitle">
+ <h2 id="msbAdminTitle">MSB Admin · Centro de control</h2>
+ <p class="muted">Panel privado. Los datos se consultan desde el Worker y nunca desde permisos administrativos del navegador.</p>
+ <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">
+  <div class="card"><small class="muted">Usuarios registrados</small><h2 id="admUsers">—</h2></div>
+  <div class="card"><small class="muted">Usuarios activos (30 días)</small><h2 id="admActive">—</h2></div>
+  <div class="card"><small class="muted">Errores registrados (30 días)</small><h2 id="admErrors">—</h2></div>
+  <div class="card"><small class="muted">Eventos críticos</small><h2 id="admCritical">—</h2></div>
+ </div>
+ <div class="card" style="margin-top:14px"><div class="row between"><h3>Estado del sistema</h3><button id="admRefresh" type="button" class="secondary">Actualizar</button></div><p id="admStatus" class="muted" aria-live="polite">Esperando consulta segura…</p><div id="admServices" class="filelist"></div></div>
+ <div class="card" style="margin-top:14px"><h3>Incidentes recientes</h3><p class="muted small">Solo metadatos técnicos. No se guardan contraseñas, tokens, contenido de tareas, audios ni archivos.</p><div id="admIncidents" class="filelist">Sin consultar.</div></div>
+ <p class="muted small">Los costos de proveedores y el consumo de IA aparecerán cuando se valide el esquema real de facturación/uso. No se muestran estimaciones inventadas.</p>
+</section>
 <section id="account" class="panel">
  <h2>Cuenta y sincronización</h2>
  <p class="muted">Aquí puedes administrar tu sesión y la conexión entre dispositivos.</p>
@@ -1954,12 +1967,45 @@ window.addEventListener("online", () => scheduleCloudSync(250));
 document.addEventListener("visibilitychange", () => { if (!document.hidden) scheduleCloudSync(250); });
 // Respaldo automático si el navegador mantuvo cambios pendientes en segundo plano.
 window.setInterval(() => { if (cloudUser && !document.hidden) scheduleCloudSync(0); }, 30000);
+// MSB 7.0: telemetría mínima y panel administrativo servido por el Worker.
+const MSB7_AI_ENDPOINT = "https://msb-ai-api.cristiandanielrdgz02.workers.dev";
+let msb7TelemetryQueue = [];
+let msb7LastTelemetryAt = 0;
+function msb7SafeRoute(){ return location.pathname.slice(0,120) || "/"; }
+async function msb7SendTelemetry(type, severity="error", module="app", status=null, duration=null){
+ if(!cloudClient || !cloudUser) return;
+ const now=Date.now(); if(now-msb7LastTelemetryAt<1200) return; msb7LastTelemetryAt=now;
+ try{
+  const {data}=await cloudClient.auth.getSession(); const token=data?.session?.access_token; if(!token)return;
+  await fetch(MSB7_AI_ENDPOINT+"/telemetry",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({event_type:type,severity,module,route:msb7SafeRoute(),http_status:Number.isInteger(status)?status:null,duration_ms:Number.isFinite(duration)?Math.max(0,Math.min(120000,duration)):null,app_version:"7.0-preview"})});
+ }catch(_){ /* La telemetría nunca debe interrumpir el uso de MSB. */ }
+}
+window.addEventListener("error",()=>msb7SendTelemetry("js_error","error","frontend"));
+window.addEventListener("unhandledrejection",()=>msb7SendTelemetry("unhandled_rejection","error","frontend"));
+window.addEventListener("online",()=>msb7SendTelemetry("performance","info","connectivity"));
+async function msb7CheckAdmin(){
+ const nav=document.getElementById("msbAdminNav"); if(!nav||!cloudUser||!cloudClient){nav?.classList.add("hidden");return false;}
+ try{const {data}=await cloudClient.auth.getSession();const token=data?.session?.access_token;if(!token)return false;
+  const r=await fetch(MSB7_AI_ENDPOINT+"/admin/stats",{headers:{Authorization:"Bearer "+token}});const d=await r.json();
+  if(!r.ok||!d.ok){nav.classList.add("hidden");return false;}
+  nav.classList.remove("hidden");
+  const put=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=String(v??"—");};
+  put("admUsers",d.metrics.registered_users);put("admActive",d.metrics.active_users_30d);put("admErrors",d.metrics.errors_30d);put("admCritical",d.metrics.critical_events_30d);
+  put("admStatus","Datos actualizados: "+new Date(d.generated_at).toLocaleString());
+  const svc=document.getElementById("admServices");if(svc)svc.textContent="Worker: conectado · Supabase: consultado · Telemetría: activa";
+  const list=document.getElementById("admIncidents");if(list){list.replaceChildren();if(!d.recent_events?.length){list.textContent="No hay incidentes registrados.";}else d.recent_events.forEach(ev=>{const row=document.createElement("div");row.className="task";const t=document.createElement("strong");t.textContent=ev.event_type+" · "+ev.severity;const m=document.createElement("div");m.className="muted small";m.textContent=[ev.module,ev.route,ev.http_status?"HTTP "+ev.http_status:null,new Date(ev.created_at).toLocaleString()].filter(Boolean).join(" · ");row.append(t,m);list.append(row);});}
+  return true;
+ }catch(_){nav.classList.add("hidden");const st=document.getElementById("admStatus");if(st)st.textContent="No se pudo consultar el panel. Comprueba la conexión del Worker.";return false;}
+}
+document.getElementById("admRefresh")?.addEventListener("click",msb7CheckAdmin);
+
 if (cloudClient) cloudClient.auth.onAuthStateChange((event, session) => {
   handleMSBAuthEvent(event);
   // Evita cambiar cloudUser antes de que cloudRefreshSession termine de aislar
   // los datos locales de la sesión anterior.
   setTimeout(async()=>{
     await cloudRefreshSession();
+    await msb7CheckAdmin();
     if (cloudUser?.id === session?.user?.id && event === "SIGNED_IN") {
       setupTaskRealtime();
       scheduleCloudSync(250);
