@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#20364d">
 <meta name="description" content="Mi Segundo Cerebro: organiza tareas, horarios y estudio.">
-<link rel="manifest" href="/manifest.webmanifest">
+<link rel="mani<fest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/icon-192.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/icon-192.svg">
 
-<title>Mi Segundo Cerebro 6.0</title>
+<title>Mi Segundo Cerebro 7.0 · Preview</title>
 <style>
 :root{--navy:#20364d;--blue:#315b79;--bg:#f4f6f8;--card:#fff;--ink:#182534;--muted:#667586;--line:#e4e9ee;--green:#287653;--amber:#9b6818}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -127,6 +127,7 @@ footer{color:#858db5}
 
 
 /* Captura rápida universal: acción principal visible sin ocupar la navegación */
+body:not(.authenticated) #msbCaptureFab,body:not(.authenticated) #msbHelpFab{display:none!important}
 #msbCaptureFab{position:fixed;right:20px;bottom:24px;z-index:9000;width:62px;height:62px;border:0;border-radius:50%;background:linear-gradient(145deg,#a66bff,#6941d9);color:#fff;font-size:28px;box-shadow:0 10px 30px #0007,0 0 0 5px #9b6aff22;display:grid;place-items:center}
 #msbCaptureFab:active{transform:scale(.96)}
 #msbCaptureSheet{position:fixed;inset:0;z-index:9001;background:#050817aa;display:none;align-items:flex-end;justify-content:center;padding:14px}
@@ -326,6 +327,7 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
 </style>
 </head>
 <body>
+<div id="msb7PreviewBanner" style="position:sticky;top:0;z-index:10000;background:#8a4b12;color:#fff;text-align:center;padding:7px 10px;font:600 12px system-ui">MSB 7.0 · VERSIÓN DE PRUEBA — NO ES PRODUCCIÓN</div>
 
 <div id="authGate" class="auth-gate">
  <div class="auth-card">
@@ -356,10 +358,22 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
    <button id="cloudSignUp" class="secondary">Crear cuenta</button>
   </div>
   <button id="authCancelRegistration" class="secondary hidden" type="button" style="width:100%;margin-top:4px">Volver a iniciar sesión</button>
+  <button id="authResendConfirmation" class="secondary hidden" type="button" style="width:100%;margin-top:4px">Reenviar correo de confirmación</button>
   <button id="authForgotPassword" class="secondary" type="button" style="width:100%;margin-top:4px">Olvidé mi contraseña</button>
   <p id="authMessage" class="muted small" aria-live="polite">Tus datos estarán asociados a tu cuenta para que puedas acceder desde tus dispositivos.</p>
   <p class="muted small">Al crear tu cuenta, utiliza un correo al que tengas acceso. Si se solicita confirmación, revisa tu bandeja de entrada.</p>
   </div>
+ </div>
+</div>
+<div id="passwordRecoveryPanel" class="auth-gate hidden" role="dialog" aria-modal="true" aria-labelledby="passwordRecoveryTitle">
+ <div class="auth-card">
+  <div class="auth-brand"><div class="logo">🔐</div><div><h1>Mi Segundo Cerebro</h1><p>Recuperación segura de cuenta.</p></div></div>
+  <h2 id="passwordRecoveryTitle">Crear una nueva contraseña</h2>
+  <p class="muted">Escribe tu nueva contraseña y repítela para confirmar.</p>
+  <label for="recoveryPassword">Nueva contraseña</label><input id="recoveryPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Mínimo 8 caracteres">
+  <label for="recoveryPasswordConfirm">Confirmar nueva contraseña</label><input id="recoveryPasswordConfirm" type="password" autocomplete="new-password" minlength="8" placeholder="Repite la contraseña">
+  <button id="saveRecoveredPassword" type="button" style="width:100%">Guardar nueva contraseña</button>
+  <p id="recoveryPasswordStatus" class="muted small" aria-live="polite"></p>
  </div>
 </div>
 <div id="authNotice" class="auth-notice" role="dialog" aria-modal="true" aria-labelledby="authNoticeTitle" aria-live="assertive">
@@ -367,7 +381,7 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
 </div>
 
 <header>
- <div class="headrow"><div class="logo">🧠</div><div><h1>Mi Segundo Cerebro</h1><p>Tu organizador personal · MSB 6.0</p></div></div>
+ <div class="headrow"><div class="logo">🧠</div><div><h1>Mi Segundo Cerebro</h1><p>Tu organizador personal · MSB 7.0 Preview</p></div></div>
  <div id="headerDashboard" class="header-dashboard">
   <div class="hello">¡Hola! Vamos paso a paso.</div><div style="color:#d5e0e9;font-size:13px">No tienes que resolverlo todo hoy. Solo elegir el siguiente paso.</div>
 
@@ -778,6 +792,19 @@ const cloudStatus = (label, ok=false) => {
   el.className = ok ? "pill" : "pill amber";
 };
 const cloudMessage = (message) => { const el=document.getElementById("cloudHint"); if(el) el.textContent=message; };
+async function ensureCloudProfile(user = cloudUser) {
+  if (!cloudClient || !user?.id) return { ok: false, skipped: true };
+  // Solo se llama cuando Supabase ya entregó una sesión autenticada.
+  // ignoreDuplicates evita sobrescribir el nombre existente del perfil.
+  const displayName = String(user.user_metadata?.full_name || "").trim() || null;
+  const { error } = await cloudClient.from("profiles").upsert(
+    { id: user.id, display_name: displayName },
+    { onConflict: "id", ignoreDuplicates: true }
+  );
+  if (error) throw new Error("No se pudo verificar tu perfil en la nube: " + error.message);
+  return { ok: true };
+}
+
 async function cloudRefreshSession() {
   if (!cloudClient) { cloudStatus("SDK no cargó"); cloudMessage("No se pudo cargar la biblioteca de conexión. Revisa tu internet y vuelve a abrir el archivo."); return; }
   const { data, error } = await cloudClient.auth.getSession();
@@ -831,6 +858,7 @@ async function cloudRefreshSession() {
     const avatar = document.getElementById("profileAvatar");
     if (avatar) avatar.textContent = profileName ? profileName.split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase() : "MS";
     document.getElementById("cloudUser").textContent = (profileName ? profileName + " · " : "") + cloudUser.email;
+    await ensureCloudProfile(cloudUser);
     const hello = document.querySelector("header .hello");
     if (hello) hello.textContent = "¡Hola" + (profileName ? ", " + profileName.split(/\s+/)[0] : "") + "! Vamos paso a paso.";
     cloudMessage("Cuenta conectada. Pendientes, evidencias, horarios, temarios, exámenes, transcripciones, grabaciones y biblioteca se sincronizan cuando hay conexión.");
@@ -1701,13 +1729,9 @@ const setAuthRegistrationMode = (enabled) => {
     : "Inicia sesión o crea una cuenta para comenzar.");
 };
 document.getElementById("cloudSignUp").onclick = async () => {
-  if (!authRegistrationMode) {
-    setAuthRegistrationMode(true);
-    $("cloudPassword").focus();
-    return;
-  }
+  if (!authRegistrationMode) { setAuthRegistrationMode(true); $("cloudPassword").focus(); return; }
   if (!cloudClient) return authFeedback("No se pudo conectar con el servicio de cuentas. Comprueba tu conexión e inténtalo de nuevo.");
-  const email=$("cloudEmail").value.trim();
+  const email=$("cloudEmail").value.trim().toLowerCase();
   const fullName=$("cloudFullName")?.value.trim() || "";
   const password=$("cloudPassword").value;
   const confirmation=$("cloudPasswordConfirm").value;
@@ -1715,26 +1739,53 @@ document.getElementById("cloudSignUp").onclick = async () => {
   if (!email || !$("cloudEmail").checkValidity()) return authFeedback("Escribe una dirección de correo electrónico válida.");
   if (password.length < 8) return authFeedback("La contraseña debe tener al menos 8 caracteres.");
   if (password !== confirmation) return authFeedback("Las contraseñas no coinciden. Vuelve a escribirlas para continuar.");
-  const button=$("cloudSignUp"); button.disabled=true; authFeedback("Creando tu cuenta…");
+  const button=$("cloudSignUp"); button.disabled=true; $("authResendConfirmation")?.classList.add("hidden"); authFeedback("Creando tu cuenta…");
   try {
-    const { data, error } = await cloudClient.auth.signUp({ email, password, options: { data: { full_name: fullName } } });
-    if(error) throw error;
-    if (data.session) {
-      authFeedback("¡Cuenta creada correctamente! Tu correo quedó registrado. Ya puedes comenzar a usar Mi Segundo Cerebro.");
+    const { data, error } = await cloudClient.auth.signUp({
+      email, password,
+      options: { data: { full_name: fullName }, emailRedirectTo: location.origin + location.pathname }
+    });
+    if (error) throw error;
+    if (data.session && data.user) {
       await cloudRefreshSession();
       setupTaskRealtime();
       await cloudSyncAll();
-    } else {
-      authFeedback("¡Cuenta creada! Te enviamos un correo de verificación a " + email + ". Abre ese mensaje y pulsa el enlace para confirmar tu dirección. Después vuelve aquí e inicia sesión. Si no aparece, revisa Spam o Correo no deseado.");
-      $("cloudPassword").value = "";
-      $("cloudPasswordConfirm").value = "";
+      $("cloudPassword").value=""; $("cloudPasswordConfirm").value="";
+      showAuthNotice("Cuenta creada","Tu cuenta está activa y tu perfil quedó verificado en la nube.","success");
+    } else if (data.user) {
+      // Supabase creó la identidad, pero no hay sesión mientras el correo siga pendiente.
+      // No intentamos escribir en profiles hasta que el usuario confirme e inicie sesión.
+      $("cloudPassword").value=""; $("cloudPasswordConfirm").value="";
       setAuthRegistrationMode(false);
-      authFeedback("Esperando confirmación de correo.");
-      showAuthNotice("Confirma tu correo electrónico","Creamos tu cuenta y enviamos un enlace de confirmación a "+email+". Abre tu correo y pulsa «Confirmar dirección» para activar tu cuenta. Después regresa a MSB e inicia sesión. Si no aparece, revisa Spam o Correo no deseado.",'email');
+      $("authResendConfirmation")?.classList.remove("hidden");
+      authFeedback("Cuenta creada. Falta confirmar el correo antes de iniciar sesión.");
+      showAuthNotice("Confirma tu correo electrónico","Enviamos un enlace a "+email+". Ábrelo para confirmar tu dirección y después vuelve a MSB para iniciar sesión. Revisa Spam o Correo no deseado.","email");
+    } else {
+      throw new Error("Supabase no devolvió los datos esperados al crear la cuenta.");
     }
-  } catch (e) { authFeedback("No se pudo crear la cuenta: " + e.message); }
-  finally { button.disabled=false; }
+  } catch (e) {
+    const message=String(e?.message||"No se pudo crear la cuenta.");
+    authFeedback("No se pudo crear la cuenta: "+message);
+    if (/already registered|already been registered|user already exists/i.test(message)) {
+      $("authResendConfirmation")?.classList.remove("hidden");
+      showAuthNotice("La cuenta ya existe","Si todavía no confirmaste el correo, puedes reenviar el enlace. Si ya lo confirmaste, vuelve a iniciar sesión.");
+    }
+  } finally { button.disabled=false; }
 };
+
+$("authResendConfirmation")?.addEventListener("click", async () => {
+  const email=$("cloudEmail").value.trim().toLowerCase();
+  if(!email || !$("cloudEmail").checkValidity()) return authFeedback("Escribe primero el correo con el que creaste la cuenta.");
+  const button=$("authResendConfirmation"); button.disabled=true; authFeedback("Reenviando el correo de confirmación…");
+  try {
+    const { error } = await cloudClient.auth.resend({ type:"signup", email, options:{ emailRedirectTo:location.origin + location.pathname } });
+    if(error) throw error;
+    showAuthNotice("Correo reenviado","Si la cuenta necesita confirmación, Supabase enviará un nuevo enlace a "+email+". Revisa también Spam.","email");
+    authFeedback("Solicitud de reenvío enviada.");
+  } catch(e) { authFeedback("No se pudo reenviar el correo: "+(e.message||"Inténtalo de nuevo.")); }
+  finally { button.disabled=false; }
+});
+
 document.getElementById("authCancelRegistration").onclick = () => {
   $("cloudPasswordConfirm").value = "";
   setAuthRegistrationMode(false);
@@ -1744,10 +1795,35 @@ document.getElementById("authForgotPassword").onclick = async () => {
   if(!email || !$("cloudEmail").checkValidity()) return showAuthNotice("Escribe tu correo","Primero escribe el correo electrónico asociado a tu cuenta. Te enviaremos un enlace para restablecer la contraseña.");
   if(!cloudClient) return showAuthNotice("Servicio no disponible","No se pudo conectar con el servicio de cuentas. Comprueba tu conexión e inténtalo de nuevo.");
   const b=$("authForgotPassword");b.disabled=true;authFeedback("Enviando enlace de recuperación…");
-  try{const {error}=await cloudClient.auth.resetPasswordForEmail(email,{redirectTo:location.origin});if(error)throw error;showAuthNotice("Revisa tu correo","Si existe una cuenta asociada a "+email+", recibirás un enlace para restablecer tu contraseña. Revisa también Spam o Correo no deseado.",'email');}
+  try{const {error}=await cloudClient.auth.resetPasswordForEmail(email,{redirectTo:location.origin + location.pathname});if(error)throw error;showAuthNotice("Revisa tu correo","Si existe una cuenta asociada a "+email+", recibirás un enlace para restablecer tu contraseña. Revisa también Spam o Correo no deseado.",'email');}
   catch(e){showAuthNotice("No se pudo enviar el enlace",e.message||"Inténtalo nuevamente.");}
   finally{b.disabled=false;}
 };
+async function handleMSBAuthEvent(event) {
+  if(event === "PASSWORD_RECOVERY") {
+    $("authGate")?.classList.add("hidden");
+    $("passwordRecoveryPanel")?.classList.remove("hidden");
+    $("recoveryPasswordStatus").textContent = "Enlace validado. Ahora crea tu nueva contraseña.";
+    $("recoveryPassword")?.focus();
+  }
+}
+$("saveRecoveredPassword")?.addEventListener("click", async () => {
+  const password=$("recoveryPassword").value, confirm=$("recoveryPasswordConfirm").value;
+  const status=$("recoveryPasswordStatus");
+  if(password.length < 8) { status.textContent="La contraseña debe tener al menos 8 caracteres."; return; }
+  if(password !== confirm) { status.textContent="Las contraseñas no coinciden."; return; }
+  const button=$("saveRecoveredPassword"); button.disabled=true; status.textContent="Actualizando contraseña…";
+  try {
+    const { error } = await cloudClient.auth.updateUser({ password });
+    if(error) throw error;
+    $("recoveryPassword").value=""; $("recoveryPasswordConfirm").value="";
+    $("passwordRecoveryPanel").classList.add("hidden");
+    showAuthNotice("Contraseña actualizada","Tu nueva contraseña quedó guardada. Ya puedes entrar a MSB.","success");
+    await cloudRefreshSession();
+  } catch(e) { status.textContent="No se pudo actualizar la contraseña: "+(e.message||"Inténtalo nuevamente."); }
+  finally { button.disabled=false; }
+});
+
 document.getElementById("cloudSignIn").onclick = async () => {
   if (!cloudClient) return authFeedback("No se pudo conectar con el servicio de cuentas. Comprueba tu conexión e inténtalo de nuevo.");
   const email=$("cloudEmail").value.trim(), password=$("cloudPassword").value;
@@ -1757,6 +1833,7 @@ document.getElementById("cloudSignIn").onclick = async () => {
     const { error } = await cloudClient.auth.signInWithPassword({ email, password });
     if(error) throw error;
     await cloudRefreshSession();
+    $("authResendConfirmation")?.classList.add("hidden");
     setupTaskRealtime();
     await cloudSyncAll();
   } catch (e) {
@@ -1765,6 +1842,7 @@ document.getElementById("cloudSignIn").onclick = async () => {
       const unconfirmed=/email not confirmed/i.test(raw);
       showAuthNotice(unconfirmed?"Confirma tu correo":"Contraseña incorrecta",unconfirmed?"Tu cuenta todavía necesita confirmar el correo electrónico. Busca el mensaje de verificación y pulsa el enlace. Revisa también Spam o Correo no deseado.":"El correo o la contraseña no son correctos. Verifica tus datos e inténtalo nuevamente. Si olvidaste tu contraseña, utiliza la opción de recuperación.");
       authFeedback(unconfirmed?"Pendiente de confirmar correo.":"No pudimos validar tus credenciales.");
+      if(unconfirmed) $("authResendConfirmation")?.classList.remove("hidden");
     } else { authFeedback("No se pudo iniciar sesión: " + raw); showAuthNotice("No se pudo iniciar sesión",raw||"Comprueba tu conexión e inténtalo de nuevo."); }
   }
   finally { button.disabled=false; }
@@ -1815,28 +1893,15 @@ $("confirmDeleteAccount")?.addEventListener("click", async () => {
     let endpointUrl;
     try { endpointUrl = new URL(endpoint); } catch { throw new Error("La dirección de la API de MSB no es válida. Revisa la conexión del servicio de MSB."); }
     if (endpointUrl.protocol !== "https:") throw new Error("La API de MSB debe usar una dirección HTTPS segura.");
-    const deleteEndpoint = endpointUrl.origin + endpointUrl.pathname.replace(/\/$/, "") + "/account/delete";
     let response;
     try {
-      response = await fetch(deleteEndpoint, {
+      response = await fetch(endpointUrl.origin + endpointUrl.pathname.replace(/\/$/, "") + "/account/delete", {
         method: "POST",
         headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
         body: JSON.stringify({ confirm: true })
       });
-    } catch (networkError) {
-      const detail = String(networkError?.message || networkError || "Error de red");
-      console.error("MSB account deletion network failure", {
-        endpoint: deleteEndpoint,
-        pageOrigin: location.origin,
-        detail
-      });
-      throw new Error(
-        "No se pudo completar la conexión con el Worker. La cuenta NO fue eliminada.\n\n" +
-        "Endpoint: " + deleteEndpoint + "\n" +
-        "Origen: " + location.origin + "\n" +
-        "Detalle del navegador: " + detail + "\n\n" +
-        "Comprueba que la URL del Worker exista y que el Worker desplegado incluya este dominio en CORS."
-      );
+    } catch {
+      throw new Error("No se pudo conectar con la API de MSB. Comprueba CORS y que el Worker permita el dominio de esta página. No se eliminó la cuenta.");
     }
     const payload = await response.json().catch(()=>({}));
     if (!response.ok || !payload.ok) throw new Error(payload.error || "El servicio no pudo completar la eliminación.");
@@ -1889,12 +1954,13 @@ window.addEventListener("online", () => scheduleCloudSync(250));
 document.addEventListener("visibilitychange", () => { if (!document.hidden) scheduleCloudSync(250); });
 // Respaldo automático si el navegador mantuvo cambios pendientes en segundo plano.
 window.setInterval(() => { if (cloudUser && !document.hidden) scheduleCloudSync(0); }, 30000);
-if (cloudClient) cloudClient.auth.onAuthStateChange((_event, session) => {
+if (cloudClient) cloudClient.auth.onAuthStateChange((event, session) => {
+  handleMSBAuthEvent(event);
   // Evita cambiar cloudUser antes de que cloudRefreshSession termine de aislar
   // los datos locales de la sesión anterior.
   setTimeout(async()=>{
     await cloudRefreshSession();
-    if (cloudUser?.id === session?.user?.id) {
+    if (cloudUser?.id === session?.user?.id && event === "SIGNED_IN") {
       setupTaskRealtime();
       scheduleCloudSync(250);
     }
@@ -2508,7 +2574,7 @@ document.addEventListener('drop',e=>{
  if(!document.getElementById('capture').classList.contains('active'))showTab('capture');
 });
 function msbSetQuickFiles(files){msbMergeSelectedFiles(files);$('msbCaptureSheet').classList.remove('open');if(masterSelectedFiles.length)showTab('capture');}
-$('msbCaptureFab').addEventListener('click',()=>$('msbCaptureSheet').classList.add('open'));
+$('msbCaptureFab').addEventListener('click',()=>{showTab('capture');$('msbCaptureSheet').classList.add('open');});
 $('msbCaptureClose').addEventListener('click',()=>$('msbCaptureSheet').classList.remove('open'));
 $('msbCaptureSheet').addEventListener('click',e=>{if(e.target.id==='msbCaptureSheet')$('msbCaptureSheet').classList.remove('open');});
 $('msbCaptureFiles').addEventListener('click',()=>{const picker=$('masterFiles');if(picker)picker.click();});
@@ -2604,7 +2670,6 @@ renderTasks();renderClasses();renderTopics();showTimer();calendarRender();
  const welcome=document.getElementById('msbWelcome'),help=document.getElementById('msbHelp');
  if(!welcome||!help)return;
  const closeWelcome=()=>{welcome.classList.remove('open');};
- document.getElementById('msbCaptureFab')?.addEventListener('click',()=>showTab('capture'));
  document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('deleteAccountDialog')?.classList.remove('open')});
  document.getElementById('msbWelcomeSkip')?.addEventListener('click',closeWelcome);
  document.getElementById('msbWelcomeStart')?.addEventListener('click',closeWelcome);
