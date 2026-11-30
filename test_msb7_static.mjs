@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const html=fs.readFileSync(new URL('./index.html',import.meta.url),'utf8');
+const worker=fs.readFileSync(new URL('./worker.js',import.meta.url),'utf8');
+assert.equal((html.match(/msbCaptureFab'\)\.addEventListener\('click'/g)||[]).length,1,'Debe existir un solo listener del FAB');
+assert.match(html,/body:not\(\.authenticated\) #msbCaptureFab/,'FAB debe ocultarse sin sesión');
+assert.match(html,/event === "PASSWORD_RECOVERY"/,'Debe manejar recuperación');
+assert.match(worker,/version: "7\.0-preview"/,'Worker debe anunciar preview');
+assert.doesNotMatch(worker,/version: "6\.[01]"/,'No debe conservar versión 6.x en health/root');
+console.log('MSB 7.0 static checks: OK');
