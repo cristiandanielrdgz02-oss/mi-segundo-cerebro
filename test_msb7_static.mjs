@@ -99,6 +99,8 @@ assert.ok(extendedSync.includes("No se sobrescribió para proteger los datos"), 
 assert.ok(extendedSync.includes("blob.size!==Number(row.size_bytes)"), "La recuperación debe detectar originales incompletos antes de guardarlos");
 assert.ok(extendedSync.includes("No se pudo descargar el original"), "La sincronización debe informar si falla la descarga de un original");
 assert.ok(extendedSync.includes("No se pudo obtener acceso al original"), "La sincronización debe informar si falla la URL privada del original");
+assert.ok(extendedSync.includes("const {data:remoteCheck,error:remoteCheckError}"), "La sincronización debe comprobar que los originales locales también existen en el almacenamiento privado");
+assert.ok(extendedSync.includes("No se pudo reparar la copia en nube"), "Si falta el objeto remoto y existe un original local de la misma cuenta, debe intentar repararlo y reportar el fallo");
 assert.ok(extendedSync.includes("no está disponible en este dispositivo ni tiene una copia registrada en la nube"), "La sincronización no debe declarar éxito si falta el original local y no existe una copia en nube");
 const syncAll = html.slice(html.indexOf("async function cloudSyncAll()"), html.indexOf(String.fromCharCode(10)+"function scheduleCloudSync"));
 assert.ok(syncAll.includes("const contextGeneration=msbAccountContextGeneration;"), "La sincronización general debe capturar la generación de cuenta");
