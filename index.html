@@ -1074,6 +1074,7 @@ async function cloudProcessDeletions(userId) {
     } catch (e) { remaining.push(item); }
   }
   writeDeletionQueue(remaining, userId);
+  if(remaining.length)throw new Error('Quedaron '+remaining.length+' eliminación(es) de tareas pendientes de confirmar en la nube.');
 }
 
 function msbNewUid(){
@@ -1162,6 +1163,7 @@ async function cloudSyncAcademicData(userId){
     }catch(e){if(!isCurrent())return;remaining.push(item)}
   }
   writeForUser('msb_class_deletions',remaining,userId);
+  if(remaining.length)throw new Error('Quedaron '+remaining.length+' eliminación(es) de horarios pendientes de confirmar en la nube.');
 
   for(const c of classSnapshot){
     if(!isCurrent())return;
@@ -1430,6 +1432,7 @@ async function cloudSyncExtendedData(userId){
     }catch(e){if(!isCurrent())return;pendingQuizDeletes.push(item)}
   }
   writeForUser('msb_quiz_deletions',pendingQuizDeletes,userId);
+  if(pendingQuizDeletes.length)throw new Error('Quedaron '+pendingQuizDeletes.length+' eliminación(es) de exámenes pendientes de confirmar en la nube.');
 
   const fileDeletes=readForUser('msb_file_deletions',[],userId),pendingFileDeletes=[];
   for(const item of fileDeletes){
@@ -1448,6 +1451,7 @@ async function cloudSyncExtendedData(userId){
     }catch(e){if(!isCurrent())return;pendingFileDeletes.push(item)}
   }
   writeForUser('msb_file_deletions',pendingFileDeletes,userId);
+  if(pendingFileDeletes.length)throw new Error('Quedaron '+pendingFileDeletes.length+' eliminación(es) de archivos pendientes de confirmar en la nube.');
 
   let localQuizzes=readForUser('msb_quizzes',[],userId);
   for(const q of localQuizzes){
