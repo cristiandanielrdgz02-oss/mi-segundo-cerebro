@@ -1263,14 +1263,17 @@ async function cloudRestoreTaskEvidence(userId, remoteTasks){
 }
 
 async function cloudUploadTasks(userId, taskSnapshot) {
-  if (!userId || cloudUser?.id !== userId) return;
+  const contextGeneration=msbAccountContextGeneration;
+  const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;
+  if (!userId || !isCurrent()) return;
   for (const t of taskSnapshot) {
-    if (cloudUser?.id !== userId) return;
+    if (!isCurrent()) return;
     // Una eliminación pendiente siempre gana frente a una copia antigua del snapshot.
     if (isTaskTombstoned(t, userId)) continue;
     const uid = getTaskUid(t);
     const subjectId = await ensureCloudSubject(userId, t.subject);
-    if (cloudUser?.id !== userId) return;
+    if (!isCurrent()) return;
+    if (!isCurrent()) return;
     const row = {
       user_id: userId,
       client_uid: uid,
@@ -1287,7 +1290,8 @@ async function cloudUploadTasks(userId, taskSnapshot) {
         .eq("user_id", userId).eq("title", row.title);
       legacy = row.due_at ? legacy.eq("due_at", row.due_at) : legacy.is("due_at", null);
       const { data: matches, error: legacyError } = await legacy.limit(1);
-      if (cloudUser?.id !== userId) return;
+      if (!isCurrent()) return;
+      if (!isCurrent()) return;
       if (legacyError) throw legacyError;
       if (matches?.length) {
         t.cloudId = matches[0].id;
@@ -1295,25 +1299,28 @@ async function cloudUploadTasks(userId, taskSnapshot) {
         row.client_uid = t.client_uid;
       }
     }
-    if (cloudUser?.id !== userId) return;
+    if (!isCurrent()) return;
     if (t.cloudId) {
       const { error } = await cloudClient.from("tasks").update(row)
         .eq("user_id", userId).eq("id", t.cloudId);
-      if (cloudUser?.id !== userId) return;
+      if (!isCurrent()) return;
+      if (!isCurrent()) return;
       if (error) throw error;
     } else {
       const { data, error } = await cloudClient.from("tasks")
         .upsert(row, { onConflict: "user_id,client_uid" })
         .select("id").single();
-      if (cloudUser?.id !== userId) return;
+      if (!isCurrent()) return;
+      if (!isCurrent()) return;
       if (error) throw error;
       t.cloudId = data.id;
     }
     await cloudUploadTaskEvidence(userId,t);
+    if (!isCurrent()) return;
   }
   // No reemplazar el estado local con el snapshot antiguo: el usuario pudo
   // editar o crear tareas mientras las escrituras remotas estaban pendientes.
-  if (cloudUser?.id === userId) {
+  if (isCurrent()) {
     const latestLocal = readForUser("msb_tasks", [], userId);
     const latestByUid = new Map(latestLocal.map(item => [getTaskUid(item), item]));
     const uploadedByUid = new Map(taskSnapshot.map(item => [getTaskUid(item), item]));
@@ -1338,19 +1345,23 @@ async function cloudUploadTasks(userId, taskSnapshot) {
 }
 
 async function cloudDownloadTasks(userId = cloudUser?.id, syncSnapshot = null) {
-  if (!userId || cloudUser?.id !== userId) return;
+  const contextGeneration=msbAccountContextGeneration;
+  const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;
+  if (!userId || !isCurrent()) return;
   // No hacer embed de subjects: existen varias FK entre tasks y subjects,
   // por lo que PostgREST no puede elegir una relación automáticamente.
   const { data, error } = await cloudClient.from("tasks")
     .select("id,client_uid,subject_id,title,description,task_type,due_at,status")
     .eq("user_id", userId)
     .order("created_at", { ascending: false });
-  if (cloudUser?.id !== userId) return;
+  if (!isCurrent()) return;
+  if (!isCurrent()) return;
   if (error) throw error;
   // Resolver materias con una consulta independiente, siempre limitada al usuario.
   const { data: subjectRows, error: subjectError } = await cloudClient.from("subjects")
     .select("id,name").eq("user_id", userId);
-  if (cloudUser?.id !== userId) return;
+  if (!isCurrent()) return;
+  if (!isCurrent()) return;
   if (subjectError) throw subjectError;
   const subjectNames = new Map((subjectRows || []).map(s => [String(s.id), s.name || ""]));
   const remote = (data || []).map(r => {
@@ -1377,6 +1388,7 @@ async function cloudDownloadTasks(userId = cloudUser?.id, syncSnapshot = null) {
   });
   remote.splice(0, remote.length, ...mergedRemote);
   await cloudRestoreTaskEvidence(userId,remote);
+  if (!isCurrent()) return;
   if(cloudUser?.id!==userId)return;
   const currentLocal = readForUser("msb_tasks", [], userId);
   const remoteUids = new Set(remote.map(t => t.client_uid).filter(Boolean));
@@ -1384,7 +1396,7 @@ async function cloudDownloadTasks(userId = cloudUser?.id, syncSnapshot = null) {
   const localOnly = currentLocal.filter(t =>
     !isTaskTombstoned(t, userId) && !remoteUids.has(t.client_uid) && !(t.cloudId && remoteIds.has(String(t.cloudId)))
   );
-  if (cloudUser?.id !== userId) return;
+  if (!isCurrent()) return;
   applyingCloudChanges = true;
   tasks = [...remote, ...localOnly];
   tasks.forEach(getTaskUid);
