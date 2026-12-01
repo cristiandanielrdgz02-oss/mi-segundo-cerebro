@@ -1600,6 +1600,24 @@ async function cloudSyncExtendedData(userId){
   renderMSBLibrary();
 }
 
+async function msbSyncAndVerifyLibrary(userId, isCurrent, expectedIds){
+  // cloudSyncAll puede estar ocupado por el refresco inicial; no aceptar su retorno temprano.
+  for(let attempt=0;attempt<4;attempt++){
+    while(cloudSyncBusy){
+      await new Promise(resolve=>setTimeout(resolve,150));
+      if(!isCurrent())throw new Error("La cuenta cambió durante la sincronización. No se confirmó la copia en la nube.");
+    }
+    if(!isCurrent()||cloudUser?.id!==userId)throw new Error("La sesión cambió. No se confirmó la copia en la nube.");
+    const ok=await cloudSyncAll();
+    if(!ok)throw new Error("La sincronización con la nube falló. Los originales siguen guardados en este dispositivo; revisa el estado de conexión y vuelve a intentar.");
+    const current=readForUser('msb_file_library',[],userId);
+    const byId=new Map(current.map(doc=>[String(doc.client_uid||doc.id),doc]));
+    const pending=expectedIds.filter(id=>!byId.get(String(id))?.storage_path);
+    if(!pending.length)return true;
+  }
+  throw new Error("Los archivos se guardaron localmente, pero la nube no confirmó todos los originales. Conserva este dispositivo y vuelve a sincronizar.");
+}
+
 async function cloudSyncAll() {
   const userId = cloudUser?.id;
   const contextGeneration=msbAccountContextGeneration;
@@ -1642,11 +1660,13 @@ async function cloudSyncAll() {
     if(lateDeletionCount)throw new Error('Se añadieron '+lateDeletionCount+' eliminación(es) durante la sincronización. Se reintentará para confirmar que no reaparezcan.');
     cloudStatus("Conectado", true);
     cloudMessage("Sincronización activa para esta cuenta. Los datos de otras cuentas no se mezclan.");
+    return true;
   } catch (e) {
     if (isCurrent()) {
       cloudStatus("Pendiente de sincronizar");
       cloudMessage("No se pudo completar la sincronización: " + (e.message || String(e)) + ". Comprueba las políticas RLS y la estructura de Supabase.");
       void msb7SendTelemetry("sync_error","error","cloud_sync");
+      return false;
     }
   } finally {
     clearTimeout(syncIndicatorTimer);
@@ -3384,12 +3404,9 @@ $('saveMasterContent').onclick=async()=>{
   $('masterFileInfo').textContent='Archivos guardados localmente. Verificando copia en la nube…';
   masterSelectedFiles=[];masterAnalysis=null;
   if(cloudUser){
-   await cloudSyncAll();
+   const expectedIds=docs.map(d=>String(d.client_uid||d.id));
+   await msbSyncAndVerifyLibrary(saveOwner,sameSaveContext,expectedIds);
    if(!sameSaveContext())return;
-   const syncedDocs=readForUser('msb_file_library',[],saveOwner);
-   const savedIds=new Set(docs.map(d=>String(d.client_uid||d.id)));
-   const pending=syncedDocs.filter(d=>savedIds.has(String(d.client_uid||d.id))&&!d.storage_path);
-   if(pending.length)throw new Error('Los archivos se guardaron en este dispositivo, pero '+pending.length+' aún no tienen copia confirmada en la nube. Conserva este dispositivo y revisa el estado de sincronización.');
    $('masterStatus').textContent='Guardado y sincronización verificados: '+saved+' archivo(s) disponibles en tu Biblioteca.';
    $('masterFileInfo').textContent='Copia local y copia privada en la nube verificadas.';
   }else{
