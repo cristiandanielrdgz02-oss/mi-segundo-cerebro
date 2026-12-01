@@ -9,7 +9,7 @@
 <link rel="icon" href="/icons/icon-192.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/icon-192.svg">
 
-<title>Mi Segundo Cerebro 7.0 · Preview</title>
+<title>Mi Segundo Cerebro 7.0</title>
 <style>
 :root{--navy:#20364d;--blue:#315b79;--bg:#f4f6f8;--card:#fff;--ink:#182534;--muted:#667586;--line:#e4e9ee;--green:#287653;--amber:#9b6818}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -327,8 +327,6 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
 </style>
 </head>
 <body>
-<div id="msb7PreviewBanner" style="position:sticky;top:0;z-index:10000;background:#8a4b12;color:#fff;text-align:center;padding:7px 10px;font:600 12px system-ui">MSB 7.0 · VERSIÓN DE PRUEBA — NO ES PRODUCCIÓN</div>
-
 <div id="authGate" class="auth-gate">
  <div class="auth-card">
   <div class="auth-brand"><div class="logo">🧠</div><div><h1>Mi Segundo Cerebro</h1><p>Tu vida académica, organizada.</p></div></div>
@@ -381,7 +379,7 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
 </div>
 
 <header>
- <div class="headrow"><div class="logo">🧠</div><div><h1>Mi Segundo Cerebro</h1><p>Tu organizador personal · MSB 7.0 Preview</p></div></div>
+ <div class="headrow"><div class="logo">🧠</div><div><h1>Mi Segundo Cerebro</h1><p>Tu organizador personal · MSB 7.0</p></div></div>
  <div id="headerDashboard" class="header-dashboard">
   <div class="hello">¡Hola! Vamos paso a paso.</div><div style="color:#d5e0e9;font-size:13px">No tienes que resolverlo todo hoy. Solo elegir el siguiente paso.</div>
 
@@ -776,7 +774,7 @@ Opción D"></textarea>
  <div class="notice">La transcripción se procesa en la nube cuando termina la grabación. Puedes revisar el texto y detectar tareas mencionadas. Para grabar clases completas, obtén autorización del docente y respeta las normas de tu universidad. Las grabaciones extensas pueden necesitar dividirse en fragmentos.</div>
 </section>
 </main>
-<footer>Mi Segundo Cerebro · MSB 7.0 Preview · Organizador académico inteligente.</footer>
+<footer>Mi Segundo Cerebro · MSB 7.0 · Organizador académico inteligente.</footer>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -1978,7 +1976,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) sche
 // Respaldo automático si el navegador mantuvo cambios pendientes en segundo plano.
 window.setInterval(() => { if (cloudUser && !document.hidden) scheduleCloudSync(0); }, 30000);
 // MSB 7.0: telemetría mínima y panel administrativo servido por el Worker.
-const MSB7_AI_ENDPOINT = ""; // Configurar con la URL del Worker Preview aislado antes de probar IA.
+const MSB7_AI_ENDPOINT = "https://msb-ai-api.cristiandanielrdgz02.workers.dev";
 let msb7LastTelemetryAt = 0;
 let msb7SessionRecordedFor = null;
 let msb7TelemetrySent = [];
