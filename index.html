@@ -1262,12 +1262,13 @@ async function cloudRestoreTaskEvidence(userId, remoteTasks){
     if(!isCurrent())return;
     const task=remoteTasks.find(t=>String(t.cloudId)===String(row.task_id));
     if(!task || task.evidence)continue;
+    if(!row.storage_path)throw new Error('La evidencia '+(row.file_name||row.task_id)+' no tiene una ruta privada recuperable.');
     const {data:signed,error:signedError}=await cloudClient.storage.from('msb-files').createSignedUrl(row.storage_path,900);
     if(!isCurrent())return;
-    if(signedError||!signed?.signedUrl)continue;
+    if(signedError||!signed?.signedUrl)throw new Error('No se pudo obtener acceso a la evidencia '+(row.file_name||row.task_id)+': '+(signedError?.message||'URL privada no disponible'));
     const response=await fetch(signed.signedUrl);
     if(!isCurrent())return;
-    if(!response.ok)continue;
+    if(!response.ok)throw new Error('No se pudo descargar la evidencia '+(row.file_name||row.task_id)+' (HTTP '+response.status+').');
     const blob=await response.blob();
     if(!isCurrent())return;
     task.evidence=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(reader.error);reader.readAsDataURL(blob);});
