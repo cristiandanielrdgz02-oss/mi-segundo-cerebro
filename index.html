@@ -11,11 +11,11 @@
  const host=location.hostname.toLowerCase();
  const base='mi-segundo-cerebro-2e2.pages.dev';
  const preview=host!==base && host.endsWith('.'+base);
- document.write('<link rel="manifest" href="'+(preview?'/manifest-test.webmanifest?v=7.3.5':'/manifest.webmanifest?v=7.3.5')+'">');
+ document.write('<link rel="manifest" href="'+(preview?'/manifest-test.webmanifest?v=7.3.6':'/manifest.webmanifest?v=7.3.6')+'">');
 })();
 </script>
-<link rel="icon" href="/icons/icon-192.png?v=7.3.5" type="image/png">
-<link rel="apple-touch-icon" href="/icons/icon-192.png?v=7.3.5">
+<link rel="icon" href="/icons/icon-192.png?v=7.3.6" type="image/png">
+<link rel="apple-touch-icon" href="/icons/icon-192.png?v=7.3.6">
 <script>
 /* Identidad PWA separada para producción y previews de Cloudflare Pages. */
 (function(){
@@ -24,16 +24,16 @@
   const isPreview=host!==pagesHost && host.endsWith('.'+pagesHost);
   document.addEventListener('DOMContentLoaded',()=>{
     const brand=isPreview?'MSB PRUEBA':'MSB';
-    document.title=brand+' · Mi Segundo Cerebro 7.3.5';
+    document.title=brand+' · Mi Segundo Cerebro 7.3.6';
     const header=document.getElementById('msbHeaderBrand');
     const auth=document.getElementById('msbAuthBrandTitle');
-    if(header)header.textContent='Tu organizador personal · '+brand+' 7.3.5';
+    if(header)header.textContent='Tu organizador personal · '+brand+' 7.3.6';
     if(auth)auth.textContent=brand;
   });
 })();
 </script>
 
-<title>Mi Segundo Cerebro 7.3.5</title>
+<title>Mi Segundo Cerebro 7.3.6</title>
 <style>
 :root{--navy:#20364d;--blue:#315b79;--bg:#f4f6f8;--card:#fff;--ink:#182534;--muted:#667586;--line:#e4e9ee;--green:#287653;--amber:#9b6818}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -353,7 +353,7 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
 <body>
 <div id="authGate" class="auth-gate">
  <div class="auth-card">
-  <div class="auth-brand"><img class="logo" src="/icons/icon-512.png?v=7.3.5" alt="MSB"><div><h1 id="msbAuthBrandTitle">Mi Segundo Cerebro</h1><p>Tu vida académica, organizada.</p></div></div>
+  <div class="auth-brand"><img class="logo" src="/icons/icon-512.png?v=7.3.6" alt="MSB"><div><h1 id="msbAuthBrandTitle">Mi Segundo Cerebro</h1><p>Tu vida académica, organizada.</p></div></div>
   <div id="authChoice">
    <h2>Bienvenido a tu espacio</h2>
    <p class="muted">Primero dinos cómo quieres entrar.</p>
@@ -389,7 +389,7 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
 </div>
 <div id="passwordRecoveryPanel" class="auth-gate hidden" role="dialog" aria-modal="true" aria-labelledby="passwordRecoveryTitle">
  <div class="auth-card">
-  <div class="auth-brand"><img class="logo" src="/icons/icon-512.png?v=7.3.5" alt="Mi Segundo Cerebro"><div><h1>Mi Segundo Cerebro</h1><p>Recuperación segura de cuenta.</p></div></div>
+  <div class="auth-brand"><img class="logo" src="/icons/icon-512.png?v=7.3.6" alt="Mi Segundo Cerebro"><div><h1>Mi Segundo Cerebro</h1><p>Recuperación segura de cuenta.</p></div></div>
   <h2 id="passwordRecoveryTitle">Crear una nueva contraseña</h2>
   <p class="muted">Escribe tu nueva contraseña y repítela para confirmar.</p>
   <label for="recoveryPassword">Nueva contraseña</label><input id="recoveryPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Mínimo 8 caracteres">
@@ -403,7 +403,7 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
 </div>
 
 <header>
- <div class="headrow"><img class="logo" src="/icons/icon-512.png?v=7.3.5" alt="MSB"><div><h1>Mi Segundo Cerebro</h1><p id="msbHeaderBrand">Tu organizador personal · MSB 7.3.5</p></div></div>
+ <div class="headrow"><img class="logo" src="/icons/icon-512.png?v=7.3.6" alt="MSB"><div><h1>Mi Segundo Cerebro</h1><p id="msbHeaderBrand">Tu organizador personal · MSB 7.3.6</p></div></div>
  <div id="headerDashboard" class="header-dashboard">
   <div class="hello">¡Hola! Vamos paso a paso.</div><div style="color:#d5e0e9;font-size:13px">No tienes que resolverlo todo hoy. Solo elegir el siguiente paso.</div>
 
@@ -798,7 +798,7 @@ Opción D"></textarea>
  <div class="notice">La transcripción se procesa en la nube cuando termina la grabación. Puedes revisar el texto y detectar tareas mencionadas. Para grabar clases completas, obtén autorización del docente y respeta las normas de tu universidad. Las grabaciones extensas pueden necesitar dividirse en fragmentos.</div>
 </section>
 </main>
-<footer>Mi Segundo Cerebro · MSB 7.3.5 · Organizador académico inteligente.</footer>
+<footer>Mi Segundo Cerebro · MSB 7.3.6 · Organizador académico inteligente.</footer>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -828,6 +828,8 @@ const cloudClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_PUBLISH
 });
 let cloudUser = null;
 let activeLocalUserId = null;
+let cloudSessionRefreshGeneration = 0;
+let msb7AdminAuthorizedUserId = null;
 const cloudStatus = (label, ok=false) => {
   const el = document.getElementById("cloudStatus");
   if (!el) return;
@@ -848,37 +850,94 @@ async function ensureCloudProfile(user = cloudUser) {
   return { ok: true };
 }
 
+function msbClearAccountTransientState() {
+  // Limpia solo memoria y formularios; nunca elimina las copias persistentes de ninguna cuenta.
+  quizzes = [];
+  quizDraftQuestions = [];
+  masterSelectedFiles = [];
+  masterAnalysis = null;
+  studySelectedFiles = [];
+  scheduleRowsDraft = [];
+  ocrSelectedFile = null;
+  ocrEvidenceData = null;
+  window.msbStudySourceText = "";
+  window.msbCloudRecordingsCache = [];
+  msb7AdminAuthorizedUserId = null;
+
+  for (const id of ["masterFiles","studyFiles","studyCamera","voiceTranscript","voiceTranscriptSearch","studyOutlineText","masterTitle","masterSubject","masterExtract"]) {
+    const el = document.getElementById(id);
+    if (el && "value" in el) el.value = "";
+  }
+  for (const id of ["masterReview","studyOutlineReview","scheduleReview"]) document.getElementById(id)?.classList.add("hidden");
+  const textDefaults = {
+    masterFileInfo: "Aún no has seleccionado archivos.",
+    studyFileInfo: "Ninguna imagen seleccionada.",
+    masterStatus: "Inicia sesión para consultar tu biblioteca.",
+    savedVoiceTranscripts: "Inicia sesión para consultar tus transcripciones.",
+    cloudRecordings: "Inicia sesión para consultar tus grabaciones.",
+    railVoiceClasses: "",
+    railVoiceTranscriptCount: "0",
+    masterLibrary: "Inicia sesión para consultar tus archivos.",
+    masterLibraryCount: "0 archivos"
+  };
+  for (const [id,value] of Object.entries(textDefaults)) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value;
+  }
+  for (const id of ["msbAdminNav","msbAdmin"]) document.getElementById(id)?.classList.add("hidden");
+  for (const id of ["admUsers","admActive","admErrors","admCritical","admAiTotal","admAiCompleted","admAiFailed","admAiPending"]) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = "—";
+  }
+  const adminStatus = document.getElementById("admStatus");
+  if (adminStatus) adminStatus.textContent = "Sin autorización administrativa para esta sesión.";
+  for (const id of ["admServices","admProviders","admModels","admIncidents"]) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = "Sin consultar.";
+  }
+  if (typeof renderQuizList === "function") renderQuizList();
+  if (typeof renderQuizDraft === "function") renderQuizDraft();
+  if (document.getElementById("msbAdmin")?.classList.contains("active")) showTab("home");
+  renderVoiceRail();
+}
+
 async function cloudRefreshSession() {
+  const refreshGeneration = ++cloudSessionRefreshGeneration;
   if (!cloudClient) { cloudStatus("SDK no cargó"); cloudMessage("No se pudo cargar la biblioteca de conexión. Revisa tu internet y vuelve a abrir el archivo."); return; }
   const { data, error } = await cloudClient.auth.getSession();
+  if (refreshGeneration !== cloudSessionRefreshGeneration) return;
   if (error) { cloudMessage(error.message); return; }
   const previousUserId = cloudUser?.id || null;
-  cloudUser = data.session?.user || null;
-  const nextUserId = cloudUser?.id || null;
+  const nextUser = data.session?.user || null;
+  cloudUser = nextUser;
+  const nextUserId = nextUser?.id || null;
   if (previousUserId && previousUserId !== nextUserId) {
     clearTimeout(cloudSyncTimer);
     cloudSyncQueued = false;
     if (taskRealtimeChannel) { cloudClient.removeChannel(taskRealtimeChannel); taskRealtimeChannel = null; }
   }
   if (nextUserId !== activeLocalUserId) {
+    if (activeLocalUserId) msbClearAccountTransientState();
     activeLocalUserId = nextUserId;
     if (nextUserId) {
-      // Cada cuenta tiene su propio almacenamiento local. Nunca reutilizar
-      // tareas locales de otra cuenta al cambiar de sesión.
       tasks = read("msb_tasks", []);
       classes = read("msb_classes", []);
       topics = read("msb_topics", []);
       quizzes = read("msb_quizzes", []);
       if (typeof renderQuizList === "function") renderQuizList();
+      if (typeof renderQuizDraft === "function") renderQuizDraft();
       tasks.forEach(getTaskUid);
       write("msb_tasks", tasks);
       renderTasks();
       renderClasses();
       renderTopics();
+      if (typeof renderMSBLibrary === "function") renderMSBLibrary();
     } else {
       tasks = [];
       classes = [];
       topics = [];
+      quizzes = [];
+      if (typeof renderQuizList === "function") renderQuizList();
       renderTasks();
       renderClasses();
       renderTopics();
@@ -890,6 +949,7 @@ async function cloudRefreshSession() {
   document.getElementById("cloudAuth").classList.toggle("hidden", !!cloudUser);
   document.getElementById("cloudLogged").classList.toggle("hidden", !cloudUser);
   if (cloudUser) {
+    const userId = nextUserId;
     cloudStatus("Conectado", true);
     const profileName = String(cloudUser.user_metadata?.full_name || "").trim();
     const profileInput = document.getElementById("profileFullName");
@@ -899,17 +959,19 @@ async function cloudRefreshSession() {
     const nameLabel = document.getElementById("profileNameLabel");
     if (savedName && nameEditor) { savedName.classList.toggle("hidden", !profileName); nameEditor.classList.toggle("hidden", !!profileName); if(nameLabel) nameLabel.textContent = profileName ? "Nombre guardado: " + profileName : ""; }
     const avatar = document.getElementById("profileAvatar");
-    if (avatar) avatar.textContent = profileName ? profileName.split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase() : "MS";
+    if (avatar) avatar.textContent = profileName ? profileName.split(/\\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase() : "MS";
     document.getElementById("cloudUser").textContent = (profileName ? profileName + " · " : "") + cloudUser.email;
-    await ensureCloudProfile(cloudUser);
+    await ensureCloudProfile(nextUser);
+    if (refreshGeneration !== cloudSessionRefreshGeneration || cloudUser?.id !== userId) return;
     const hello = document.querySelector("header .hello");
-    if (hello) hello.textContent = "¡Hola" + (profileName ? ", " + profileName.split(/\s+/)[0] : "") + "! Vamos paso a paso.";
+    if (hello) hello.textContent = "¡Hola" + (profileName ? ", " + profileName.split(/\\s+/)[0] : "") + "! Vamos paso a paso.";
     cloudMessage("Cuenta conectada. Pendientes, evidencias, horarios, temarios, exámenes, transcripciones, grabaciones y biblioteca se sincronizan cuando hay conexión.");
-    if(typeof loadCloudRecordings==="function") await loadCloudRecordings();
+    if(typeof loadCloudRecordings==="function") await loadCloudRecordings(userId);
+    if (refreshGeneration !== cloudSessionRefreshGeneration || cloudUser?.id !== userId) return;
     if(typeof renderSavedVoiceTranscripts==="function") renderSavedVoiceTranscripts();
     setupTaskRealtime();
     scheduleCloudSync(250);
-    setTimeout(()=>window.msbMaybeShowWelcome?.(),350);
+    setTimeout(()=>{if(cloudUser?.id===userId)window.msbMaybeShowWelcome?.();},350);
   } else {
     cloudStatus("Sin conectar");
     cloudMessage("Inicia sesión para sincronizar tus datos académicos entre dispositivos.");
@@ -935,6 +997,7 @@ const localStorageKeyForUser = (key, userId) => accountScopedKeys.has(key) && us
   ? key + "::" + userId
   : key;
 const readForUser = (key, fallback, userId) => {
+  if (accountScopedKeys.has(key) && !userId) return fallback;
   try { return JSON.parse(localStorage.getItem(localStorageKeyForUser(key, userId))) ?? fallback; }
   catch { return fallback; }
 };
@@ -1014,6 +1077,23 @@ async function ensureCloudSubject(userId, rawName){
 }
 const msbWeekdayToNumber = day => ({Domingo:0,Lunes:1,Martes:2,'Miércoles':3,Jueves:4,Viernes:5,Sábado:6})[day];
 const msbNumberToWeekday = n => n == null ? '' : (['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][Number(n)] || '');
+function msbMergeAcademicRecords(remoteRecords, localRecords, syncSnapshot) {
+  const baselineByUid = new Map((syncSnapshot || []).map(item => [String(item.client_uid || ""), item]).filter(([uid]) => uid));
+  const localByUid = new Map((localRecords || []).map(item => [String(item.client_uid || ""), item]).filter(([uid]) => uid));
+  const mergedRemote = (remoteRecords || []).map(remote => {
+    const uid = String(remote.client_uid || "");
+    if (!uid || !localByUid.has(uid)) return remote;
+    const local = localByUid.get(uid);
+    const baseline = baselineByUid.get(uid);
+    const changedDuringSync = !baseline || JSON.stringify(local) !== JSON.stringify(baseline);
+    return changedDuringSync
+      ? { ...remote, ...local, id: local.id ?? remote.id, cloudId: remote.cloudId ?? local.cloudId }
+      : remote;
+  });
+  const remoteUids = new Set(mergedRemote.map(item => String(item.client_uid || "")).filter(Boolean));
+  const localOnly = (localRecords || []).filter(item => !item.client_uid || !remoteUids.has(String(item.client_uid)));
+  return [...mergedRemote, ...localOnly];
+}
 async function cloudSyncAcademicData(userId){
   if(!userId || cloudUser?.id!==userId) return;
   // Capturar tombstones antes de cualquier await: una copia antigua nunca debe resucitar una sesión.
@@ -1021,6 +1101,9 @@ async function cloudSyncAcademicData(userId){
   const wasDeleted=(record,item)=>Boolean((item.client_uid&&record.client_uid===item.client_uid)||(item.cloudId&&record.cloudId&&String(record.cloudId)===String(item.cloudId)));
   const classSnapshot=readForUser('msb_classes',[],userId).filter(c=>!deletionQueueAtStart.some(item=>wasDeleted(c,item))).map(c=>({...c,client_uid:c.client_uid||msbNewUid()}));
   const topicSnapshot=readForUser('msb_topics',[],userId).map(t=>({...t,client_uid:t.client_uid||msbNewUid()}));
+  // Baselines stay immutable; upload steps may add cloudId to working records.
+  const classSyncSnapshot=classSnapshot.map(c=>({...c}));
+  const topicSyncSnapshot=topicSnapshot.map(t=>({...t}));
   writeForUser('msb_classes',classSnapshot,userId);
   writeForUser('msb_topics',topicSnapshot,userId);
 
@@ -1101,12 +1184,9 @@ async function cloudSyncAcademicData(userId){
     subject:academicSubjectNames.get(String(r.subject_id))||'',topic:r.title,outline:r.notes||'',files:0,progress:r.progress||0}));
   const localClasses=readForUser('msb_classes',[],userId).filter(c=>!isClassTombstoned(c,userId));
   const localTopics=readForUser('msb_topics',[],userId);
-  const classUids=new Set(remoteClassList.map(x=>x.client_uid).filter(Boolean));
-  const topicUids=new Set(remoteTopicList.map(x=>x.client_uid).filter(Boolean));
-  const classLocalOnly=localClasses.filter(x=>!x.client_uid||!classUids.has(x.client_uid));
-  const topicLocalOnly=localTopics.filter(x=>!x.client_uid||!topicUids.has(x.client_uid));
-  classes=[...remoteClassList,...classLocalOnly];
-  topics=[...remoteTopicList,...topicLocalOnly];
+  // Same-UID local edits made during the network round trip must win locally.
+  classes=msbMergeAcademicRecords(remoteClassList,localClasses,classSyncSnapshot);
+  topics=msbMergeAcademicRecords(remoteTopicList,localTopics,topicSyncSnapshot);
   writeForUser('msb_classes',classes,userId);
   writeForUser('msb_topics',topics,userId);
   renderClasses();renderTopics();
@@ -1488,6 +1568,11 @@ const write=(k,v)=>writeForUser(k,v,cloudUser?.id);
 // No cargar datos académicos globales antes de identificar la cuenta.
 let tasks=[], classes=[], topics=[];
 function showTab(id){
+ if(id==='msbAdmin' && (!cloudUser?.id || msb7AdminAuthorizedUserId!==cloudUser.id)){
+  document.getElementById('msbAdmin')?.classList.add('hidden');
+  cloudMessage("El panel requiere una sesión administrativa autorizada.");
+  return;
+ }
  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===id));
  // El panel solo se muestra después de que el Worker autorizó el acceso administrativo.
  if(id==='msbAdmin') document.getElementById('msbAdmin')?.classList.remove('hidden');
@@ -2074,7 +2159,7 @@ window.addEventListener("online", () => scheduleCloudSync(250));
 document.addEventListener("visibilitychange", () => { if (!document.hidden) scheduleCloudSync(250); });
 // Respaldo automático si el navegador mantuvo cambios pendientes en segundo plano.
 window.setInterval(() => { if (cloudUser && !document.hidden) scheduleCloudSync(0); }, 30000);
-// MSB 7.3.5: telemetría mínima y panel administrativo servido por el Worker.
+// MSB 7.3.6: telemetría mínima y panel administrativo servido por el Worker.
 const MSB7_AI_ENDPOINT = "https://msb-ai-api.cristiandanielrdgz02.workers.dev";
 let msb7LastTelemetryAt = 0;
 let msb7SessionRecordedFor = null;
@@ -2093,7 +2178,7 @@ async function msb7SendTelemetry(type, severity="error", module="app", status=nu
  }
  try{
   const {data}=await cloudClient.auth.getSession(); const token=data?.session?.access_token; if(!token)return;
-  await fetch(msbAIEndpoint()+"/telemetry",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({event_type:type,severity,module,route:msb7SafeRoute(),http_status:Number.isInteger(status)?status:null,duration_ms:Number.isFinite(duration)?Math.max(0,Math.min(120000,duration)):null,app_version:"7.3.5"})});
+  await fetch(msbAIEndpoint()+"/telemetry",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({event_type:type,severity,module,route:msb7SafeRoute(),http_status:Number.isInteger(status)?status:null,duration_ms:Number.isFinite(duration)?Math.max(0,Math.min(120000,duration)):null,app_version:"7.3.6"})});
  }catch(_){ /* La telemetría nunca debe interrumpir el uso de MSB. */ }
 }
 async function msb7RecordSession(){
@@ -2107,10 +2192,27 @@ window.addEventListener("error",()=>msb7SendTelemetry("js_error","error","fronte
 window.addEventListener("unhandledrejection",()=>msb7SendTelemetry("unhandled_rejection","error","frontend"));
 window.addEventListener("online",()=>msb7SendTelemetry("performance","info","connectivity"));
 async function msb7CheckAdmin(){
- const nav=document.getElementById("msbAdminNav"); if(!nav||!cloudUser||!cloudClient||!msbAIEndpoint()){nav?.classList.add("hidden");return false;}
- try{const {data}=await cloudClient.auth.getSession();const token=data?.session?.access_token;if(!token)return false;
-  const r=await fetch(msbAIEndpoint()+"/admin/stats",{headers:{Authorization:"Bearer "+token}});const d=await r.json();
-  if(!r.ok||!d.ok){nav.classList.add("hidden");return false;}
+ const nav=document.getElementById("msbAdminNav"),panel=document.getElementById("msbAdmin"),userId=cloudUser?.id||null;
+ if(!nav||!userId||!cloudClient||!msbAIEndpoint()){
+  msb7AdminAuthorizedUserId=null;nav?.classList.add("hidden");panel?.classList.add("hidden");
+  if(panel?.classList.contains("active"))showTab("home");
+  return false;
+ }
+ msb7AdminAuthorizedUserId=null;
+ nav.classList.add("hidden");
+ const wasActive=!!panel?.classList.contains("active");
+ panel?.classList.add("hidden");
+ try{
+  const {data,error}=await cloudClient.auth.getSession();
+  if(error)throw error;
+  if(cloudUser?.id!==userId||data.session?.user?.id!==userId)return false;
+  const token=data?.session?.access_token;if(!token)return false;
+  const r=await fetch(msbAIEndpoint()+"/admin/stats",{headers:{Authorization:"Bearer "+token}});
+  const d=await r.json();
+  // An administrator response belongs only to the identity that initiated it.
+  if(cloudUser?.id!==userId)return false;
+  if(!r.ok||!d.ok){nav.classList.add("hidden");panel?.classList.add("hidden");return false;}
+  msb7AdminAuthorizedUserId=userId;
   nav.classList.remove("hidden");
   const put=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=String(v??"—");};
   put("admUsers",d.metrics.registered_users);put("admActive",d.metrics.active_users_30d);put("admErrors",d.metrics.errors_30d);put("admCritical",d.metrics.critical_events_30d);
@@ -2120,8 +2222,16 @@ async function msb7CheckAdmin(){
   const renderBreakdown=(id,rows,key)=>{const box=document.getElementById(id);if(!box)return;box.replaceChildren();if(!Array.isArray(rows)||!rows.length){box.textContent="Sin solicitudes registradas.";return;}rows.forEach(item=>{const row=document.createElement("div");row.className="task";row.textContent=String(item[key]||"sin registrar")+" · "+String(item.requests??0)+" solicitudes";box.append(row);});};
   renderBreakdown("admProviders",d.ai_by_provider,"provider");renderBreakdown("admModels",d.ai_by_model,"model");
   const list=document.getElementById("admIncidents");if(list){list.replaceChildren();if(!d.recent_events?.length){list.textContent="No hay incidentes registrados.";}else d.recent_events.forEach(ev=>{const row=document.createElement("div");row.className="task";const t=document.createElement("strong");t.textContent=ev.event_type+" · "+ev.severity;const m=document.createElement("div");m.className="muted small";m.textContent=[ev.module,ev.route,ev.http_status?"HTTP "+ev.http_status:null,new Date(ev.created_at).toLocaleString()].filter(Boolean).join(" · ");row.append(t,m);list.append(row);});}
+  if(wasActive)panel?.classList.remove("hidden");
   return true;
- }catch(_){nav.classList.add("hidden");const st=document.getElementById("admStatus");if(st)st.textContent="No se pudo consultar el panel. Comprueba la conexión del Worker.";return false;}
+ }catch(_){
+  if(cloudUser?.id===userId){
+   msb7AdminAuthorizedUserId=null;nav.classList.add("hidden");panel?.classList.add("hidden");
+   const st=document.getElementById("admStatus");if(st)st.textContent="No se pudo consultar el panel. Comprueba la conexión del Worker.";
+   if(wasActive)showTab("home");
+  }
+  return false;
+ }
 }
 document.getElementById("admRefresh")?.addEventListener("click",msb7CheckAdmin);
 
