@@ -39,3 +39,6 @@ assert.match(headers, /X-Content-Type-Options: nosniff/, "La aplicación debe bl
 assert.match(headers, /Referrer-Policy: strict-origin-when-cross-origin/, "La aplicación debe limitar la información enviada en Referer");
 assert.match(headers, /X-Frame-Options: DENY/, "La aplicación no debe poder embeberse en iframes de otros sitios");
 assert.match(headers, /Permissions-Policy: camera=\(self\), microphone=\(self\), geolocation=\(\)/, "Los permisos del dispositivo deben limitarse al mismo origen");
+
+assert.match(html, /Hay una actualización lista\. Guarda tus cambios antes de reiniciar MSB\./, "La app debe avisar antes de activar una actualización");
+assert.match(html, /current\.postMessage\(\{type:'SKIP_WAITING'\}\)/, "La actualización debe activarse solo desde la acción explícita del usuario");
