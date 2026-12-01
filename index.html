@@ -1167,14 +1167,12 @@ async function cloudSyncAcademicData(userId){
     if(!c.name?.trim()) continue;
     const subjectId=await ensureCloudSubject(userId,c.name);
     if(!isCurrent())return;
-    if(!isCurrent())return;
     const row={user_id:userId,client_uid:c.client_uid,subject_id:subjectId,
       weekday:weekday===undefined?null:weekday,
       start_time:c.start||null,end_time:c.end||null,location:null,
       session_type:['Presencial','Virtual','Laboratorio'].includes(classKind(c))?classKind(c):'Por confirmar'};
     const {data,error}=await cloudClient.from('class_schedule')
       .upsert(row,{onConflict:'user_id,client_uid'}).select('id').single();
-    if(!isCurrent())return;
     if(!isCurrent())return;
     if(error)throw error;
     c.cloudId=data.id;
@@ -1183,7 +1181,6 @@ async function cloudSyncAcademicData(userId){
     if(!isCurrent())return;
     if(!t.topic?.trim()) continue;
     const subjectId=await ensureCloudSubject(userId,t.subject);
-    if(!isCurrent())return;
     if(!isCurrent())return;
     const notes=[t.outline||'',t.sourceText||''].filter(Boolean).join('\n\n')||null;
     const row={user_id:userId,client_uid:t.client_uid,subject_id:subjectId,title:t.topic.trim(),notes,progress:Number.isFinite(Number(t.progress))?Math.max(0,Math.min(100,Number(t.progress))):0};
@@ -1231,17 +1228,23 @@ async function cloudSyncAcademicData(userId){
 }
 
 async function cloudUploadTaskEvidence(userId, task){
-  if(!task?.evidence || !task.cloudId || task.cloudAttachmentPath || cloudUser?.id!==userId)return;
+  const contextGeneration=msbAccountContextGeneration;
+  const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;
+  if(!task?.evidence || !task.cloudId || task.cloudAttachmentPath || !isCurrent())return;
   const response=await fetch(task.evidence);
   if(!response.ok)throw new Error('No se pudo leer la evidencia local de la tarea.');
+  if(!isCurrent())return;
   const blob=await response.blob();
+  if(!isCurrent())return;
   const mime=blob.type||'image/jpeg';
   const ext=mime.includes('png')?'png':mime.includes('webp')?'webp':'jpg';
   const path=userId+'/attachments/'+getTaskUid(task)+'.'+ext;
   const {error:uploadError}=await cloudClient.storage.from('msb-files').upload(path,blob,{contentType:mime,upsert:true});
+  if(!isCurrent())return;
   if(uploadError)throw uploadError;
   const row={user_id:userId,task_id:task.cloudId,file_name:task.evidenceName||('evidencia.'+ext),storage_path:path,mime_type:mime};
   const {error}=await cloudClient.from('attachments').upsert(row,{onConflict:'user_id,task_id,storage_path'});
+  if(!isCurrent())return;
   if(error)throw error;
   task.cloudAttachmentPath=path;
 }
@@ -1249,14 +1252,17 @@ async function cloudRestoreTaskEvidence(userId, remoteTasks){
   const {data:rows,error}=await cloudClient.from('attachments').select('task_id,file_name,storage_path,mime_type').eq('user_id',userId).not('task_id','is',null);
   if(error)throw error;
   for(const row of (rows||[])){
-    if(cloudUser?.id!==userId)return;
+    if(!isCurrent())return;
     const task=remoteTasks.find(t=>String(t.cloudId)===String(row.task_id));
     if(!task || task.evidence)continue;
     const {data:signed,error:signedError}=await cloudClient.storage.from('msb-files').createSignedUrl(row.storage_path,900);
+    if(!isCurrent())return;
     if(signedError||!signed?.signedUrl)continue;
     const response=await fetch(signed.signedUrl);
+    if(!isCurrent())return;
     if(!response.ok)continue;
     const blob=await response.blob();
+    if(!isCurrent())return;
     task.evidence=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(reader.error);reader.readAsDataURL(blob);});
     task.evidenceName=row.file_name||'Evidencia';task.cloudAttachmentPath=row.storage_path;
   }
@@ -1272,7 +1278,6 @@ async function cloudUploadTasks(userId, taskSnapshot) {
     if (isTaskTombstoned(t, userId)) continue;
     const uid = getTaskUid(t);
     const subjectId = await ensureCloudSubject(userId, t.subject);
-    if (!isCurrent()) return;
     if (!isCurrent()) return;
     const row = {
       user_id: userId,
@@ -1291,7 +1296,6 @@ async function cloudUploadTasks(userId, taskSnapshot) {
       legacy = row.due_at ? legacy.eq("due_at", row.due_at) : legacy.is("due_at", null);
       const { data: matches, error: legacyError } = await legacy.limit(1);
       if (!isCurrent()) return;
-      if (!isCurrent()) return;
       if (legacyError) throw legacyError;
       if (matches?.length) {
         t.cloudId = matches[0].id;
@@ -1304,13 +1308,11 @@ async function cloudUploadTasks(userId, taskSnapshot) {
       const { error } = await cloudClient.from("tasks").update(row)
         .eq("user_id", userId).eq("id", t.cloudId);
       if (!isCurrent()) return;
-      if (!isCurrent()) return;
       if (error) throw error;
     } else {
       const { data, error } = await cloudClient.from("tasks")
         .upsert(row, { onConflict: "user_id,client_uid" })
         .select("id").single();
-      if (!isCurrent()) return;
       if (!isCurrent()) return;
       if (error) throw error;
       t.cloudId = data.id;
@@ -1389,7 +1391,7 @@ async function cloudDownloadTasks(userId = cloudUser?.id, syncSnapshot = null) {
   remote.splice(0, remote.length, ...mergedRemote);
   await cloudRestoreTaskEvidence(userId,remote);
   if (!isCurrent()) return;
-  if(cloudUser?.id!==userId)return;
+  if(!isCurrent())return;
   const currentLocal = readForUser("msb_tasks", [], userId);
   const remoteUids = new Set(remote.map(t => t.client_uid).filter(Boolean));
   const remoteIds = new Set(remote.map(t => String(t.cloudId)));
@@ -2428,7 +2430,6 @@ async function loadCloudRecordings(userId = cloudUser?.id){
     const meta=document.createElement("p");meta.className="muted small";meta.textContent=(rec.recording_mode||"Audio")+" · "+Math.ceil((rec.duration_seconds||0)/60)+" min · "+new Date(rec.created_at).toLocaleString();
     info.append(title,meta);
     const {data:signed,error:sErr}=await cloudClient.storage.from("voice-recordings").createSignedUrl(rec.file_path,3600);
-    if(!isCurrent())return;
     if(!isCurrent())return; // No pintar datos ni URLs firmadas de una cuenta anterior.
     if(!sErr&&signed?.signedUrl){const audio=document.createElement("audio");audio.controls=true;audio.src=signed.signedUrl;audio.style.width="100%";audio.style.marginTop="8px";info.append(audio);}
     const del=document.createElement("button");del.className="danger";del.textContent="Eliminar";del.onclick=async()=>{if(!await msbConfirm("¿Eliminar esta grabación de todos tus dispositivos?"))return;const {error:dbErr}=await cloudClient.from("voice_recordings").delete().eq("id",rec.id).eq("user_id",cloudUser.id);if(dbErr)return msbAlert(dbErr.message);const {error:stErr}=await cloudClient.storage.from("voice-recordings").remove([rec.file_path]);if(stErr)msbAlert("Se eliminó el registro, pero no el archivo: "+stErr.message);await loadCloudRecordings();};
