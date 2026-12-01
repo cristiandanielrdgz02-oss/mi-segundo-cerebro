@@ -96,4 +96,10 @@ assert.ok(academicSync.includes("const contextGeneration=msbAccountContextGenera
 assert.ok(academicSync.includes("if(!isCurrent())return;"), "Las operaciones académicas deben detenerse cuando cambia la generación de sesión");
 const recordingsLoader = html.slice(html.indexOf("async function loadCloudRecordings"), html.indexOf(String.fromCharCode(10)+'$("uploadExistingAudio")'));
 assert.ok(recordingsLoader.includes("const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;"), "Las grabaciones deben validar la generación de sesión, no solo el UUID de cuenta");
+const taskUpload = html.slice(html.indexOf("async function cloudUploadTasks"), html.indexOf(String.fromCharCode(10)+"async function cloudDownloadTasks"));
+assert.ok(taskUpload.includes("const contextGeneration=msbAccountContextGeneration;"), "La subida de tareas debe invalidarse con el contexto de sesión");
+const taskDownload = html.slice(html.indexOf("async function cloudDownloadTasks"), html.indexOf(String.fromCharCode(10)+"async function cloudSyncExtendedData"));
+assert.ok(taskDownload.includes("const contextGeneration=msbAccountContextGeneration;"), "La descarga de tareas debe invalidarse con el contexto de sesión");
+const evidenceRestore = html.slice(html.indexOf("async function cloudRestoreTaskEvidence"), html.indexOf(String.fromCharCode(10)+"async function cloudUploadTasks"));
+assert.ok(evidenceRestore.includes("const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;"), "La restauración de evidencias debe validar la generación de sesión");
 console.log("MSB stability static checks: OK");
