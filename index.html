@@ -825,9 +825,13 @@ async function cloudRefreshSession() {
   if (IS_MSB_PREVIEW) {
     cloudStatus("Preview local", true);
     cloudMessage("Modo de prueba aislado: los datos se guardan solo en este navegador. No se conecta a cuentas ni a Supabase de producción.");
-    document.body.classList.remove("authenticated");
-    document.getElementById("cloudAuth")?.classList.remove("hidden");
+    // Preview permite probar el organizador sin autenticación ni acceso a producción.
+    document.body.classList.add("authenticated");
+    document.getElementById("authGate")?.classList.add("hidden");
+    document.getElementById("cloudAuth")?.classList.add("hidden");
     document.getElementById("cloudLogged")?.classList.add("hidden");
+    const userLabel = document.getElementById("cloudUser");
+    if (userLabel) userLabel.textContent = "Modo de prueba local · sin cuenta";
     return;
   }
   if (!cloudClient) { cloudStatus("SDK no cargó"); cloudMessage("No se pudo cargar la biblioteca de conexión. Revisa tu internet y vuelve a abrir el archivo."); return; }
