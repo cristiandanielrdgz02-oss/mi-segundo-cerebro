@@ -138,6 +138,9 @@ assert.ok(html.includes("filesProcessed:processed"), "El análisis debe informar
 assert.ok(html.includes('entry.name==="msb-package.json"'), "El ZIP debe exigir un manifiesto MSB único en la raíz");
 assert.ok(html.includes("entries.length>500"), "El lector ZIP debe limitar el número de archivos");
 assert.ok(html.includes("expanded>200*1024*1024"), "El lector ZIP debe limitar el tamaño expandido");
+assert.ok(html.includes('await entry.async("uint8array")'), "El límite ZIP debe medir los bytes realmente extraídos y no confiar en metadatos internos");
+assert.ok(html.includes("String.fromCharCode(0)"), "El lector de respaldos ZIP debe rechazar bytes NUL en rutas");
+assert.ok(html.includes("enlace simbólico no permitido"), "El lector de respaldos ZIP debe rechazar enlaces simbólicos");
 assert.ok(html.includes('path.split("/").some(part=>part===".."||part==="")'), "El lector ZIP debe rechazar rutas inseguras");
 assert.ok(html.includes('await msbReadBackupPackage(file)'), "La restauración debe pasar por el lector seguro JSON/ZIP");
 assert.ok(html.includes("no incluye los archivos binarios originales"), "El paquete debe advertir que no contiene los binarios originales de Biblioteca");
