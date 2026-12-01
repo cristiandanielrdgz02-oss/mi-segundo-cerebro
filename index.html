@@ -1503,14 +1503,21 @@ async function cloudSyncExtendedData(userId){
     }else{doc.storage_path=row.storage_path;doc.owner=userId;}
     const cached=await getMSBOriginal(doc.id).catch(()=>null);
     if(!isCurrent())return;
-    if(!cached?.blob){
+    // Un original local solo cuenta como recuperado si pertenece a esta cuenta.
+    if(!cached?.blob||cached.owner!==userId){
+      if(!row.storage_path)throw new Error("El archivo "+(row.file_name||row.client_uid)+" no tiene una ruta de almacenamiento recuperable.");
       const {data:signed,error:signedError}=await cloudClient.storage.from('msb-files').createSignedUrl(row.storage_path,3600);
       if(!isCurrent())return;
-      if(!signedError&&signed?.signedUrl){
-        const response=await fetch(signed.signedUrl);
-        if(!isCurrent())return;
-        if(response.ok){const blob=await response.blob();if(!isCurrent())return;const file=new File([blob],row.file_name,{type:row.mime_type||blob.type||'application/octet-stream'});await saveMSBOriginal(file,{id:row.client_uid,createdAt:row.created_at,owner:userId});if(!isCurrent())return;}
-      }
+      if(signedError||!signed?.signedUrl)throw new Error("No se pudo obtener acceso al original "+(row.file_name||row.client_uid)+": "+(signedError?.message||"URL privada no disponible"));
+      const response=await fetch(signed.signedUrl);
+      if(!isCurrent())return;
+      if(!response.ok)throw new Error("No se pudo descargar el original "+(row.file_name||row.client_uid)+" (HTTP "+response.status+").");
+      const blob=await response.blob();
+      if(!isCurrent())return;
+      if(Number(row.size_bytes)>0&&blob.size!==Number(row.size_bytes))throw new Error("El original "+(row.file_name||row.client_uid)+" llegó incompleto; se conservarán los datos locales y se reintentará.");
+      const file=new File([blob],row.file_name,{type:row.mime_type||blob.type||'application/octet-stream'});
+      await saveMSBOriginal(file,{id:row.client_uid,createdAt:row.created_at,owner:userId});
+      if(!isCurrent())return;
     }
   }
   writeForUser('msb_file_library',mergedDocs,userId);
