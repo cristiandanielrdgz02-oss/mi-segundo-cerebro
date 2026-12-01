@@ -31,4 +31,6 @@ assert.ok(html.includes("Hay una actualización de MSB lista"), "La actualizaci�
 assert.ok(html.includes("const timeRegex=/(\\d{3,4}|"), "El parser debe reconocer horas militares compactas");
 assert.ok(html.includes('event === "PASSWORD_RECOVERY"'), "Debe conservar la recuperación de contraseña");
 assert.ok(html.includes("cloudUploadTasks"), "Debe conservar la sincronización de tareas");
+assert.ok(html.includes("<time>${escapeCalendarText(x.time)}</time>"), "El calendario debe escapar las horas antes de insertarlas en HTML");
+assert.doesNotMatch(html, /<time>\$\{x\.time\}<\/time>/, "No debe insertar horas sincronizadas sin escapar");
 console.log("MSB stability static checks: OK");
