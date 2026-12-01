@@ -1805,6 +1805,7 @@ function queueClassDeletion(sessions){
  const userId=cloudUser?.id||null;
  if(!userId)return true;
  const items=sessions.filter(c=>c.cloudId||c.client_uid).map(c=>({cloudId:c.cloudId||null,client_uid:c.client_uid||null}));
+ if(items.length!==sessions.length){msbAlert('Una o más sesiones no tienen identificador verificable. No se eliminó ninguna.');return false;}
  try { msbPersistDeletionTombstones('msb_class_deletions',items,userId); return true; }
  catch(error) { msbAlert(error.message||'No se pudo registrar la eliminación. Las sesiones se conservarán.'); return false; }
 }
