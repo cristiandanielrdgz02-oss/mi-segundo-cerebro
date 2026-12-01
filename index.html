@@ -12,7 +12,8 @@
 /* Identidad PWA separada para producción y previews de Cloudflare Pages. */
 (function(){
   const host=location.hostname.toLowerCase();
-  const isPreview=host==='msb-prueba.mi-segundo-cerebro-2e2.pages.dev';
+  const pagesHost='mi-segundo-cerebro-2e2.pages.dev';
+  const isPreview=host!==pagesHost && host.endsWith('.'+pagesHost);
   const link=document.getElementById('msbManifest');
   if(isPreview && link) link.href='/manifest-test.webmanifest';
   document.addEventListener('DOMContentLoaded',()=>{
