@@ -1339,9 +1339,9 @@ async function cloudSyncAll() {
   const taskTombstonesAtStart = readDeletionQueue(userId);
   const taskSnapshot = JSON.parse(JSON.stringify(readForUser("msb_tasks", [], userId)))
     .filter(t => !taskTombstonesAtStart.some(item => matchesDeletion(t, item)));
+  let syncIndicatorTimer = null;
   try {
-    const syncStartedAt = Date.now();
-    let syncIndicatorTimer = setTimeout(() => {
+    syncIndicatorTimer = setTimeout(() => {
       if (cloudUser?.id === userId && cloudSyncBusy) cloudStatus("Sincronizando…");
     }, 900);
     await cloudProcessDeletions(userId);
