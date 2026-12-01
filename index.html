@@ -1045,35 +1045,59 @@ const matchesDeletion = (record, item) => Boolean(
 const isTaskTombstoned = (record, userId) => readDeletionQueue(userId).some(item => matchesDeletion(record, item));
 const isClassTombstoned = (record, userId) => readForUser("msb_class_deletions", [], userId).some(item => matchesDeletion(record, item));
 
+async function msbAssertRemoteDeletion(query) {
+  const {data,error}=await query;
+  if(error)throw error;
+  if(!Array.isArray(data))throw new Error("No se pudo verificar que el registro haya desaparecido de la nube.");
+  if(data.length)throw new Error("El registro todavía existe en la nube; la eliminación seguirá pendiente.");
+  return true;
+}
+
 async function cloudProcessDeletions(userId) {
-  let queue = readDeletionQueue(userId);
+  const contextGeneration=msbAccountContextGeneration;
+  const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;
+  if(!isCurrent())return;
+  const queue = readDeletionQueue(userId);
   const remaining = [];
   for (const item of queue) {
-    if (cloudUser?.id !== userId) return;
+    if (!isCurrent()) return;
     try {
       let taskId=item.cloudId||null;
       if(!taskId && item.client_uid){
         const {data:taskRow,error:taskLookupError}=await cloudClient.from("tasks").select("id").eq("user_id",userId).eq("client_uid",item.client_uid).maybeSingle();
+        if(!isCurrent())return;
         if(taskLookupError)throw taskLookupError;
         taskId=taskRow?.id||null;
       }
       if(taskId){
         const {data:attachments,error:attachmentError}=await cloudClient.from("attachments").select("storage_path").eq("user_id",userId).eq("task_id",taskId);
+        if(!isCurrent())return;
         if(attachmentError)throw attachmentError;
         const paths=(attachments||[]).map(a=>a.storage_path).filter(Boolean);
-        if(paths.length){const {error:storageError}=await cloudClient.storage.from("msb-files").remove(paths);if(storageError)throw storageError;}
+        if(paths.length){
+          const {error:storageError}=await cloudClient.storage.from("msb-files").remove(paths);
+          if(!isCurrent())return;
+          if(storageError)throw storageError;
+        }
       }
       let q = cloudClient.from("tasks").delete().eq("user_id", userId);
       if (taskId) q = q.eq("id", taskId);
       else if (item.client_uid) q = q.eq("client_uid", item.client_uid);
-      else continue;
+      else throw new Error("La eliminación pendiente no tiene un identificador verificable.");
       const { error } = await q;
+      if(!isCurrent())return;
       if (error) throw error;
+      let verify=cloudClient.from("tasks").select("id").eq("user_id",userId);
+      verify=taskId?verify.eq("id",taskId):verify.eq("client_uid",item.client_uid);
+      await msbAssertRemoteDeletion(verify.limit(1));
+      if(!isCurrent())return;
       const localNow = readForUser('msb_tasks', [], userId).filter(t => !matchesDeletion(t, item));
       writeForUser('msb_tasks', localNow, userId);
-    } catch (e) { remaining.push(item); }
+    } catch (e) { if(!isCurrent())return; remaining.push(item); }
   }
+  if(!isCurrent())return;
   writeDeletionQueue(remaining, userId);
+  if(remaining.length)throw new Error('Quedaron '+remaining.length+' eliminación(es) de tareas pendientes de confirmar en la nube.');
 }
 
 function msbNewUid(){
@@ -1081,24 +1105,27 @@ function msbNewUid(){
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16)});
 }
 async function ensureCloudSubject(userId, rawName){
+  const contextGeneration=msbAccountContextGeneration;
+  const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;
   const name=String(rawName||'').trim();
   if(!name) return null;
-  if(cloudUser?.id!==userId) throw new Error('La cuenta cambió durante la sincronización.');
+  if(!isCurrent()) throw new Error('La sesión cambió durante la sincronización.');
   const {data:found,error:findError}=await cloudClient.from('subjects')
     .select('id,name').eq('user_id',userId);
-  if(cloudUser?.id!==userId) throw new Error('La cuenta cambió durante la sincronización.');
+  if(!isCurrent()) throw new Error('La sesión cambió durante la sincronización.');
   if(findError) throw findError;
   const normalized=name.trim().toLocaleLowerCase('es');
   const match=(found||[]).find(x=>String(x.name||'').trim().toLocaleLowerCase('es')===normalized);
   if(match) return match.id;
   const {data:created,error:createError}=await cloudClient.from('subjects')
     .insert({user_id:userId,name}).select('id').single();
-  if(cloudUser?.id!==userId) throw new Error('La cuenta cambió durante la sincronización.');
+  if(!isCurrent()) throw new Error('La sesión cambió durante la sincronización.');
   if(!createError) return created.id;
   // Si otro dispositivo creó la misma materia simultáneamente, recuperarla.
   if(createError.code==='23505'){
     const {data:again,error:againError}=await cloudClient.from('subjects')
       .select('id,name').eq('user_id',userId);
+    if(!isCurrent()) throw new Error('La sesión cambió durante la sincronización.');
     if(againError) throw againError;
     const recovered=(again||[]).find(x=>String(x.name||'').trim().toLocaleLowerCase('es')===normalized);
     if(recovered) return recovered.id;
@@ -1125,7 +1152,9 @@ function msbMergeAcademicRecords(remoteRecords, localRecords, syncSnapshot) {
   return [...mergedRemote, ...localOnly];
 }
 async function cloudSyncAcademicData(userId){
-  if(!userId || cloudUser?.id!==userId) return;
+  const contextGeneration=msbAccountContextGeneration;
+  const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;
+  if(!isCurrent()) return;
   // Capturar tombstones antes de cualquier await: una copia antigua nunca debe resucitar una sesión.
   const deletionQueueAtStart=readForUser('msb_class_deletions',[],userId);
   const wasDeleted=(record,item)=>Boolean((item.client_uid&&record.client_uid===item.client_uid)||(item.cloudId&&record.cloudId&&String(record.cloudId)===String(item.cloudId)));
@@ -1140,72 +1169,77 @@ async function cloudSyncAcademicData(userId){
   // Procesar eliminaciones de sesiones guardadas anteriormente en la nube.
   const deletionQueue=deletionQueueAtStart, remaining=[];
   for(const item of deletionQueue){
-    if(cloudUser?.id!==userId)return;
+    if(!isCurrent())return;
     try{
       let q=cloudClient.from('class_schedule').delete().eq('user_id',userId);
       if(item.cloudId) q=q.eq('id',item.cloudId);
       else if(item.client_uid) q=q.eq('client_uid',item.client_uid);
       else continue;
-      const {error}=await q;if(error)throw error;
+      const {error}=await q;if(!isCurrent())return;if(error)throw error;
       // Confirmar que Supabase ya no conserva la sesión antes de retirar el tombstone.
       let verify=cloudClient.from('class_schedule').select('id').eq('user_id',userId);
       if(item.cloudId)verify=verify.eq('id',item.cloudId);else if(item.client_uid)verify=verify.eq('client_uid',item.client_uid);
-      const {data:stillThere,error:verifyError}=await verify.limit(1);if(verifyError)throw verifyError;
+      const {data:stillThere,error:verifyError}=await verify.limit(1);if(!isCurrent())return;if(verifyError)throw verifyError;
       if((stillThere||[]).length)throw new Error('La sesión sigue presente en la nube; se reintentará la eliminación.');
       const localNow=readForUser('msb_classes',[],userId).filter(c=>!wasDeleted(c,item));
       writeForUser('msb_classes',localNow,userId);
-    }catch(e){remaining.push(item)}
+    }catch(e){if(!isCurrent())return;remaining.push(item)}
   }
   writeForUser('msb_class_deletions',remaining,userId);
+  if(remaining.length)throw new Error('Quedaron '+remaining.length+' eliminación(es) de horarios pendientes de confirmar en la nube.');
 
   for(const c of classSnapshot){
-    if(cloudUser?.id!==userId)return;
+    if(!isCurrent())return;
     if(isClassTombstoned(c,userId)) continue;
     const weekday=msbWeekdayToNumber(c.day);
     if(!c.name?.trim()) continue;
     const subjectId=await ensureCloudSubject(userId,c.name);
-    if(cloudUser?.id!==userId)return;
+    if(!isCurrent())return;
+    if(isClassTombstoned(c,userId))continue;
     const row={user_id:userId,client_uid:c.client_uid,subject_id:subjectId,
       weekday:weekday===undefined?null:weekday,
       start_time:c.start||null,end_time:c.end||null,location:null,
       session_type:['Presencial','Virtual','Laboratorio'].includes(classKind(c))?classKind(c):'Por confirmar'};
     const {data,error}=await cloudClient.from('class_schedule')
       .upsert(row,{onConflict:'user_id,client_uid'}).select('id').single();
-    if(cloudUser?.id!==userId)return;
+    if(!isCurrent())return;
     if(error)throw error;
     c.cloudId=data.id;
   }
   for(const t of topicSnapshot){
-    if(cloudUser?.id!==userId)return;
+    if(!isCurrent())return;
     if(!t.topic?.trim()) continue;
     const subjectId=await ensureCloudSubject(userId,t.subject);
-    if(cloudUser?.id!==userId)return;
+    if(!isCurrent())return;
     const notes=[t.outline||'',t.sourceText||''].filter(Boolean).join('\n\n')||null;
     const row={user_id:userId,client_uid:t.client_uid,subject_id:subjectId,title:t.topic.trim(),notes,progress:Number.isFinite(Number(t.progress))?Math.max(0,Math.min(100,Number(t.progress))):0};
     const {data,error}=await cloudClient.from('study_topics')
       .upsert(row,{onConflict:'user_id,client_uid'}).select('id').single();
-    if(cloudUser?.id!==userId)return;
+    if(!isCurrent())return;
     if(error)throw error;
     t.cloudId=data.id;
   }
 
-  if(cloudUser?.id!==userId)return;
+  if(!isCurrent())return;
   // Evitar embeds de subjects: class_schedule y study_topics también pueden
   // tener más de una FK hacia subjects. Descargar por separado y resolver por ID.
   const {data:remoteClasses,error:classError}=await cloudClient.from('class_schedule')
     .select('id,client_uid,subject_id,weekday,start_time,end_time,session_type')
     .eq('user_id',userId).order('weekday').order('start_time');
+  if(!isCurrent())return;
   if(classError)throw classError;
-  if(cloudUser?.id!==userId)return;
+  if(!isCurrent())return;
   const {data:remoteTopics,error:topicError}=await cloudClient.from('study_topics')
     .select('id,client_uid,subject_id,title,notes,progress')
     .eq('user_id',userId).order('created_at',{ascending:false});
+  if(!isCurrent())return;
   if(topicError)throw topicError;
-  if(cloudUser?.id!==userId)return;
+  if(!isCurrent())return;
   const {data:academicSubjects,error:academicSubjectsError}=await cloudClient.from('subjects')
     .select('id,name').eq('user_id',userId);
+  if(!isCurrent())return;
   if(academicSubjectsError)throw academicSubjectsError;
-  if(cloudUser?.id!==userId)return;
+  if(!isCurrent())return;
   const academicSubjectNames=new Map((academicSubjects||[]).map(s=>[String(s.id),s.name||'']));
 
   const remoteClassList=(remoteClasses||[]).map(r=>({id:'cloud-'+r.id,cloudId:r.id,client_uid:r.client_uid,
@@ -1223,46 +1257,64 @@ async function cloudSyncAcademicData(userId){
 }
 
 async function cloudUploadTaskEvidence(userId, task){
-  if(!task?.evidence || !task.cloudId || task.cloudAttachmentPath || cloudUser?.id!==userId)return;
+  const contextGeneration=msbAccountContextGeneration;
+  const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;
+  if(!task?.evidence || !task.cloudId || task.cloudAttachmentPath || !isCurrent())return;
   const response=await fetch(task.evidence);
   if(!response.ok)throw new Error('No se pudo leer la evidencia local de la tarea.');
+  if(!isCurrent())return;
   const blob=await response.blob();
+  if(!isCurrent())return;
   const mime=blob.type||'image/jpeg';
   const ext=mime.includes('png')?'png':mime.includes('webp')?'webp':'jpg';
   const path=userId+'/attachments/'+getTaskUid(task)+'.'+ext;
   const {error:uploadError}=await cloudClient.storage.from('msb-files').upload(path,blob,{contentType:mime,upsert:true});
+  if(!isCurrent())return;
   if(uploadError)throw uploadError;
   const row={user_id:userId,task_id:task.cloudId,file_name:task.evidenceName||('evidencia.'+ext),storage_path:path,mime_type:mime};
   const {error}=await cloudClient.from('attachments').upsert(row,{onConflict:'user_id,task_id,storage_path'});
+  if(!isCurrent())return;
   if(error)throw error;
   task.cloudAttachmentPath=path;
 }
 async function cloudRestoreTaskEvidence(userId, remoteTasks){
+  const contextGeneration=msbAccountContextGeneration;
+  const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;
+  if(!isCurrent())return;
   const {data:rows,error}=await cloudClient.from('attachments').select('task_id,file_name,storage_path,mime_type').eq('user_id',userId).not('task_id','is',null);
+  if(!isCurrent())return;
   if(error)throw error;
   for(const row of (rows||[])){
-    if(cloudUser?.id!==userId)return;
+    if(!isCurrent())return;
     const task=remoteTasks.find(t=>String(t.cloudId)===String(row.task_id));
     if(!task || task.evidence)continue;
+    if(!row.storage_path)throw new Error('La evidencia '+(row.file_name||row.task_id)+' no tiene una ruta privada recuperable.');
     const {data:signed,error:signedError}=await cloudClient.storage.from('msb-files').createSignedUrl(row.storage_path,900);
-    if(signedError||!signed?.signedUrl)continue;
+    if(!isCurrent())return;
+    if(signedError||!signed?.signedUrl)throw new Error('No se pudo obtener acceso a la evidencia '+(row.file_name||row.task_id)+': '+(signedError?.message||'URL privada no disponible'));
     const response=await fetch(signed.signedUrl);
-    if(!response.ok)continue;
+    if(!isCurrent())return;
+    if(!response.ok)throw new Error('No se pudo descargar la evidencia '+(row.file_name||row.task_id)+' (HTTP '+response.status+').');
     const blob=await response.blob();
+    if(!isCurrent())return;
     task.evidence=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(reader.error);reader.readAsDataURL(blob);});
+    if(!isCurrent())return;
     task.evidenceName=row.file_name||'Evidencia';task.cloudAttachmentPath=row.storage_path;
   }
 }
 
 async function cloudUploadTasks(userId, taskSnapshot) {
-  if (!userId || cloudUser?.id !== userId) return;
+  const contextGeneration=msbAccountContextGeneration;
+  const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;
+  if (!userId || !isCurrent()) return;
   for (const t of taskSnapshot) {
-    if (cloudUser?.id !== userId) return;
+    if (!isCurrent()) return;
     // Una eliminación pendiente siempre gana frente a una copia antigua del snapshot.
     if (isTaskTombstoned(t, userId)) continue;
     const uid = getTaskUid(t);
     const subjectId = await ensureCloudSubject(userId, t.subject);
-    if (cloudUser?.id !== userId) return;
+    if (!isCurrent()) return;
+    if (isTaskTombstoned(t,userId)) continue;
     const row = {
       user_id: userId,
       client_uid: uid,
@@ -1279,7 +1331,8 @@ async function cloudUploadTasks(userId, taskSnapshot) {
         .eq("user_id", userId).eq("title", row.title);
       legacy = row.due_at ? legacy.eq("due_at", row.due_at) : legacy.is("due_at", null);
       const { data: matches, error: legacyError } = await legacy.limit(1);
-      if (cloudUser?.id !== userId) return;
+      if (!isCurrent()) return;
+      if (isTaskTombstoned(t,userId)) continue;
       if (legacyError) throw legacyError;
       if (matches?.length) {
         t.cloudId = matches[0].id;
@@ -1287,25 +1340,28 @@ async function cloudUploadTasks(userId, taskSnapshot) {
         row.client_uid = t.client_uid;
       }
     }
-    if (cloudUser?.id !== userId) return;
+    if (!isCurrent()) return;
     if (t.cloudId) {
       const { error } = await cloudClient.from("tasks").update(row)
         .eq("user_id", userId).eq("id", t.cloudId);
-      if (cloudUser?.id !== userId) return;
+      if (!isCurrent()) return;
       if (error) throw error;
+      if (isTaskTombstoned(t,userId)) continue;
     } else {
       const { data, error } = await cloudClient.from("tasks")
         .upsert(row, { onConflict: "user_id,client_uid" })
         .select("id").single();
-      if (cloudUser?.id !== userId) return;
+      if (!isCurrent()) return;
       if (error) throw error;
+      if (isTaskTombstoned(t,userId)) continue;
       t.cloudId = data.id;
     }
     await cloudUploadTaskEvidence(userId,t);
+    if (!isCurrent()) return;
   }
   // No reemplazar el estado local con el snapshot antiguo: el usuario pudo
   // editar o crear tareas mientras las escrituras remotas estaban pendientes.
-  if (cloudUser?.id === userId) {
+  if (isCurrent()) {
     const latestLocal = readForUser("msb_tasks", [], userId);
     const latestByUid = new Map(latestLocal.map(item => [getTaskUid(item), item]));
     const uploadedByUid = new Map(taskSnapshot.map(item => [getTaskUid(item), item]));
@@ -1330,19 +1386,22 @@ async function cloudUploadTasks(userId, taskSnapshot) {
 }
 
 async function cloudDownloadTasks(userId = cloudUser?.id, syncSnapshot = null) {
-  if (!userId || cloudUser?.id !== userId) return;
+  const contextGeneration=msbAccountContextGeneration;
+  const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;
+  if (!userId || !isCurrent()) return;
   // No hacer embed de subjects: existen varias FK entre tasks y subjects,
   // por lo que PostgREST no puede elegir una relación automáticamente.
   const { data, error } = await cloudClient.from("tasks")
     .select("id,client_uid,subject_id,title,description,task_type,due_at,status")
     .eq("user_id", userId)
     .order("created_at", { ascending: false });
-  if (cloudUser?.id !== userId) return;
+  if (!isCurrent()) return;
   if (error) throw error;
   // Resolver materias con una consulta independiente, siempre limitada al usuario.
   const { data: subjectRows, error: subjectError } = await cloudClient.from("subjects")
     .select("id,name").eq("user_id", userId);
-  if (cloudUser?.id !== userId) return;
+  if (!isCurrent()) return;
+  if (!isCurrent()) return;
   if (subjectError) throw subjectError;
   const subjectNames = new Map((subjectRows || []).map(s => [String(s.id), s.name || ""]));
   const remote = (data || []).map(r => {
@@ -1369,14 +1428,15 @@ async function cloudDownloadTasks(userId = cloudUser?.id, syncSnapshot = null) {
   });
   remote.splice(0, remote.length, ...mergedRemote);
   await cloudRestoreTaskEvidence(userId,remote);
-  if(cloudUser?.id!==userId)return;
+  if (!isCurrent()) return;
+  if(!isCurrent())return;
   const currentLocal = readForUser("msb_tasks", [], userId);
   const remoteUids = new Set(remote.map(t => t.client_uid).filter(Boolean));
   const remoteIds = new Set(remote.map(t => String(t.cloudId)));
   const localOnly = currentLocal.filter(t =>
     !isTaskTombstoned(t, userId) && !remoteUids.has(t.client_uid) && !(t.cloudId && remoteIds.has(String(t.cloudId)))
   );
-  if (cloudUser?.id !== userId) return;
+  if (!isCurrent()) return;
   applyingCloudChanges = true;
   tasks = [...remote, ...localOnly];
   tasks.forEach(getTaskUid);
@@ -1386,17 +1446,25 @@ async function cloudDownloadTasks(userId = cloudUser?.id, syncSnapshot = null) {
 }
 
 async function cloudSyncExtendedData(userId){
-  if(!userId || cloudUser?.id!==userId) return;
+  const contextGeneration=msbAccountContextGeneration;
+  const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;
+  if(!isCurrent()) return;
 
   // Quiz deletion queue is applied before uploads, so deleted records are not resurrected.
   const quizDeletes=readForUser('msb_quiz_deletions',[],userId),pendingQuizDeletes=[];
   for(const item of quizDeletes){
     try{
+      if(!item?.client_uid)throw new Error("La eliminación pendiente de examen no tiene un identificador verificable.");
       const {error}=await cloudClient.from('msb_quizzes').delete().eq('user_id',userId).eq('client_uid',item.client_uid);
+      if(!isCurrent())return;
       if(error)throw error;
-    }catch(e){pendingQuizDeletes.push(item)}
+      const verify=cloudClient.from('msb_quizzes').select('client_uid').eq('user_id',userId).eq('client_uid',item.client_uid).limit(1);
+      await msbAssertRemoteDeletion(verify);
+      if(!isCurrent())return;
+    }catch(e){if(!isCurrent())return;pendingQuizDeletes.push(item)}
   }
   writeForUser('msb_quiz_deletions',pendingQuizDeletes,userId);
+  if(pendingQuizDeletes.length)throw new Error('Quedaron '+pendingQuizDeletes.length+' eliminación(es) de exámenes pendientes de confirmar en la nube.');
 
   const fileDeletes=readForUser('msb_file_deletions',[],userId),pendingFileDeletes=[];
   for(const item of fileDeletes){
@@ -1404,65 +1472,90 @@ async function cloudSyncExtendedData(userId){
       let storagePath=item.storage_path||null;
       if(!storagePath){
         const {data:remoteFile,error:lookupError}=await cloudClient.from('msb_files').select('storage_path').eq('user_id',userId).eq('client_uid',item.client_uid).maybeSingle();
+        if(!isCurrent())return;
         if(lookupError)throw lookupError;
         storagePath=remoteFile?.storage_path||null;
       }
-      if(storagePath){const {error:removeError}=await cloudClient.storage.from('msb-files').remove([storagePath]);if(removeError)throw removeError;}
+      if(storagePath){const {error:removeError}=await cloudClient.storage.from('msb-files').remove([storagePath]);if(!isCurrent())return;if(removeError)throw removeError;}
+      if(!item?.client_uid)throw new Error("La eliminación pendiente de archivo no tiene un identificador verificable.");
       const {error}=await cloudClient.from('msb_files').delete().eq('user_id',userId).eq('client_uid',item.client_uid);
+      if(!isCurrent())return;
       if(error)throw error;
-    }catch(e){pendingFileDeletes.push(item)}
+      const verify=cloudClient.from('msb_files').select('client_uid').eq('user_id',userId).eq('client_uid',item.client_uid).limit(1);
+      await msbAssertRemoteDeletion(verify);
+      if(!isCurrent())return;
+    }catch(e){if(!isCurrent())return;pendingFileDeletes.push(item)}
   }
   writeForUser('msb_file_deletions',pendingFileDeletes,userId);
+  if(pendingFileDeletes.length)throw new Error('Quedaron '+pendingFileDeletes.length+' eliminación(es) de archivos pendientes de confirmar en la nube.');
 
   let localQuizzes=readForUser('msb_quizzes',[],userId);
   for(const q of localQuizzes){
-    if(cloudUser?.id!==userId)return;
     q.client_uid=q.client_uid||q.id||msbNewUid();
     if(!q.id)q.id=q.client_uid;
+  }
+  writeForUser('msb_quizzes',localQuizzes,userId);
+  const quizSyncSnapshot=JSON.parse(JSON.stringify(localQuizzes));
+  for(const q of localQuizzes){
+    if(!isCurrent())return;
     const payload={questions:Array.isArray(q.questions)?q.questions:[],lastScore:q.lastScore??null,lastAttemptAt:q.lastAttemptAt||null};
     const {error}=await cloudClient.from('msb_quizzes').upsert({user_id:userId,client_uid:q.client_uid,title:q.title||'Examen',subject:q.subject||null,payload,created_at:q.createdAt||new Date().toISOString(),updated_at:q.updatedAt||q.lastAttemptAt||q.createdAt||new Date().toISOString()},{onConflict:'user_id,client_uid'});
+    if(!isCurrent())return;
     if(error)throw error;
   }
   const {data:remoteQuizzes,error:quizError}=await cloudClient.from('msb_quizzes').select('client_uid,title,subject,payload,created_at,updated_at').eq('user_id',userId).order('created_at',{ascending:false});
+  if(!isCurrent())return;
   if(quizError)throw quizError;
-  if(cloudUser?.id!==userId)return;
-  const deletedQuizIds=new Set(quizDeletes.map(d=>d.client_uid));
-  const quizRemote=(remoteQuizzes||[]).filter(r=>!deletedQuizIds.has(r.client_uid)).map(r=>({id:r.client_uid,client_uid:r.client_uid,title:r.title,subject:r.subject||'',questions:Array.isArray(r.payload?.questions)?r.payload.questions:[],lastScore:r.payload?.lastScore??null,lastAttemptAt:r.payload?.lastAttemptAt||null,createdAt:r.created_at,updatedAt:r.updated_at}));
-  const quizRemoteIds=new Set(quizRemote.map(q=>q.client_uid));
-  const quizLocalOnly=localQuizzes.filter(q=>!quizRemoteIds.has(q.client_uid));
-  quizzes=[...quizRemote,...quizLocalOnly.filter(q=>!pendingQuizDeletes.some(d=>d.client_uid===q.client_uid))];
+  if(!isCurrent())return;
+  const latestQuizDeletes=readForUser('msb_quiz_deletions',[],userId);
+  const latestDeletedQuizIds=new Set(latestQuizDeletes.map(d=>d.client_uid));
+  const quizRemote=(remoteQuizzes||[]).filter(r=>!latestDeletedQuizIds.has(r.client_uid)).map(r=>({id:r.client_uid,client_uid:r.client_uid,title:r.title,subject:r.subject||'',questions:Array.isArray(r.payload?.questions)?r.payload.questions:[],lastScore:r.payload?.lastScore??null,lastAttemptAt:r.payload?.lastAttemptAt||null,createdAt:r.created_at,updatedAt:r.updated_at}));
+  const currentLocalQuizzes=readForUser('msb_quizzes',[],userId);
+  const liveQuizzes=currentLocalQuizzes.filter(q=>!latestDeletedQuizIds.has(q.client_uid||q.id));
+  quizzes=msbMergeAcademicRecords(quizRemote,liveQuizzes,quizSyncSnapshot)
+    .filter(q=>!latestDeletedQuizIds.has(q.client_uid||q.id));
   writeForUser('msb_quizzes',quizzes,userId);
   renderQuizList();
 
   // Voice transcripts: stable client UID allows idempotent upsert across devices.
   let localTranscripts=readForUser('msb_voice_transcripts',[],userId);
+  for(const item of localTranscripts)item.client_uid=item.client_uid||msbNewUid();
+  writeForUser('msb_voice_transcripts',localTranscripts,userId);
+  const transcriptSyncSnapshot=JSON.parse(JSON.stringify(localTranscripts));
   for(const item of localTranscripts){
-    if(cloudUser?.id!==userId)return;
-    item.client_uid=item.client_uid||msbNewUid();
+    if(!isCurrent())return;
     const {error}=await cloudClient.from('msb_voice_transcripts').upsert({user_id:userId,client_uid:item.client_uid,content:item.text||item.content||'',created_at:item.created_at||item.createdAt||new Date().toISOString()},{onConflict:'user_id,client_uid'});
+    if(!isCurrent())return;
     if(error)throw error;
   }
   const {data:remoteTranscripts,error:transcriptError}=await cloudClient.from('msb_voice_transcripts').select('client_uid,content,created_at').eq('user_id',userId).order('created_at',{ascending:false});
+  if(!isCurrent())return;
   if(transcriptError)throw transcriptError;
-  if(cloudUser?.id!==userId)return;
+  if(!isCurrent())return;
   const transcriptRemote=(remoteTranscripts||[]).map(r=>({client_uid:r.client_uid,text:r.content,created_at:r.created_at}));
-  const transcriptIds=new Set(transcriptRemote.map(t=>t.client_uid));
-  const transcriptLocalOnly=localTranscripts.filter(t=>!transcriptIds.has(t.client_uid));
-  const mergedTranscripts=[...transcriptRemote,...transcriptLocalOnly].slice(0,50);
+  const currentLocalTranscripts=readForUser('msb_voice_transcripts',[],userId);
+  const mergedTranscripts=msbMergeAcademicRecords(transcriptRemote,currentLocalTranscripts,transcriptSyncSnapshot).slice(0,50);
   writeForUser('msb_voice_transcripts',mergedTranscripts,userId);
 
   // Original documents: upload from IndexedDB on first sync, or download into IndexedDB
   // when another signed-in device has only the cloud metadata.
   const localDocs=readForUser('msb_file_library',[],userId);
+  for(const doc of localDocs)doc.client_uid=doc.client_uid||doc.id||msbNewUid();
+  writeForUser('msb_file_library',localDocs,userId);
+  const librarySyncSnapshot=JSON.parse(JSON.stringify(localDocs));
   for(const doc of localDocs){
-    if(cloudUser?.id!==userId)return;
-    doc.client_uid=doc.client_uid||doc.id||msbNewUid();
+    if(!isCurrent())return;
     const local=await getMSBOriginal(doc.id).catch(()=>null);
+    if(!isCurrent())return;
+    if(!doc.storage_path && (!local?.blob || local.owner!==userId)){
+      throw new Error("El original "+(doc.name||doc.client_uid)+" no está disponible en este dispositivo ni tiene una copia registrada en la nube. Conserva el dispositivo o respaldo original.");
+    }
     if(!doc.storage_path && local?.blob && local.owner===userId){
       const cleanName=String(doc.name||'archivo').replace(/[^a-zA-Z0-9._-]+/g,'_').slice(0,100)||'archivo';
       const path=userId+'/'+doc.client_uid+'/'+cleanName;
       const mime=doc.type||local.type||'application/octet-stream';
       const {error:uploadError}=await cloudClient.storage.from('msb-files').upload(path,local.blob,{contentType:mime,upsert:true});
+      if(!isCurrent())return;
       if(uploadError)throw uploadError;
       doc.storage_path=path;
       doc.owner=userId;
@@ -1470,39 +1563,77 @@ async function cloudSyncExtendedData(userId){
     if(doc.storage_path){
       const row={user_id:userId,client_uid:doc.client_uid,file_name:doc.name||'Archivo',storage_path:doc.storage_path,mime_type:doc.type||null,size_bytes:Number(doc.size||0),destination:['library','tasks','study','agenda'].includes(doc.destination)?doc.destination:'library',title:doc.title||doc.name||null,subject:doc.subject||null};
       const {error}=await cloudClient.from('msb_files').upsert(row,{onConflict:'user_id,client_uid'});
+      if(!isCurrent())return;
       if(error)throw error;
     }
   }
-  writeForUser('msb_file_library',localDocs,userId);
 
   const {data:remoteDocs,error:docsError}=await cloudClient.from('msb_files').select('client_uid,file_name,storage_path,mime_type,size_bytes,destination,title,subject,created_at').eq('user_id',userId).order('created_at',{ascending:false});
+  if(!isCurrent())return;
   if(docsError)throw docsError;
-  if(cloudUser?.id!==userId)return;
-  const pendingDeletedFileIds=new Set(pendingFileDeletes.map(d=>d.client_uid));
-  const deletedFileIds=new Set(fileDeletes.map(d=>d.client_uid));
-  const mergedDocs=localDocs.filter(d=>!deletedFileIds.has(d.client_uid||d.id));
+  if(!isCurrent())return;
+  const currentFileDeletes=readForUser('msb_file_deletions',[],userId);
+  const deletedFileIds=new Set(currentFileDeletes.map(d=>d.client_uid));
+  const currentLocalDocs=readForUser('msb_file_library',[],userId);
+  const mergedDocs=currentLocalDocs.filter(d=>!deletedFileIds.has(d.client_uid||d.id));
   for(const row of (remoteDocs||[])){
-    if(deletedFileIds.has(row.client_uid)||pendingDeletedFileIds.has(row.client_uid))continue;
+    if(deletedFileIds.has(row.client_uid))continue;
     let doc=mergedDocs.find(d=>(d.client_uid||d.id)===row.client_uid);
     if(!doc){
       doc={id:row.client_uid,client_uid:row.client_uid,name:row.file_name,type:row.mime_type||'',size:Number(row.size_bytes||0),kind:(row.file_name||'Archivo').split('.').pop().toUpperCase(),destination:row.destination||'library',destinationLabel:({library:'Biblioteca',tasks:'Pendientes',study:'Estudio',agenda:'Agenda'})[row.destination]||'Biblioteca',createdAt:row.created_at,subject:row.subject||'',title:row.title||'',owner:userId,storage_path:row.storage_path};
       mergedDocs.push(doc);
     }else{doc.storage_path=row.storage_path;doc.owner=userId;}
     const cached=await getMSBOriginal(doc.id).catch(()=>null);
-    if(!cached?.blob){
-      const {data:signed,error:signedError}=await cloudClient.storage.from('msb-files').createSignedUrl(row.storage_path,3600);
-      if(!signedError&&signed?.signedUrl){
-        const response=await fetch(signed.signedUrl);
-        if(response.ok){const blob=await response.blob();const file=new File([blob],row.file_name,{type:row.mime_type||blob.type||'application/octet-stream'});await saveMSBOriginal(file,{id:row.client_uid,createdAt:row.created_at,owner:userId});}
+    if(!isCurrent())return;
+    // Nunca sobrescribir un original local cuyo propietario no coincida.
+    if(cached?.blob&&cached.owner!==userId)throw new Error("El original "+(row.file_name||row.client_uid)+" ya existe localmente con un propietario distinto o no verificable. No se sobrescribió para proteger los datos.");
+    if(cached?.blob){
+      if(!row.storage_path)throw new Error("El original "+(row.file_name||row.client_uid)+" está localmente, pero no tiene una ruta de nube registrada.");
+      const {data:remoteCheck,error:remoteCheckError}=await cloudClient.storage.from('msb-files').createSignedUrl(row.storage_path,60);
+      if(!isCurrent())return;
+      if(remoteCheckError||!remoteCheck?.signedUrl){
+        const {error:repairError}=await cloudClient.storage.from('msb-files').upload(row.storage_path,cached.blob,{contentType:row.mime_type||cached.type||'application/octet-stream',upsert:true});
+        if(!isCurrent())return;
+        if(repairError)throw new Error("No se pudo reparar la copia en nube de "+(row.file_name||row.client_uid)+": "+repairError.message);
+        const {data:verified,error:verifyError}=await cloudClient.storage.from('msb-files').createSignedUrl(row.storage_path,60);
+        if(!isCurrent())return;
+        if(verifyError||!verified?.signedUrl)throw new Error("La copia en nube de "+(row.file_name||row.client_uid)+" sigue sin estar disponible después de reintentar.");
       }
     }
+    if(!cached?.blob){
+      if(!row.storage_path)throw new Error("El archivo "+(row.file_name||row.client_uid)+" no tiene una ruta de almacenamiento recuperable.");
+      const {data:signed,error:signedError}=await cloudClient.storage.from('msb-files').createSignedUrl(row.storage_path,3600);
+      if(!isCurrent())return;
+      if(signedError||!signed?.signedUrl)throw new Error("No se pudo obtener acceso al original "+(row.file_name||row.client_uid)+": "+(signedError?.message||"URL privada no disponible"));
+      const response=await fetch(signed.signedUrl);
+      if(!isCurrent())return;
+      if(!response.ok)throw new Error("No se pudo descargar el original "+(row.file_name||row.client_uid)+" (HTTP "+response.status+").");
+      const blob=await response.blob();
+      if(!isCurrent())return;
+      if(Number(row.size_bytes)>0&&blob.size!==Number(row.size_bytes))throw new Error("El original "+(row.file_name||row.client_uid)+" llegó incompleto; se conservarán los datos locales y se reintentará.");
+      const file=new File([blob],row.file_name,{type:row.mime_type||blob.type||'application/octet-stream'});
+      await saveMSBOriginal(file,{id:row.client_uid,createdAt:row.created_at,owner:userId});
+      if(!isCurrent())return;
+    }
   }
-  writeForUser('msb_file_library',mergedDocs,userId);
+  if(!isCurrent())return;
+  const latestLocalDocs=readForUser('msb_file_library',[],userId);
+  const latestFileDeletes=readForUser('msb_file_deletions',[],userId);
+  const latestDeletedIds=new Set(latestFileDeletes.map(d=>d.client_uid));
+  const finalDocs=msbMergeAcademicRecords(mergedDocs,latestLocalDocs,librarySyncSnapshot);
+  const remoteByUid=new Map((remoteDocs||[]).map(row=>[String(row.client_uid),row]));
+  for(const doc of finalDocs){
+    const remote=remoteByUid.get(String(doc.client_uid||doc.id||''));
+    if(remote){doc.storage_path=remote.storage_path;doc.owner=userId;}
+  }
+  writeForUser('msb_file_library',finalDocs.filter(doc=>!latestDeletedIds.has(doc.client_uid||doc.id)),userId);
   renderMSBLibrary();
 }
 
 async function cloudSyncAll() {
   const userId = cloudUser?.id;
+  const contextGeneration=msbAccountContextGeneration;
+  const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;
   if (!userId || !cloudClient) return;
   if (cloudSyncBusy) {
     if (cloudSyncOwnerId === userId) cloudSyncQueued = true;
@@ -1518,26 +1649,31 @@ async function cloudSyncAll() {
   let syncIndicatorTimer = null;
   try {
     syncIndicatorTimer = setTimeout(() => {
-      if (cloudUser?.id === userId && cloudSyncBusy) cloudStatus("Sincronizando…");
+      if (isCurrent() && cloudSyncBusy) cloudStatus("Sincronizando…");
     }, 900);
     await cloudProcessDeletions(userId);
-    if (cloudUser?.id !== userId) return;
+    if (!isCurrent()) return;
     // El snapshot se toma antes de procesar la cola; filtrar tombstones evita resucitar tareas borradas.
     const safeTaskSnapshot = taskSnapshot.filter(t => !isTaskTombstoned(t, userId));
     await cloudUploadTasks(userId, safeTaskSnapshot);
-    if (cloudUser?.id !== userId) return;
+    if (!isCurrent()) return;
     await cloudDownloadTasks(userId, safeTaskSnapshot);
-    if (cloudUser?.id !== userId) return;
+    if (!isCurrent()) return;
     await cloudSyncAcademicData(userId);
-    if (cloudUser?.id !== userId) return;
+    if (!isCurrent()) return;
     await loadCloudRecordings(userId);
-    if (cloudUser?.id !== userId) return;
+    if (!isCurrent()) return;
     await cloudSyncExtendedData(userId);
-    if (cloudUser?.id !== userId) return;
+    if (!isCurrent()) return;
+    const lateDeletionCount=readDeletionQueue(userId).length
+      +readForUser('msb_class_deletions',[],userId).length
+      +readForUser('msb_quiz_deletions',[],userId).length
+      +readForUser('msb_file_deletions',[],userId).length;
+    if(lateDeletionCount)throw new Error('Se añadieron '+lateDeletionCount+' eliminación(es) durante la sincronización. Se reintentará para confirmar que no reaparezcan.');
     cloudStatus("Conectado", true);
     cloudMessage("Sincronización activa para esta cuenta. Los datos de otras cuentas no se mezclan.");
   } catch (e) {
-    if (cloudUser?.id === userId) {
+    if (isCurrent()) {
       cloudStatus("Pendiente de sincronizar");
       cloudMessage("No se pudo completar la sincronización: " + (e.message || String(e)) + ". Comprueba las políticas RLS y la estructura de Supabase.");
       void msb7SendTelemetry("sync_error","error","cloud_sync");
@@ -2277,10 +2413,20 @@ async function msb7RecordSession(){
 window.addEventListener("error",()=>msb7SendTelemetry("js_error","error","frontend"));
 window.addEventListener("unhandledrejection",()=>msb7SendTelemetry("unhandled_rejection","error","frontend"));
 window.addEventListener("online",()=>msb7SendTelemetry("performance","info","connectivity"));
+let msb7AdminCheckGeneration = 0;
+let msb7AdminCheckInFlight = null;
+let msb7AdminCheckInFlightUserId = null;
+let msb7AdminCheckInFlightContextGeneration = null;
 async function msb7CheckAdmin(){
- const nav=document.getElementById("msbAdminNav"),panel=document.getElementById("msbAdmin"),userId=cloudUser?.id||null;
+ const nav=document.getElementById("msbAdminNav"),panel=document.getElementById("msbAdmin"),userId=cloudUser?.id||null,contextGeneration=msbAccountContextGeneration;
+ // No iniciar consultas duplicadas para la misma cuenta: auth puede emitir
+ // varios eventos casi simultáneos al restaurar o renovar una sesión.
+ if(userId&&msb7AdminCheckInFlight&&msb7AdminCheckInFlightUserId===userId&&msb7AdminCheckInFlightContextGeneration===contextGeneration)return msb7AdminCheckInFlight;
+ const checkGeneration=++msb7AdminCheckGeneration;
+ const isCurrent=()=>checkGeneration===msb7AdminCheckGeneration&&cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;
  if(!nav||!userId||!cloudClient||!msbAIEndpoint()){
-  msb7AdminAuthorizedUserId=null;nav?.classList.add("hidden");panel?.classList.add("hidden");
+  msb7AdminAuthorizedUserId=null;msb7AdminCheckInFlight=null;msb7AdminCheckInFlightUserId=null;msb7AdminCheckInFlightContextGeneration=null;
+  nav?.classList.add("hidden");panel?.classList.add("hidden");
   if(panel?.classList.contains("active"))showTab("home");
   return false;
  }
@@ -2288,36 +2434,51 @@ async function msb7CheckAdmin(){
  nav.classList.add("hidden");
  const wasActive=!!panel?.classList.contains("active");
  panel?.classList.add("hidden");
- try{
-  const {data,error}=await cloudClient.auth.getSession();
-  if(error)throw error;
-  if(cloudUser?.id!==userId||data.session?.user?.id!==userId)return false;
-  const token=data?.session?.access_token;if(!token)return false;
-  const r=await fetch(msbAIEndpoint()+"/admin/stats",{headers:{Authorization:"Bearer "+token}});
-  const d=await r.json();
-  // An administrator response belongs only to the identity that initiated it.
-  if(cloudUser?.id!==userId)return false;
-  if(!r.ok||!d.ok){nav.classList.add("hidden");panel?.classList.add("hidden");if(wasActive)showTab("home");return false;}
-  msb7AdminAuthorizedUserId=userId;
-  nav.classList.remove("hidden");
-  const put=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=String(v??"—");};
-  put("admUsers",d.metrics.registered_users);put("admActive",d.metrics.active_users_30d);put("admErrors",d.metrics.errors_30d);put("admCritical",d.metrics.critical_events_30d);
-  put("admAiTotal",d.metrics.ai_requests_30d);put("admAiCompleted",d.metrics.ai_completed_30d);put("admAiFailed",d.metrics.ai_failed_30d);put("admAiPending",d.metrics.ai_pending_30d);
-  put("admStatus","Datos actualizados: "+new Date(d.generated_at).toLocaleString()+" · Rol: "+(d.admin_role||"administrador"));
-  const svc=document.getElementById("admServices");if(svc)svc.textContent="Worker: conectado · Supabase: consultado · Watchdog: activo";
-  const renderBreakdown=(id,rows,key)=>{const box=document.getElementById(id);if(!box)return;box.replaceChildren();if(!Array.isArray(rows)||!rows.length){box.textContent="Sin solicitudes registradas.";return;}rows.forEach(item=>{const row=document.createElement("div");row.className="task";row.textContent=String(item[key]||"sin registrar")+" · "+String(item.requests??0)+" solicitudes";box.append(row);});};
-  renderBreakdown("admProviders",d.ai_by_provider,"provider");renderBreakdown("admModels",d.ai_by_model,"model");
-  const list=document.getElementById("admIncidents");if(list){list.replaceChildren();if(!d.recent_events?.length){list.textContent="No hay incidentes registrados.";}else d.recent_events.forEach(ev=>{const row=document.createElement("div");row.className="task";const t=document.createElement("strong");t.textContent=ev.event_type+" · "+ev.severity;const m=document.createElement("div");m.className="muted small";m.textContent=[ev.module,ev.route,ev.http_status?"HTTP "+ev.http_status:null,new Date(ev.created_at).toLocaleString()].filter(Boolean).join(" · ");row.append(t,m);list.append(row);});}
-  if(wasActive)panel?.classList.remove("hidden");
-  return true;
- }catch(_){
-  if(cloudUser?.id===userId){
-   msb7AdminAuthorizedUserId=null;nav.classList.add("hidden");panel?.classList.add("hidden");
-   const st=document.getElementById("admStatus");if(st)st.textContent="No se pudo consultar el panel. Comprueba la conexión del Worker.";
-   if(wasActive)showTab("home");
+ const run=async()=>{
+  try{
+   const {data,error}=await cloudClient.auth.getSession();
+   if(!isCurrent())return false;
+   if(error)throw error;
+   if(data.session?.user?.id!==userId)return false;
+   const token=data?.session?.access_token;if(!token)return false;
+   const controller=new AbortController();
+   const timeout=setTimeout(()=>controller.abort(),15000);
+   let r;
+   try{r=await fetch(msbAIEndpoint()+"/admin/stats",{headers:{Authorization:"Bearer "+token},cache:"no-store",signal:controller.signal});}
+   finally{clearTimeout(timeout);}
+   const d=await r.json().catch(()=>({}));
+   // Ignorar respuestas antiguas si cambió la cuenta o comenzó una consulta nueva.
+   if(!isCurrent())return false;
+   if(!r.ok||!d.ok){nav.classList.add("hidden");panel?.classList.add("hidden");if(wasActive)showTab("home");return false;}
+   if(!d.metrics||typeof d.metrics!=="object")throw new Error("El Worker devolvió métricas administrativas incompletas.");
+   msb7AdminAuthorizedUserId=userId;
+   nav.classList.remove("hidden");
+   const put=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=String(v??"—");};
+   put("admUsers",d.metrics.registered_users);put("admActive",d.metrics.active_users_30d);put("admErrors",d.metrics.errors_30d);put("admCritical",d.metrics.critical_events_30d);
+   put("admAiTotal",d.metrics.ai_requests_30d);put("admAiCompleted",d.metrics.ai_completed_30d);put("admAiFailed",d.metrics.ai_failed_30d);put("admAiPending",d.metrics.ai_pending_30d);
+   put("admStatus","Datos actualizados: "+new Date(d.generated_at).toLocaleString()+" · Rol: "+(d.admin_role||"administrador"));
+   const svc=document.getElementById("admServices");if(svc)svc.textContent="Worker: conectado · Supabase: consultado · Watchdog: activo";
+   const renderBreakdown=(id,rows,key)=>{const box=document.getElementById(id);if(!box)return;box.replaceChildren();if(!Array.isArray(rows)||!rows.length){box.textContent="Sin solicitudes registradas.";return;}rows.forEach(item=>{const row=document.createElement("div");row.className="task";row.textContent=String(item[key]||"sin registrar")+" · "+String(item.requests??0)+" solicitudes";box.append(row);});};
+   renderBreakdown("admProviders",d.ai_by_provider,"provider");renderBreakdown("admModels",d.ai_by_model,"model");
+   const list=document.getElementById("admIncidents");if(list){list.replaceChildren();if(!d.recent_events?.length){list.textContent="No hay incidentes registrados.";}else d.recent_events.forEach(ev=>{const row=document.createElement("div");row.className="task";const t=document.createElement("strong");t.textContent=ev.event_type+" · "+ev.severity;const m=document.createElement("div");m.className="muted small";m.textContent=[ev.module,ev.route,ev.http_status?"HTTP "+ev.http_status:null,new Date(ev.created_at).toLocaleString()].filter(Boolean).join(" · ");row.append(t,m);list.append(row);});}
+   if(wasActive)panel?.classList.remove("hidden");
+   return true;
+  }catch(_){
+   if(isCurrent()){
+    msb7AdminAuthorizedUserId=null;nav.classList.add("hidden");panel?.classList.add("hidden");
+    const st=document.getElementById("admStatus");if(st)st.textContent="No se pudo consultar el panel. Comprueba la conexión del Worker.";
+    if(wasActive)showTab("home");
+   }
+   return false;
   }
-  return false;
- }
+ };
+ const pending=run().finally(()=>{
+  if(msb7AdminCheckInFlight===pending){msb7AdminCheckInFlight=null;msb7AdminCheckInFlightUserId=null;msb7AdminCheckInFlightContextGeneration=null;}
+ });
+ msb7AdminCheckInFlight=pending;
+ msb7AdminCheckInFlightUserId=userId;
+ msb7AdminCheckInFlightContextGeneration=contextGeneration;
+ return pending;
 }
 document.getElementById("admRefresh")?.addEventListener("click",msb7CheckAdmin);
 
@@ -2339,12 +2500,14 @@ if (cloudClient) cloudClient.auth.onAuthStateChange((event, session) => {
 
 // MEMORIA DE VOZ EN LA NUBE: almacena audio privado y metadatos.
 async function loadCloudRecordings(userId = cloudUser?.id){
+  const contextGeneration=msbAccountContextGeneration;
+  const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;
   const box=$("cloudRecordings");
   if(!box)return;
-  if(!userId || cloudUser?.id !== userId){box.innerHTML='<p class="muted small">Inicia sesión para ver tus grabaciones sincronizadas.</p>';return;}
+  if(!userId || !isCurrent()){box.innerHTML='<p class="muted small">Inicia sesión para ver tus grabaciones sincronizadas.</p>';return;}
   box.innerHTML="";
   const {data,error}=await cloudClient.from("voice_recordings").select("*").eq("user_id",userId).order("created_at",{ascending:false});
-  if(cloudUser?.id !== userId)return;
+  if(!isCurrent())return;
   if(error){box.innerHTML='<p class="muted small">No se pudieron cargar las grabaciones: '+escapeHtml(error.message)+'</p>';return;}
   window.msbCloudRecordingsCache=data||[];renderVoiceRail();
   box.innerHTML="";
@@ -2356,7 +2519,7 @@ async function loadCloudRecordings(userId = cloudUser?.id){
     const meta=document.createElement("p");meta.className="muted small";meta.textContent=(rec.recording_mode||"Audio")+" · "+Math.ceil((rec.duration_seconds||0)/60)+" min · "+new Date(rec.created_at).toLocaleString();
     info.append(title,meta);
     const {data:signed,error:sErr}=await cloudClient.storage.from("voice-recordings").createSignedUrl(rec.file_path,3600);
-    if(cloudUser?.id !== userId)return; // No pintar datos ni URLs firmadas de una cuenta anterior.
+    if(!isCurrent())return; // No pintar datos ni URLs firmadas de una cuenta anterior.
     if(!sErr&&signed?.signedUrl){const audio=document.createElement("audio");audio.controls=true;audio.src=signed.signedUrl;audio.style.width="100%";audio.style.marginTop="8px";info.append(audio);}
     const del=document.createElement("button");del.className="danger";del.textContent="Eliminar";del.onclick=async()=>{if(!await msbConfirm("¿Eliminar esta grabación de todos tus dispositivos?"))return;const {error:dbErr}=await cloudClient.from("voice_recordings").delete().eq("id",rec.id).eq("user_id",cloudUser.id);if(dbErr)return msbAlert(dbErr.message);const {error:stErr}=await cloudClient.storage.from("voice-recordings").remove([rec.file_path]);if(stErr)msbAlert("Se eliminó el registro, pero no el archivo: "+stErr.message);await loadCloudRecordings();};
     item.append(info,del);box.append(item);
@@ -2976,6 +3139,38 @@ function msbValidateBackupPayload(payload,userId,allowedKeys) {
  }
  return {ok:true,data};
 }
+function msbWriteBackupAtomically(restored,userId,allowedKeys,storage,keyForUser) {
+  if(!userId)throw new Error("No hay una cuenta identificada para restaurar el respaldo.");
+  if(!Array.isArray(allowedKeys)||!allowedKeys.length)throw new Error("El respaldo no contiene listas restaurables.");
+  if(!storage||typeof storage.getItem!=="function"||typeof storage.setItem!=="function"||typeof storage.removeItem!=="function")throw new Error("El almacenamiento local no está disponible.");
+  const resolveKey=typeof keyForUser==="function"?keyForUser:(key,id)=>key+"::"+id;
+  const writes=allowedKeys.map(key=>{
+    if(!Array.isArray(restored?.[key]))throw new Error("La lista "+key+" no es válida para restauración.");
+    const storageKey=resolveKey(key,userId);
+    return {storageKey,value:JSON.stringify(restored[key]),previous:storage.getItem(storageKey)};
+  });
+  const committed=[];
+  try{
+    for(const entry of writes){
+      storage.setItem(entry.storageKey,entry.value);
+      committed.push(entry);
+      if(storage.getItem(entry.storageKey)!==entry.value)throw new Error("La escritura local no pudo verificarse.");
+    }
+  }catch(error){
+    let rollbackFailed=false;
+    for(let i=committed.length-1;i>=0;i--){
+      const entry=committed[i];
+      try{
+        if(entry.previous===null)storage.removeItem(entry.storageKey);
+        else storage.setItem(entry.storageKey,entry.previous);
+        if(storage.getItem(entry.storageKey)!==entry.previous)rollbackFailed=true;
+      }catch{rollbackFailed=true;}
+    }
+    if(rollbackFailed)throw new Error("La restauración se interrumpió y el navegador no pudo verificar la reversión completa. Revisa los datos locales antes de volver a intentarlo.");
+    throw new Error("La restauración se canceló porque el navegador no pudo guardar todos los datos. Los cambios aplicados se revirtieron y no se confirmó la restauración.");
+  }
+  return true;
+}
 function msbBackupPendingOriginalCount(fileDocs) { return (Array.isArray(fileDocs)?fileDocs:[]).filter(doc=>!doc?.storage_path).length; }
 function msbBackupStatus(message,isError=false) {
  const el=$("msbBackupStatus");
@@ -2997,8 +3192,8 @@ $("msbExportBackup")?.addEventListener("click",()=>{
   const count=Object.values(data).reduce((sum,items)=>sum+items.length,0);
   const pendingOriginals=msbBackupPendingOriginalCount(data.msb_file_library);
   const fileWarning=pendingOriginals
-   ? " Atención: "+pendingOriginals+" archivo(s) original(es) aún no tienen copia confirmada en la nube. Conecta MSB y espera la sincronización; conserva este dispositivo hasta entonces."
-   : " Los originales de Biblioteca registrados tienen ruta privada en la nube y podrán recuperarse al sincronizar.";
+   ? " Atención: "+pendingOriginals+" archivo(s) original(es) aún no tienen una copia registrada en la nube. Conecta MSB y espera la sincronización; conserva este dispositivo hasta entonces."
+   : " Los originales de Biblioteca tienen una ruta privada registrada en la nube. La integridad se comprobará al recuperarlos mediante sincronización.";
   msbBackupStatus("Respaldo descargado. Incluye "+count+" registros de tu cuenta. Guarda una copia fuera de este dispositivo."+fileWarning);
  }catch(error){msbBackupStatus("No se pudo crear el respaldo: "+(error?.message||error),true);}
 });
@@ -3027,15 +3222,20 @@ $("msbBackupFile")?.addEventListener("change",async event=>{
    const current=readForUser(key,[],userId);
    restored[key]=msbMergeBackupRecords(current,validation.data[key]);
    addedCount+=restored[key].length-current.length;
-   writeForUser(key,restored[key],userId);
   }
+  if(!sameAccount())throw new Error("La sesión cambió. Inicia sesión nuevamente y repite la restauración.");
+  msbWriteBackupAtomically(restored,userId,[...accountScopedKeys],localStorage,localStorageKeyForUser);
   if(!sameAccount())return;
   tasks=restored.msb_tasks;classes=restored.msb_classes;topics=restored.msb_topics;quizzes=restored.msb_quizzes;
   renderTasks();renderClasses();renderTopics();renderQuizList();renderMSBLibrary();
   if(typeof renderSavedVoiceTranscripts==="function")renderSavedVoiceTranscripts();
   renderVoiceRail();
   scheduleCloudSync(250);
-  msbBackupStatus("Restauración combinada: "+addedCount+" registros nuevos añadidos. Los datos existentes se conservaron y MSB iniciará la sincronización.");
+  const pendingOriginals=msbBackupPendingOriginalCount(restored.msb_file_library);
+  const originalWarning=pendingOriginals
+   ?" Atención: "+pendingOriginals+" original(es) no tienen una copia registrada en la nube. El JSON no contiene los archivos binarios; conserva el dispositivo original y no lo desinstales hasta sincronizar esos archivos."
+   :" Los originales tienen rutas privadas registradas; MSB comprobará su recuperación al sincronizar.";
+  msbBackupStatus("Restauración combinada: "+addedCount+" registros nuevos añadidos. Los datos existentes se conservaron y MSB iniciará la sincronización."+originalWarning);
  }catch(error){if(sameAccount())msbBackupStatus("No se pudo restaurar el respaldo: "+(error?.message||error),true);}
  finally{event.target.value="";}
 });
