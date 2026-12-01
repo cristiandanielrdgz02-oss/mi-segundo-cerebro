@@ -1748,6 +1748,7 @@ const setAuthRegistrationMode = (enabled) => {
     ? "Completa tu correo y contraseña. Luego repite la contraseña para verificar que coincidan."
     : "Inicia sesión o crea una cuenta para comenzar.");
 };
+const MSB_AUTH_REDIRECT_URL = "https://msb-7-admin-preview.mi-segundo-cerebro-2e2.pages.dev/";
 document.getElementById("cloudSignUp").onclick = async () => {
   if (!authRegistrationMode) { setAuthRegistrationMode(true); $("cloudPassword").focus(); return; }
   if (!cloudClient) return authFeedback("No se pudo conectar con el servicio de cuentas. Comprueba tu conexión e inténtalo de nuevo.");
@@ -1763,7 +1764,7 @@ document.getElementById("cloudSignUp").onclick = async () => {
   try {
     const { data, error } = await cloudClient.auth.signUp({
       email, password,
-      options: { data: { full_name: fullName }, emailRedirectTo: location.origin + location.pathname }
+      options: { data: { full_name: fullName }, emailRedirectTo: MSB_AUTH_REDIRECT_URL }
     });
     if (error) throw error;
     if (data.session && data.user) {
@@ -1798,7 +1799,7 @@ $("authResendConfirmation")?.addEventListener("click", async () => {
   if(!email || !$("cloudEmail").checkValidity()) return authFeedback("Escribe primero el correo con el que creaste la cuenta.");
   const button=$("authResendConfirmation"); button.disabled=true; authFeedback("Reenviando el correo de confirmación…");
   try {
-    const { error } = await cloudClient.auth.resend({ type:"signup", email, options:{ emailRedirectTo:location.origin + location.pathname } });
+    const { error } = await cloudClient.auth.resend({ type:"signup", email, options:{ emailRedirectTo:MSB_AUTH_REDIRECT_URL } });
     if(error) throw error;
     showAuthNotice("Correo reenviado","Si la cuenta necesita confirmación, Supabase enviará un nuevo enlace a "+email+". Revisa también Spam.","email");
     authFeedback("Solicitud de reenvío enviada.");
@@ -1815,7 +1816,7 @@ document.getElementById("authForgotPassword").onclick = async () => {
   if(!email || !$("cloudEmail").checkValidity()) return showAuthNotice("Escribe tu correo","Primero escribe el correo electrónico asociado a tu cuenta. Te enviaremos un enlace para restablecer la contraseña.");
   if(!cloudClient) return showAuthNotice("Servicio no disponible","No se pudo conectar con el servicio de cuentas. Comprueba tu conexión e inténtalo de nuevo.");
   const b=$("authForgotPassword");b.disabled=true;authFeedback("Enviando enlace de recuperación…");
-  try{const {error}=await cloudClient.auth.resetPasswordForEmail(email,{redirectTo:location.origin + location.pathname});if(error)throw error;showAuthNotice("Revisa tu correo","Si existe una cuenta asociada a "+email+", recibirás un enlace para restablecer tu contraseña. Revisa también Spam o Correo no deseado.",'email');}
+  try{const {error}=await cloudClient.auth.resetPasswordForEmail(email,{redirectTo:MSB_AUTH_REDIRECT_URL});if(error)throw error;showAuthNotice("Revisa tu correo","Si existe una cuenta asociada a "+email+", recibirás un enlace para restablecer tu contraseña. Revisa también Spam o Correo no deseado.",'email');}
   catch(e){showAuthNotice("No se pudo enviar el enlace",e.message||"Inténtalo nuevamente.");}
   finally{b.disabled=false;}
 };
