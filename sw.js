@@ -1,5 +1,5 @@
 /* MSB production PWA update strategy — 7.3.5 */
-const CACHE_NAME = "msb-shell-v7-3-4";
+const CACHE_NAME = "msb-shell-v7-3-5";
 const APP_SHELL = [
   "/", "/index.html",
   "/manifest.webmanifest?v=7.3.5",
