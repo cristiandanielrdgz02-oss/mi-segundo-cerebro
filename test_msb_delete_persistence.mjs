@@ -47,7 +47,8 @@ assert.throws(()=>persist("msb_task_deletions",[{}],"user-A",storage(),keyForUse
 }
 assert.throws(()=>persist("msb_task_deletions",[{client_uid:"x"}],"user-A",storage({"msb_task_deletions::user-A":"{"}),keyForUser),/No se pudo leer/,
   "Debe abortar ante una cola JSON corrupta sin sobrescribirla");
-\nfor(const [label,marker,after] of [
+
+for(const [label,marker,after] of [
   ["tareas","msbPersistDeletionTombstones('msb_task_deletions'","tasks=tasks.filter"],
   ["horarios","msbPersistDeletionTombstones('msb_class_deletions'","classes=classes.filter"],
   ["exámenes",'msbPersistDeletionTombstones("msb_quiz_deletions"',"quizzes=quizzes.filter"],
