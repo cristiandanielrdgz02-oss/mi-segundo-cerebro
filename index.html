@@ -3017,10 +3017,11 @@ $("msbBackupFile")?.addEventListener("change",async event=>{
   const accepted=await msbConfirm("Se añadirán hasta "+recordCount+" registros que falten en esta cuenta. Los registros actuales no se sobrescribirán ni se eliminarán. ¿Continuar?");
   if(!accepted)return;
   if(!sameAccount())throw new Error("La sesión cambió. Inicia sesión nuevamente y repite la restauración.");
-  const restored={};
+  const restored={};let addedCount=0;
   for(const key of accountScopedKeys){
    const current=readForUser(key,[],userId);
    restored[key]=msbMergeBackupRecords(current,validation.data[key]);
+   addedCount+=restored[key].length-current.length;
    writeForUser(key,restored[key],userId);
   }
   if(!sameAccount())return;
@@ -3029,8 +3030,7 @@ $("msbBackupFile")?.addEventListener("change",async event=>{
   if(typeof renderSavedVoiceTranscripts==="function")renderSavedVoiceTranscripts();
   renderVoiceRail();
   scheduleCloudSync(250);
-  const added=Object.entries(restored).reduce((sum,[key,items])=>sum+Math.max(0,items.length-validation.data[key].length),0);
-  msbBackupStatus("Restauración combinada: "+added+" registros nuevos añadidos. Los datos existentes se conservaron y MSB iniciará la sincronización.");
+  msbBackupStatus("Restauración combinada: "+addedCount+" registros nuevos añadidos. Los datos existentes se conservaron y MSB iniciará la sincronización.");
  }catch(error){if(sameAccount())msbBackupStatus("No se pudo restaurar el respaldo: "+(error?.message||error),true);}
  finally{event.target.value="";}
 });
