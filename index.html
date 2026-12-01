@@ -11,11 +11,11 @@
  const host=location.hostname.toLowerCase();
  const base='mi-segundo-cerebro-2e2.pages.dev';
  const preview=host!==base && host.endsWith('.'+base);
- document.write('<link rel="manifest" href="'+(preview?'/manifest-test.webmanifest?v=7.3.6':'/manifest.webmanifest?v=7.3.6')+'">');
+ document.write('<link rel="manifest" href="'+(preview?'/manifest-test.webmanifest?v=7.3.7':'/manifest.webmanifest?v=7.3.7')+'">');
 })();
 </script>
-<link rel="icon" href="/icons/icon-192.png?v=7.3.6" type="image/png">
-<link rel="apple-touch-icon" href="/icons/icon-192.png?v=7.3.6">
+<link rel="icon" href="/icons/icon-192.png?v=7.3.7" type="image/png">
+<link rel="apple-touch-icon" href="/icons/icon-192.png?v=7.3.7">
 <script>
 /* Identidad PWA separada para producción y previews de Cloudflare Pages. */
 (function(){
@@ -24,16 +24,16 @@
   const isPreview=host!==pagesHost && host.endsWith('.'+pagesHost);
   document.addEventListener('DOMContentLoaded',()=>{
     const brand=isPreview?'MSB PRUEBA':'MSB';
-    document.title=brand+' · Mi Segundo Cerebro 7.3.6';
+    document.title=brand+' · Mi Segundo Cerebro 7.3.7';
     const header=document.getElementById('msbHeaderBrand');
     const auth=document.getElementById('msbAuthBrandTitle');
-    if(header)header.textContent='Tu organizador personal · '+brand+' 7.3.6';
+    if(header)header.textContent='Tu organizador personal · '+brand+' 7.3.7';
     if(auth)auth.textContent=brand;
   });
 })();
 </script>
 
-<title>Mi Segundo Cerebro 7.3.6</title>
+<title>Mi Segundo Cerebro 7.3.7</title>
 <style>
 :root{--navy:#20364d;--blue:#315b79;--bg:#f4f6f8;--card:#fff;--ink:#182534;--muted:#667586;--line:#e4e9ee;--green:#287653;--amber:#9b6818}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -353,7 +353,7 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
 <body>
 <div id="authGate" class="auth-gate">
  <div class="auth-card">
-  <div class="auth-brand"><img class="logo" src="/icons/icon-512.png?v=7.3.6" alt="MSB"><div><h1 id="msbAuthBrandTitle">Mi Segundo Cerebro</h1><p>Tu vida académica, organizada.</p></div></div>
+  <div class="auth-brand"><img class="logo" src="/icons/icon-512.png?v=7.3.7" alt="MSB"><div><h1 id="msbAuthBrandTitle">Mi Segundo Cerebro</h1><p>Tu vida académica, organizada.</p></div></div>
   <div id="authChoice">
    <h2>Bienvenido a tu espacio</h2>
    <p class="muted">Primero dinos cómo quieres entrar.</p>
@@ -389,7 +389,7 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
 </div>
 <div id="passwordRecoveryPanel" class="auth-gate hidden" role="dialog" aria-modal="true" aria-labelledby="passwordRecoveryTitle">
  <div class="auth-card">
-  <div class="auth-brand"><img class="logo" src="/icons/icon-512.png?v=7.3.6" alt="Mi Segundo Cerebro"><div><h1>Mi Segundo Cerebro</h1><p>Recuperación segura de cuenta.</p></div></div>
+  <div class="auth-brand"><img class="logo" src="/icons/icon-512.png?v=7.3.7" alt="Mi Segundo Cerebro"><div><h1>Mi Segundo Cerebro</h1><p>Recuperación segura de cuenta.</p></div></div>
   <h2 id="passwordRecoveryTitle">Crear una nueva contraseña</h2>
   <p class="muted">Escribe tu nueva contraseña y repítela para confirmar.</p>
   <label for="recoveryPassword">Nueva contraseña</label><input id="recoveryPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Mínimo 8 caracteres">
@@ -403,7 +403,7 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
 </div>
 
 <header>
- <div class="headrow"><img class="logo" src="/icons/icon-512.png?v=7.3.6" alt="MSB"><div><h1>Mi Segundo Cerebro</h1><p id="msbHeaderBrand">Tu organizador personal · MSB 7.3.6</p></div></div>
+ <div class="headrow"><img class="logo" src="/icons/icon-512.png?v=7.3.7" alt="MSB"><div><h1>Mi Segundo Cerebro</h1><p id="msbHeaderBrand">Tu organizador personal · MSB 7.3.7</p></div></div>
  <div id="headerDashboard" class="header-dashboard">
   <div class="hello">¡Hola! Vamos paso a paso.</div><div style="color:#d5e0e9;font-size:13px">No tienes que resolverlo todo hoy. Solo elegir el siguiente paso.</div>
 
@@ -562,6 +562,13 @@ Opción D"></textarea>
  <div class="card">
   <div class="row between"><h3>📚 Biblioteca</h3><span id="masterLibraryCount" class="pill">0 archivos</span></div>
   <p class="muted small">Conserva los originales en este dispositivo. Con sesión iniciada, MSB los sube a una biblioteca privada para recuperarlos en otros dispositivos.</p>
+  <div class="row" style="flex-wrap:wrap;gap:8px">
+   <button type="button" id="msbExportBackup" class="secondary">Descargar respaldo de mis datos</button>
+   <button type="button" id="msbImportBackup" class="secondary">Restaurar desde respaldo</button>
+   <button type="button" id="msbProtectStorage" class="secondary">Proteger almacenamiento local</button>
+   <input type="file" id="msbBackupFile" accept=".json,application/json" hidden>
+  </div>
+  <p class="muted small" id="msbBackupStatus" aria-live="polite">El respaldo incluye tareas, horarios, temarios, exámenes, transcripciones, colas de recuperación y referencias de Biblioteca. Los archivos originales se recuperan desde la biblioteca privada en la nube; no van dentro del JSON.</p>
   <div id="masterLibrary" class="filelist">Todavía no has guardado archivos.</div>
  </div>
 </section>
@@ -798,7 +805,7 @@ Opción D"></textarea>
  <div class="notice">La transcripción se procesa en la nube cuando termina la grabación. Puedes revisar el texto y detectar tareas mencionadas. Para grabar clases completas, obtén autorización del docente y respeta las normas de tu universidad. Las grabaciones extensas pueden necesitar dividirse en fragmentos.</div>
 </section>
 </main>
-<footer>Mi Segundo Cerebro · MSB 7.3.6 · Organizador académico inteligente.</footer>
+<footer>Mi Segundo Cerebro · MSB 7.3.7 · Organizador académico inteligente.</footer>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -2238,7 +2245,7 @@ window.addEventListener("online", () => scheduleCloudSync(250));
 document.addEventListener("visibilitychange", () => { if (!document.hidden) scheduleCloudSync(250); });
 // Respaldo automático si el navegador mantuvo cambios pendientes en segundo plano.
 window.setInterval(() => { if (cloudUser && !document.hidden) scheduleCloudSync(0); }, 30000);
-// MSB 7.3.6: telemetría mínima y panel administrativo servido por el Worker.
+// MSB 7.3.7: telemetría mínima y panel administrativo servido por el Worker.
 const MSB7_AI_ENDPOINT = "https://msb-ai-api.cristiandanielrdgz02.workers.dev";
 let msb7LastTelemetryAt = 0;
 let msb7SessionRecordedFor = null;
@@ -2257,7 +2264,7 @@ async function msb7SendTelemetry(type, severity="error", module="app", status=nu
  }
  try{
   const {data}=await cloudClient.auth.getSession(); const token=data?.session?.access_token; if(!token)return;
-  await fetch(msbAIEndpoint()+"/telemetry",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({event_type:type,severity,module,route:msb7SafeRoute(),http_status:Number.isInteger(status)?status:null,duration_ms:Number.isFinite(duration)?Math.max(0,Math.min(120000,duration)):null,app_version:"7.3.6"})});
+  await fetch(msbAIEndpoint()+"/telemetry",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({event_type:type,severity,module,route:msb7SafeRoute(),http_status:Number.isInteger(status)?status:null,duration_ms:Number.isFinite(duration)?Math.max(0,Math.min(120000,duration)):null,app_version:"7.3.7"})});
  }catch(_){ /* La telemetría nunca debe interrumpir el uso de MSB. */ }
 }
 async function msb7RecordSession(){
@@ -2943,6 +2950,104 @@ async function extractMSBFile(file){
  throw new Error('Formato no compatible todavía: .'+ext+'. Puedes guardar el archivo original en la biblioteca, pero no analizarlo automáticamente.');
 }
 function renderMSBLibrary(){const host=$('masterLibrary');const docs=read('msb_file_library',[]);$('masterLibraryCount').textContent=docs.length+' archivos';host.innerHTML='';if(!docs.length){host.textContent='Todavía no has guardado archivos.';return;}docs.forEach(doc=>{const row=document.createElement('div');row.className='library-item';const icon=document.createElement('div');icon.textContent=doc.kind==='PDF'?'📕':doc.kind==='Imagen'?'🖼️':doc.kind==='Word'?'📝':doc.kind==='PowerPoint'?'📊':doc.kind==='Excel'?'📗':'📄';const meta=document.createElement('div');meta.className='library-meta';const name=document.createElement('b');name.textContent=doc.name;const sub=document.createElement('div');sub.className='muted small';sub.textContent=[doc.kind,Math.max(1,Math.round(doc.size/1024))+' KB',doc.destinationLabel||'Biblioteca',new Date(doc.createdAt).toLocaleDateString('es-HN')].join(' · ');meta.append(name,sub);const del=document.createElement('button');del.className='danger';del.type='button';del.textContent='Quitar';del.onclick=async()=>{if(!await msbConfirm('¿Quitar este archivo de todos tus dispositivos?'))return;const queue=readForUser('msb_file_deletions',[],cloudUser?.id);queue.push({client_uid:doc.client_uid||doc.id,storage_path:doc.storage_path||null});writeForUser('msb_file_deletions',queue,cloudUser?.id);await deleteMSBOriginal(doc.id).catch(()=>{});write('msb_file_library',docs.filter(x=>x.id!==doc.id));renderMSBLibrary();scheduleCloudSync(100);};row.append(icon,meta,del);host.append(row);});}
+
+function msbBackupRecordKey(record) {
+ if(!record||typeof record!=="object")return "";
+ return String(record.client_uid||record.id||record.cloudId||record.storage_path||JSON.stringify(record));
+}
+function msbMergeBackupRecords(current, imported) {
+ const merged=Array.isArray(current)?current.slice():[];
+ const seen=new Set(merged.map(msbBackupRecordKey).filter(Boolean));
+ for(const record of Array.isArray(imported)?imported:[]){
+  const key=msbBackupRecordKey(record);
+  if(!key||!seen.has(key)){merged.push(record);if(key)seen.add(key);}
+ }
+ return merged;
+}
+function msbValidateBackupPayload(payload,userId,allowedKeys) {
+ if(!payload||typeof payload!=="object"||Array.isArray(payload))return {ok:false,error:"El archivo no contiene un respaldo válido de MSB."};
+ if(payload.format!=="msb-backup"||payload.version!==1)return {ok:false,error:"La versión del respaldo no es compatible con esta versión de MSB."};
+ if(!userId||payload.userId!==userId)return {ok:false,error:"Este respaldo pertenece a otra cuenta. Inicia sesión con la cuenta que lo creó."};
+ if(!payload.data||typeof payload.data!=="object"||Array.isArray(payload.data))return {ok:false,error:"El respaldo está incompleto o dañado."};
+ const data={};
+ for(const key of allowedKeys){
+  if(!Array.isArray(payload.data[key]))return {ok:false,error:"El respaldo no contiene una lista válida para "+key+"."};
+  data[key]=payload.data[key];
+ }
+ return {ok:true,data};
+}
+function msbBackupStatus(message,isError=false) {
+ const el=$("msbBackupStatus");
+ if(el){el.textContent=message;el.style.color=isError?"#b42318":"";}
+}
+$("msbExportBackup")?.addEventListener("click",()=>{
+ const userId=cloudUser?.id||null;
+ if(!userId)return msbBackupStatus("Inicia sesión para crear un respaldo privado.",true);
+ try{
+  const data={};
+  for(const key of accountScopedKeys)data[key]=readForUser(key,[],userId);
+  const payload={format:"msb-backup",version:1,appVersion:"7.3.7",userId,exportedAt:new Date().toISOString(),data};
+  const blob=new Blob([JSON.stringify(payload)],{type:"application/json;charset=utf-8"});
+  const url=URL.createObjectURL(blob),anchor=document.createElement("a");
+  const stamp=new Date().toISOString().replace(/[:.]/g,"-");
+  anchor.href=url;anchor.download="msb-respaldo-"+stamp+".json";
+  document.body.append(anchor);anchor.click();anchor.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+  const count=Object.values(data).reduce((sum,items)=>sum+items.length,0);
+  msbBackupStatus("Respaldo descargado. Incluye "+count+" registros de tu cuenta. Guarda una copia fuera de este dispositivo.");
+ }catch(error){msbBackupStatus("No se pudo crear el respaldo: "+(error?.message||error),true);}
+});
+$("msbImportBackup")?.addEventListener("click",()=>{
+ if(!cloudUser?.id)return msbBackupStatus("Inicia sesión en la cuenta propietaria del respaldo.",true);
+ $("msbBackupFile")?.click();
+});
+$("msbBackupFile")?.addEventListener("change",async event=>{
+ const file=event.target.files?.[0],userId=cloudUser?.id||null,contextGeneration=msbAccountContextGeneration;
+ const sameAccount=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;
+ if(!file)return;
+ try{
+  if(!userId)throw new Error("Inicia sesión antes de restaurar un respaldo.");
+  if(file.size>200*1024*1024)throw new Error("El respaldo supera el límite de 200 MB.");
+  const raw=await file.text();
+  if(!sameAccount())return;
+  const parsed=JSON.parse(raw);
+  const validation=msbValidateBackupPayload(parsed,userId,[...accountScopedKeys]);
+  if(!validation.ok)throw new Error(validation.error);
+  const recordCount=Object.values(validation.data).reduce((sum,items)=>sum+items.length,0);
+  const accepted=await msbConfirm("Se añadirán hasta "+recordCount+" registros que falten en esta cuenta. Los registros actuales no se sobrescribirán ni se eliminarán. ¿Continuar?");
+  if(!accepted)return;
+  if(!sameAccount())throw new Error("La sesión cambió. Inicia sesión nuevamente y repite la restauración.");
+  const restored={};
+  for(const key of accountScopedKeys){
+   const current=readForUser(key,[],userId);
+   restored[key]=msbMergeBackupRecords(current,validation.data[key]);
+   writeForUser(key,restored[key],userId);
+  }
+  if(!sameAccount())return;
+  tasks=restored.msb_tasks;classes=restored.msb_classes;topics=restored.msb_topics;quizzes=restored.msb_quizzes;
+  renderTasks();renderClasses();renderTopics();renderQuizList();renderMSBLibrary();
+  if(typeof renderSavedVoiceTranscripts==="function")renderSavedVoiceTranscripts();
+  renderVoiceRail();
+  scheduleCloudSync(250);
+  const added=Object.entries(restored).reduce((sum,[key,items])=>sum+Math.max(0,items.length-validation.data[key].length),0);
+  msbBackupStatus("Restauración combinada: "+added+" registros nuevos añadidos. Los datos existentes se conservaron y MSB iniciará la sincronización.");
+ }catch(error){if(sameAccount())msbBackupStatus("No se pudo restaurar el respaldo: "+(error?.message||error),true);}
+ finally{event.target.value="";}
+});
+$("msbProtectStorage")?.addEventListener("click",async()=>{
+ const button=$("msbProtectStorage");button.disabled=true;
+ try{
+  if(!navigator.storage){msbBackupStatus("Este navegador no permite consultar la protección del almacenamiento local.",true);return;}
+  let persisted=false;
+  if(typeof navigator.storage.persisted==="function")persisted=await navigator.storage.persisted();
+  if(!persisted&&typeof navigator.storage.persist==="function")persisted=await navigator.storage.persist();
+  const estimate=typeof navigator.storage.estimate==="function"?await navigator.storage.estimate():null;
+  const used=Number.isFinite(estimate?.usage)?(estimate.usage/1024/1024).toFixed(1)+" MB":"no disponible";
+  const quota=Number.isFinite(estimate?.quota)?(estimate.quota/1024/1024).toFixed(1)+" MB":"no disponible";
+  msbBackupStatus((persisted?"El navegador concedió almacenamiento persistente.":"El navegador no concedió almacenamiento persistente.")+" Uso estimado: "+used+" · Límite estimado: "+quota+". Mantén también una copia descargada de tus datos.");
+ }catch(error){msbBackupStatus("No se pudo consultar o solicitar protección del almacenamiento: "+(error?.message||error),true);}
+ finally{button.disabled=false;}
+});
 function msbMergeSelectedFiles(incoming){
  const add=Array.from(incoming||[]);if(!add.length)return;
  const key=f=>[f.name,f.size,f.lastModified].join('|');const map=new Map(masterSelectedFiles.map(f=>[key(f),f]));add.forEach(f=>map.set(key(f),f));masterSelectedFiles=Array.from(map.values());
