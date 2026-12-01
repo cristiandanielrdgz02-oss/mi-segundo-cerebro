@@ -69,4 +69,8 @@ assert.ok(html.includes('payload.userId!==userId'), "No debe restaurar datos de 
 assert.ok(html.includes("msbMergeBackupRecords(current,validation.data[key])"), "La restauración debe combinar sin sobrescribir datos existentes");
 assert.ok(html.includes("msb_task_deletions"), "El respaldo debe conservar las colas de borrado para evitar resucitar registros");
 assert.ok(html.includes("navigator.storage.persist()"), "Debe permitir solicitar almacenamiento persistente");
+
+assert.ok(html.includes("function msbBackupPendingOriginalCount"), "Debe detectar originales que todavía no se han sincronizado a la nube");
+assert.ok(html.includes("conserva este dispositivo hasta entonces"), "Debe advertir que no se borren datos locales si hay originales sin sincronizar");
+assert.ok(html.includes("no tienen copia confirmada en la nube"), "La exportación debe advertir de archivos originales pendientes de sincronización");
 console.log("MSB stability static checks: OK");
