@@ -917,7 +917,7 @@ async function cloudRefreshSession() {
     if (taskRealtimeChannel) { cloudClient.removeChannel(taskRealtimeChannel); taskRealtimeChannel = null; }
   }
   if (nextUserId !== activeLocalUserId) {
-    if (activeLocalUserId) msbClearAccountTransientState();
+    msbClearAccountTransientState();
     activeLocalUserId = nextUserId;
     if (nextUserId) {
       tasks = read("msb_tasks", []);
