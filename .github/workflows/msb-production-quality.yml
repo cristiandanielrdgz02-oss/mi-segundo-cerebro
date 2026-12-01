@@ -1,0 +1,18 @@
+name: MSB production quality
+on:
+  push:
+    branches: [main, "fix/production-pwa-updates-2026-12-01"]
+  pull_request:
+    branches: [main]
+jobs:
+  pwa-update-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check service worker syntax
+        run: node --check sw.js
+      - name: Check production PWA update contract
+        run: node test_msb_pwa_update.mjs
