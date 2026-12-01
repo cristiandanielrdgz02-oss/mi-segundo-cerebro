@@ -793,7 +793,10 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.getElement
 
 const SUPABASE_URL = "https://wgkduvgciqzbvsvwxbvo.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_bJ0-DjlHOuJkM-u2lGFYgw_JBCuVwF0";
-const cloudClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+// Toda URL de Preview de Pages (alias de rama o hash) queda en modo local.
+// Solo el host canónico de producción puede conectarse a Supabase real.
+const IS_MSB_PREVIEW = location.hostname !== "mi-segundo-cerebro-2e2.pages.dev";
+const cloudClient = !IS_MSB_PREVIEW && window.supabase?.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 let cloudUser = null;
@@ -819,6 +822,14 @@ async function ensureCloudProfile(user = cloudUser) {
 }
 
 async function cloudRefreshSession() {
+  if (IS_MSB_PREVIEW) {
+    cloudStatus("Preview local", true);
+    cloudMessage("Modo de prueba aislado: los datos se guardan solo en este navegador. No se conecta a cuentas ni a Supabase de producción.");
+    document.body.classList.remove("authenticated");
+    document.getElementById("cloudAuth")?.classList.remove("hidden");
+    document.getElementById("cloudLogged")?.classList.add("hidden");
+    return;
+  }
   if (!cloudClient) { cloudStatus("SDK no cargó"); cloudMessage("No se pudo cargar la biblioteca de conexión. Revisa tu internet y vuelve a abrir el archivo."); return; }
   const { data, error } = await cloudClient.auth.getSession();
   if (error) { cloudMessage(error.message); return; }
