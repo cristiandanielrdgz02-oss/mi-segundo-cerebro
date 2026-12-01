@@ -14,7 +14,7 @@
 :root{--navy:#20364d;--blue:#315b79;--bg:#f4f6f8;--card:#fff;--ink:#182534;--muted:#667586;--line:#e4e9ee;--green:#287653;--amber:#9b6818}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 header{background:var(--navy);color:white;padding:22px 18px 20px;border-radius:0 0 22px 22px}
-.headrow{display:flex;align-items:center;gap:12px}.logo{width:46px;height:46px;border-radius:14px;background:#496984;display:grid;place-items:center;font-size:25px}
+.headrow{display:flex;align-items:center;gap:12px}.logo{width:52px;height:52px;border-radius:16px;display:block;object-fit:cover;box-shadow:0 5px 18px #7c3aed44}
 h1{font-size:20px;margin:0}header p{margin:3px 0 0;color:#d5e0e9;font-size:13px}.hello{font-size:25px;font-weight:750;margin:22px 0 4px}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.stat{background:#314b63;border-radius:14px;padding:12px}.stat strong{display:block;font-size:25px}.stat span{font-size:12px;color:#dce6ef}
 nav{position:sticky;top:0;background:var(--bg);z-index:5;display:flex;gap:6px;padding:10px 12px;overflow:auto;border-bottom:1px solid var(--line)}
@@ -329,7 +329,7 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
 <body>
 <div id="authGate" class="auth-gate">
  <div class="auth-card">
-  <div class="auth-brand"><div class="logo">🧠</div><div><h1>Mi Segundo Cerebro</h1><p>Tu vida académica, organizada.</p></div></div>
+  <div class="auth-brand"><img class="logo" src="/icons/icon-512.svg" alt="Mi Segundo Cerebro"><div><h1>Mi Segundo Cerebro</h1><p>Tu vida académica, organizada.</p></div></div>
   <div id="authChoice">
    <h2>Bienvenido a tu espacio</h2>
    <p class="muted">Primero dinos cómo quieres entrar.</p>
@@ -365,7 +365,7 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
 </div>
 <div id="passwordRecoveryPanel" class="auth-gate hidden" role="dialog" aria-modal="true" aria-labelledby="passwordRecoveryTitle">
  <div class="auth-card">
-  <div class="auth-brand"><div class="logo">🔐</div><div><h1>Mi Segundo Cerebro</h1><p>Recuperación segura de cuenta.</p></div></div>
+  <div class="auth-brand"><img class="logo" src="/icons/icon-512.svg" alt="Mi Segundo Cerebro"><div><h1>Mi Segundo Cerebro</h1><p>Recuperación segura de cuenta.</p></div></div>
   <h2 id="passwordRecoveryTitle">Crear una nueva contraseña</h2>
   <p class="muted">Escribe tu nueva contraseña y repítela para confirmar.</p>
   <label for="recoveryPassword">Nueva contraseña</label><input id="recoveryPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Mínimo 8 caracteres">
@@ -379,7 +379,7 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
 </div>
 
 <header>
- <div class="headrow"><div class="logo">🧠</div><div><h1>Mi Segundo Cerebro</h1><p>Tu organizador personal · MSB 7.0</p></div></div>
+ <div class="headrow"><img class="logo" src="/icons/icon-512.svg" alt="Mi Segundo Cerebro"><div><h1>Mi Segundo Cerebro</h1><p>Tu organizador personal · MSB 7.0</p></div></div>
  <div id="headerDashboard" class="header-dashboard">
   <div class="hello">¡Hola! Vamos paso a paso.</div><div style="color:#d5e0e9;font-size:13px">No tienes que resolverlo todo hoy. Solo elegir el siguiente paso.</div>
 
