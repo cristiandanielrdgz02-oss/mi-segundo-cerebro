@@ -959,12 +959,12 @@ async function cloudRefreshSession() {
     const nameLabel = document.getElementById("profileNameLabel");
     if (savedName && nameEditor) { savedName.classList.toggle("hidden", !profileName); nameEditor.classList.toggle("hidden", !!profileName); if(nameLabel) nameLabel.textContent = profileName ? "Nombre guardado: " + profileName : ""; }
     const avatar = document.getElementById("profileAvatar");
-    if (avatar) avatar.textContent = profileName ? profileName.split(/\\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase() : "MS";
+    if (avatar) avatar.textContent = profileName ? profileName.split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase() : "MS";
     document.getElementById("cloudUser").textContent = (profileName ? profileName + " · " : "") + cloudUser.email;
     await ensureCloudProfile(nextUser);
     if (refreshGeneration !== cloudSessionRefreshGeneration || cloudUser?.id !== userId) return;
     const hello = document.querySelector("header .hello");
-    if (hello) hello.textContent = "¡Hola" + (profileName ? ", " + profileName.split(/\\s+/)[0] : "") + "! Vamos paso a paso.";
+    if (hello) hello.textContent = "¡Hola" + (profileName ? ", " + profileName.split(/\s+/)[0] : "") + "! Vamos paso a paso.";
     cloudMessage("Cuenta conectada. Pendientes, evidencias, horarios, temarios, exámenes, transcripciones, grabaciones y biblioteca se sincronizan cuando hay conexión.");
     if(typeof loadCloudRecordings==="function") await loadCloudRecordings(userId);
     if (refreshGeneration !== cloudSessionRefreshGeneration || cloudUser?.id !== userId) return;
