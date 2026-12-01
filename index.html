@@ -3095,16 +3095,21 @@ async function extractMSBFile(file){
    if(entry.unixPermissions&&((Number(entry.unixPermissions)&0o170000)===0o120000))throw new Error('El ZIP contiene un enlace simbólico no permitido.');
    const extName=(normalized.split('/').pop()||'').toLowerCase();
    if(extName==='msb-package.json'||extName==='leeme.txt')continue;
+   if(!/\.(pdf|docx|xlsx|xls|pptx|txt|md|csv|rtf)$/i.test(extName)){skipped.push(normalized);continue;}
+   const declaredSize=Number(entry._data?.uncompressedSize||0);
+   if(Number.isFinite(declaredSize)&&declaredSize>25*1024*1024)throw new Error('Un archivo interno supera el límite de 25 MB: '+normalized);
+   if(Number.isFinite(declaredSize)&&expanded+declaredSize>150*1024*1024)throw new Error('El contenido expandido supera el límite de 150 MB.');
    const bytes=await entry.async('uint8array');
    expanded+=bytes.byteLength;
    if(expanded>150*1024*1024)throw new Error('El contenido expandido supera el límite de 150 MB.');
    if(bytes.byteLength>25*1024*1024)throw new Error('Un archivo interno supera el límite de 25 MB: '+normalized);
-   if(!/\.(pdf|docx|xlsx|xls|pptx|txt|md|csv|rtf)$/i.test(extName)){skipped.push(normalized);continue;}
    const innerFile=new File([bytes],normalized.split('/').pop(),{type:''});
    try{
     const extracted=await extractMSBFile(innerFile);
-    if(extracted.text)parts.push('\n### ARCHIVO ZIP: '+normalized+' ('+extracted.kind+')\n'+extracted.text+(extracted.partial?'\n[Lectura parcial del documento.]':''));
-    processed++;
+    if(typeof extracted?.text==='string'&&extracted.text.trim()){
+     parts.push('\n### ARCHIVO ZIP: '+normalized+' ('+extracted.kind+')\n'+extracted.text+(extracted.partial?'\n[Lectura parcial del documento.]':''));
+     processed++;
+    }else skipped.push(normalized+' (sin texto extraíble)');
    }catch(error){skipped.push(normalized+' ('+(error?.message||'error de lectura')+')');}
   }
   if(!processed||!parts.length)throw new Error('No se pudo extraer texto de los documentos del ZIP. Formatos omitidos: '+(skipped.join(', ')||'ninguno'));
