@@ -1974,7 +1974,7 @@ let msb7LastTelemetryAt = 0;
 function msb7SafeRoute(){ return location.pathname.slice(0,120) || "/"; }
 async function msb7SendTelemetry(type, severity="error", module="app", status=null, duration=null){
  if(!cloudClient || !cloudUser) return;
- const now=Date.now(); if(now-msb7LastTelemetryAt<1200) return; msb7LastTelemetryAt=now;
+ const now=Date.now(); if(type!=="session_start" && now-msb7LastTelemetryAt<1200) return; msb7LastTelemetryAt=now;
  try{
   const {data}=await cloudClient.auth.getSession(); const token=data?.session?.access_token; if(!token)return;
   await fetch(MSB7_AI_ENDPOINT+"/telemetry",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({event_type:type,severity,module,route:msb7SafeRoute(),http_status:Number.isInteger(status)?status:null,duration_ms:Number.isFinite(duration)?Math.max(0,Math.min(120000,duration)):null,app_version:"7.0-preview"})});
@@ -2007,6 +2007,7 @@ if (cloudClient) cloudClient.auth.onAuthStateChange((event, session) => {
     await cloudRefreshSession();
     await msb7CheckAdmin();
     if (cloudUser?.id === session?.user?.id && event === "SIGNED_IN") {
+      await msb7SendTelemetry("session_start","info","auth");
       setupTaskRealtime();
       scheduleCloudSync(250);
     }
