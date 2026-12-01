@@ -34,7 +34,8 @@ assert.match(telemetryLine || "", /app_version:window\.MSB_APP_VERSION/, "La tel
 assert.doesNotMatch(telemetryLine || "", /app_version:"7\.0"/, "La telemetría no debe reportar una versión obsoleta");
 assert.match(html, /<time>\$\{escapeCalendarText\(x\.time\)\}<\/time>/, "La hora de los eventos debe escaparse antes de insertarse en HTML");
 assert.match(html, /window\.MSB_APP_VERSION = "7\.3\.2"/, "La versión de la aplicación debe tener una única constante visible");
-\nassert.match(html, /if\(cloudUser\?\.id !== userId\)return; \/\/ No pintar datos ni URLs firmadas de una cuenta anterior\./, "La carga de grabaciones debe detenerse si cambia la cuenta durante una solicitud");\n
+
+assert.match(html, /if\(cloudUser\?\.id !== userId\)return; \/\/ No pintar datos ni URLs firmadas de una cuenta anterior\./, "La carga de grabaciones debe detenerse si cambia la cuenta durante una solicitud");\n
 assert.match(headers, /X-Content-Type-Options: nosniff/, "La aplicación debe bloquear la detección MIME insegura");
 assert.match(headers, /Referrer-Policy: strict-origin-when-cross-origin/, "La aplicación debe limitar la información enviada en Referer");
 assert.match(headers, /X-Frame-Options: DENY/, "La aplicación no debe poder embeberse en iframes de otros sitios");
