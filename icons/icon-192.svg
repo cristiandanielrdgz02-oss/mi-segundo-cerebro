@@ -1,1 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#20364d"/><path d="M128 144h256v48H128zm0 88h256v48H128zm0 88h170v48H128z" fill="#fff"/><circle cx="365" cy="344" r="46" fill="#55c99a"/><path d="m344 344 15 15 29-33" fill="none" stroke="#20364d" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="bg" x1="54" y1="24" x2="458" y2="490" gradientUnits="userSpaceOnUse"><stop stop-color="#7C3AED"/><stop offset=".52" stop-color="#4C1D95"/><stop offset="1" stop-color="#180B3C"/></linearGradient>
+ <linearGradient id="edge" x1="70" y1="30" x2="430" y2="480" gradientUnits="userSpaceOnUse"><stop stop-color="#E9B8FF"/><stop offset=".5" stop-color="#A855F7"/><stop offset="1" stop-color="#6D28D9"/></linearGradient>
+ <linearGradient id="brain" x1="150" y1="145" x2="370" y2="360" gradientUnits="userSpaceOnUse"><stop stop-color="#FFD38A"/><stop offset=".48" stop-color="#FF8AB5"/><stop offset="1" stop-color="#C084FC"/></linearGradient>
+ <linearGradient id="sheet" x1="160" y1="320" x2="365" y2="430" gradientUnits="userSpaceOnUse"><stop stop-color="#C4B5FD" stop-opacity=".95"/><stop offset="1" stop-color="#7C3AED" stop-opacity=".55"/></linearGradient>
+ <filter id="shadow" x="70" y="80" width="380" height="380" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="12"/></filter>
+ </defs>
+ <rect width="512" height="512" rx="112" fill="#120A2C"/>
+ <rect x="48" y="38" width="416" height="436" rx="108" fill="url(#bg)" stroke="url(#edge)" stroke-width="8"/>
+ <path d="M145 330 257 274 383 333 267 397Z" fill="#120A2C" opacity=".35" filter="url(#shadow)"/>
+ <path d="m137 344 120-58 124 58-123 63Z" fill="#5B21B6" opacity=".85"/>
+ <path d="m137 319 120-58 124 58-123 63Z" fill="url(#sheet)" stroke="#D8B4FE" stroke-opacity=".65" stroke-width="5"/>
+ <path d="m137 286 120-58 124 58-123 63Z" fill="#A78BFA" opacity=".35"/>
+ <path d="M258 132c-36-20-82 0-91 39-37-2-68 26-68 63 0 32 21 57 51 65-5 34 22 64 57 64 14 0 27-5 37-14 23 20 59 16 76-8 34 9 67-17 67-52 0-14-5-26-14-36 14-37-11-79-51-82-10-26-35-42-64-39Z" fill="url(#brain)" stroke="#FFE2F1" stroke-width="12" stroke-linejoin="round"/>
+ <path d="M181 218c-21 4-35 22-35 42m92-96c-17 7-28 22-29 40m99-31c-17 3-30 15-34 31m95 16c-19-3-37 6-46 22m-110 35c16-16 41-19 61-8m-5 64c17-15 40-19 61-11" fill="none" stroke="#FFF0F6" stroke-width="11" stroke-linecap="round" opacity=".9"/>
+ <path d="M367 105l10 25 25 10-25 10-10 25-10-25-25-10 25-10Z" fill="#FFE08A"/>
+ <circle cx="132" cy="375" r="7" fill="#FDE68A" opacity=".8"/>
+</svg>
