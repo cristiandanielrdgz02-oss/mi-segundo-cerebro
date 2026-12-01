@@ -35,7 +35,7 @@ assert.throws(()=>persist("msb_task_deletions",[{client_uid:"x"}],"user-A",stora
   const store=storage({"msb_task_deletions::user-A":"[null,{\"client_uid\":\"old\"}]"});
   assert.equal(persist("msb_task_deletions",[{client_uid:"new"}],"user-A",store,keyForUser),true,
     "Una entrada histórica nula no debe romper la deduplicación");
-  assert.deepEqual(JSON.parse(store.getItem("msb_task_deletions::user-A")).map(x=>x.client_uid||null),[null,"old","new"]);
+  assert.deepEqual(JSON.parse(store.getItem("msb_task_deletions::user-A")).map(x=>x?.client_uid||null),[null,"old","new"]);
 }
 assert.throws(()=>persist("msb_task_deletions",[{}],"user-A",storage(),keyForUser),/identificador verificable/,
   "Debe rechazar tombstones sin identificador");
