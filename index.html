@@ -2779,7 +2779,11 @@ renderTasks();renderClasses();renderTopics();showTimer();calendarRender();
          const active=document.activeElement;
          const editing=active && (active.matches('input,textarea,select,[contenteditable="true"]'));
          if(editing)return;
-         worker.postMessage({type:'SKIP_WAITING'});
+         waitingWorker=worker;
+         show('Hay una actualización lista. Guarda tus cambios antes de reiniciar MSB.','Actualizar',()=>{
+           const current=reg.waiting||waitingWorker;
+           if(current)current.postMessage({type:'SKIP_WAITING'});
+         });
        };
        if(reg.waiting){waitingWorker=reg.waiting;applyUpdate();}
        reg.addEventListener('updatefound',()=>{
