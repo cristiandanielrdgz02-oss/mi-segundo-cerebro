@@ -1034,6 +1034,11 @@ async function cloudSyncAcademicData(userId){
       else if(item.client_uid) q=q.eq('client_uid',item.client_uid);
       else continue;
       const {error}=await q;if(error)throw error;
+      // Confirmar que Supabase ya no conserva la sesión antes de retirar el tombstone.
+      let verify=cloudClient.from('class_schedule').select('id').eq('user_id',userId);
+      if(item.cloudId)verify=verify.eq('id',item.cloudId);else if(item.client_uid)verify=verify.eq('client_uid',item.client_uid);
+      const {data:stillThere,error:verifyError}=await verify.limit(1);if(verifyError)throw verifyError;
+      if((stillThere||[]).length)throw new Error('La sesión sigue presente en la nube; se reintentará la eliminación.');
       const localNow=readForUser('msb_classes',[],userId).filter(c=>!wasDeleted(c,item));
       writeForUser('msb_classes',localNow,userId);
     }catch(e){remaining.push(item)}
