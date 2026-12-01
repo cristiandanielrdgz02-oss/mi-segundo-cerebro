@@ -2607,10 +2607,19 @@ $("ocrImage").addEventListener("change", async (e)=>{
   img.src=URL.createObjectURL(ocrSelectedFile);
   img.style="display:block;max-width:100%;max-height:220px;border-radius:10px;margin-top:8px";
   $("ocrPreview").append(img);
-  try { ocrEvidenceData=await makeOcrEvidence(ocrSelectedFile); } catch(e) { $("ocrPreview").textContent=e.message; }
+  const evidenceGeneration=msbAccountContextGeneration,evidenceOwner=cloudUser?.id||null,evidenceFile=ocrSelectedFile;
+  try {
+    const evidence=await makeOcrEvidence(evidenceFile);
+    if(evidenceGeneration!==msbAccountContextGeneration||(cloudUser?.id||null)!==evidenceOwner)return;
+    ocrEvidenceData=evidence;
+  } catch(e) {
+    if(evidenceGeneration===msbAccountContextGeneration&&(cloudUser?.id||null)===evidenceOwner)$("ocrPreview").textContent=e.message;
+  }
 });
 $("analyzeImage").addEventListener("click", async ()=>{
   if(!ocrSelectedFile)return;
+  const analysisGeneration=msbAccountContextGeneration,analysisOwner=cloudUser?.id||null,analysisFile=ocrSelectedFile,analysisImage=ocrEvidenceData;
+  const sameAnalysisContext=()=>analysisGeneration===msbAccountContextGeneration&&(cloudUser?.id||null)===analysisOwner;
   $("analyzeImage").disabled=true;
   $("ocrProgressWrap").classList.remove("hidden");
   $("ocrStatus").textContent="Cargando el idioma español…";
@@ -2619,14 +2628,16 @@ $("analyzeImage").addEventListener("click", async ()=>{
     $("ocrStatus").textContent="Enviando captura a MSB Intelligence en la nube…";
     let detected=[]; let usedVision=false; let text="";
     try{
-      const ai=await callMSBCloudAI({mode:"tasks",imageData:ocrEvidenceData,instruction:"Analiza visualmente la captura completa. Extrae TODAS las actividades académicas independientes que requieran una acción. Lee la estructura y el contexto visual; ignora menús, botones, navegación y elementos decorativos. No unas actividades distintas. No inventes datos. Si una fecha, hora o materia no está claramente visible, déjala vacía y marca needs_review. Devuelve cada actividad por separado."});
+      if(!sameAnalysisContext())return;
+      const ai=await callMSBCloudAI({mode:"tasks",imageData:analysisImage,instruction:"Analiza visualmente la captura completa. Extrae TODAS las actividades académicas independientes que requieran una acción. Lee la estructura y el contexto visual; ignora menús, botones, navegación y elementos decorativos. No unas actividades distintas. No inventes datos. Si una fecha, hora o materia no está claramente visible, déjala vacía y marca needs_review. Devuelve cada actividad por separado."});
       detected=Array.isArray(ai.tasks)?ai.tasks:[]; usedVision=true;
       text=String(ai.source_text||ai.ocr_text||"");
       $("ocrStatus").textContent="La IA visual encontró "+detected.length+" posible(s) actividad(es). Revisá los resultados.";
     }catch(visionErr){
       if(!window.Tesseract)throw visionErr;
       $("ocrStatus").textContent="La lectura visual no respondió. Activando OCR de respaldo…";
-      const result=await Tesseract.recognize(ocrSelectedFile,"spa",{logger:m=>{if(m.status)$("ocrStatus").textContent=m.status==="recognizing text"?"Leyendo texto de respaldo…":m.status;}});
+      const result=await Tesseract.recognize(analysisFile,"spa",{logger:m=>{if(m.status)$("ocrStatus").textContent=m.status==="recognizing text"?"Leyendo texto de respaldo…":m.status;}});
+      if(!sameAnalysisContext())return;
       text=(result.data.text||"").trim();
       if(!text)throw new Error("No se pudo leer la imagen ni activar el respaldo OCR. "+visionErr.message);
       const ai=await callMSBCloudAI({mode:"tasks",sourceText:text,instruction:"Extrae TODAS las actividades independientes del texto OCR. Ignora navegación, botones y menús. No inventes fechas, horas ni materias. Devuelve tareas separadas y marca datos dudosos para revisión."});
@@ -2640,8 +2651,10 @@ $("analyzeImage").addEventListener("click", async ()=>{
     $("ocrReview").classList.remove("hidden");
     $("ocrProgress").style.width="100%"; $("ocrPercent").textContent="100%";
   } catch(err) {
-    msbAlert("No se pudo leer la imagen: "+(err.message||err));
-    $("ocrStatus").textContent="No se pudo completar la lectura.";
+    if(sameAnalysisContext()){
+      msbAlert("No se pudo leer la imagen: "+(err.message||err));
+      $("ocrStatus").textContent="No se pudo completar la lectura.";
+    }
   } finally {
     $("analyzeImage").disabled=false;
   }
