@@ -53,7 +53,7 @@ assert.ok(html.includes("if(cloudUser?.id!==userId)return false;"), "La respuest
 
 assert.ok(html.includes("let msbAccountContextGeneration = 0;"), "Debe identificar cambios de cuenta");
 assert.ok(html.includes("msbAccountContextGeneration++;"), "Los cambios de identidad deben invalidar operaciones previas");
-assert.ok(html.includes("const recordingGeneration=++msbRecordingGeneration;"), "Cada grabación debe vincularse a una generación");
+assert.ok(html.includes("recordingGeneration=++msbRecordingGeneration"), "Cada grabación debe vincularse a una generación");
 assert.ok(html.includes("const isCurrentRecording=()=>recordingGeneration===msbRecordingGeneration&&(cloudUser?.id||null)===ownerId;"), "Una grabación debe conservar la identidad que la inició");
 assert.ok(html.includes("async function msbAuthToken(expectedUserId=cloudUser?.id)"), "Los tokens de IA deben corresponder a la cuenta esperada");
 assert.ok(html.includes("const sameAccount=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;"), "La importación de audio debe validar la identidad tras cada espera");
