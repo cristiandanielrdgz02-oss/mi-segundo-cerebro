@@ -145,7 +145,7 @@ assert.ok(html.includes('await entry.async("uint8array")'), "El límite ZIP debe
 assert.ok(html.includes("String.fromCharCode(0)"), "El lector de respaldos ZIP debe rechazar bytes NUL en rutas");
 assert.ok(html.includes('path.split(String.fromCharCode(92)).join("/")'), "El lector de respaldos ZIP debe normalizar separadores de Windows antes de validar rutas");
 assert.ok(html.includes("enlace simbólico no permitido"), "El lector de respaldos ZIP debe rechazar enlaces simbólicos");
-assert.ok(html.includes('path.split("/").some(part=>part===".."||part==="")'), "El lector ZIP debe rechazar rutas inseguras");
+assert.ok(html.includes('parts.some(part=>!part||part==="."||part==="..")'), "El lector ZIP debe rechazar rutas vacías, relativas y de ascenso");
 assert.ok(html.includes('await msbReadBackupPackage(file)'), "La restauración debe pasar por el lector seguro JSON/ZIP");
 assert.ok(html.includes("no incluye los archivos binarios originales"), "El paquete debe advertir que no contiene los binarios originales de Biblioteca");
 console.log("MSB stability static checks: OK");
