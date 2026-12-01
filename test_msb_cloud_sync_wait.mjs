@@ -91,7 +91,7 @@ const runCloudSyncWhenIdle = vm.runInNewContext("(" + helperSource + ")");
   assert.match(helperSource, /syncResult!==true/, "Debe exigir confirmación explícita de éxito de cloudSyncAll");
   assert.match(originalBlock, /if\(!ownerId\)/, "Debe evitar guardar metadatos de Biblioteca sin una cuenta activa");
   assert.match(originalBlock, /msbRunCloudSyncWhenIdle/, "Debe esperar a que la sincronización esté libre");
-  assert.match(originalBlock, /savedIdSet/, "Debe verificar solo los originales recién guardados");
+  assert.match(originalBlock, /msbPendingOriginalIds\(savedIds/, "Debe verificar todos los originales recién guardados, incluidos los que falten de la lista local");
   assert.match(originalBlock, /storage_path/, "Debe confirmar la ruta de almacenamiento remoto");
   assert.match(originalBlock, /msbMissingOriginalIds/, "Debe comprobar que los metadatos locales realmente se guardaron");
   assert.match(originalBlock, /msbPendingOriginalIds/, "Debe detectar IDs esperados ausentes al verificar la nube");
@@ -102,7 +102,7 @@ const runCloudSyncWhenIdle = vm.runInNewContext("(" + helperSource + ")");
   assert.ok(masterStart >= 0 && masterEnd > masterStart, "Debe existir el flujo para guardar contenido analizado");
   assert.match(masterBlock, /if\(!saveOwner\)/, "Debe evitar guardar contenido sin una cuenta activa");
   assert.match(masterBlock, /msbRunCloudSyncWhenIdle/, "Debe esperar a la sincronización antes de confirmar el guardado");
-  assert.match(masterBlock, /savedIdSet/, "Debe verificar solo los originales asociados a este análisis");
+  assert.match(masterBlock, /msbPendingOriginalIds\(expectedOriginalIds/, "Debe verificar todos los originales asociados al análisis, incluidos los que falten de la lista local");
   assert.match(masterBlock, /storage_path/, "Debe confirmar la ruta remota de los originales");
 }
 
