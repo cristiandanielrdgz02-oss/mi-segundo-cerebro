@@ -150,7 +150,7 @@ assert.ok(html.includes("enlace simbólico no permitido"), "El lector de respald
 assert.ok(html.includes('parts.some(part=>!part||part==="."||part==="..")'), "El lector ZIP debe rechazar rutas vacías, relativas y de ascenso");
 assert.ok(html.includes('await msbReadBackupPackage(file)'), "La restauración debe pasar por el lector seguro JSON/ZIP");
 assert.ok(html.includes("no incluye los archivos binarios originales"), "El paquete debe advertir que no contiene los binarios originales de Biblioteca");
-const librarySave = html.slice(html.indexOf("$('saveMasterContent').onclick"), html.indexOf("\\n};\\nrenderMSBLibrary();", html.indexOf("$('saveMasterContent').onclick")));
+const librarySave = html.slice(html.indexOf("$('saveMasterContent').onclick"), html.indexOf("\n};\nrenderMSBLibrary();", html.indexOf("$('saveMasterContent').onclick")));
 assert.ok(html.includes("async function msbSyncAndVerifyLibrary(userId, isCurrent, expectedIds)"), "El guardado debe esperar a que la sincronización de Biblioteca termine");
 assert.ok(html.includes("while(cloudSyncBusy)"), "El guardado debe esperar una sincronización en curso en vez de aceptar su retorno temprano");
 assert.ok(html.includes("const ok=await cloudSyncAll();"), "La verificación debe exigir el resultado real de la sincronización");
