@@ -1,12 +1,12 @@
-const CACHE_NAME = "msb-shell-v7-3-0";
+const CACHE_NAME = "msb-shell-v7-3-1";
 const APP_SHELL = [
   "/", "/index.html",
-  "/manifest.webmanifest?v=7.3.0",
-  "/manifest-test.webmanifest?v=7.3.0",
-  "/icons/icon-192.svg?v=7.3.0",
-  "/icons/icon-512.svg?v=7.3.0",
-  "/icons/icon-192.png?v=7.3.0",
-  "/icons/icon-512.png?v=7.3.0"
+  "/manifest.webmanifest?v=7.3.1",
+  "/manifest-test.webmanifest?v=7.3.1",
+  "/icons/icon-192.svg?v=7.3.1",
+  "/icons/icon-512.svg?v=7.3.1",
+  "/icons/icon-192.png?v=7.3.1",
+  "/icons/icon-512.png?v=7.3.1"
 ];
 
 self.addEventListener("install", event => {
@@ -42,18 +42,32 @@ self.addEventListener("fetch", event => {
     })());
     return;
   }
-  if (["style", "script", "image", "font"].includes(req.destination)) {
+  if (["style", "script"].includes(req.destination)) {
+    event.respondWith((async () => {
+      try {
+        const fresh = await fetch(req, { cache: "no-store" });
+        if (fresh.ok && fresh.type !== "opaque") {
+          const cache = await caches.open(CACHE_NAME);
+          await cache.put(req, fresh.clone());
+        }
+        return fresh;
+      } catch {
+        return (await caches.match(req)) || Response.error();
+      }
+    })());
+    return;
+  }
+  if (["image", "font"].includes(req.destination)) {
     event.respondWith((async () => {
       const cached = await caches.match(req);
       if (cached) return cached;
       try {
         const fresh = await fetch(req);
-        if (fresh.ok) {
+        if (fresh.ok && fresh.type !== "opaque") {
           const cache = await caches.open(CACHE_NAME);
-          cache.put(req, fresh.clone());
+          await cache.put(req, fresh.clone());
         }
         return fresh;
       } catch { return Response.error(); }
     })());
-  }
-});
+  }});
