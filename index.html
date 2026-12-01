@@ -3109,26 +3109,60 @@ $('analyzeMasterFiles').onclick=async()=>{
  finally{btn.disabled=false;}
 };
 
+async function msbRunCloudSyncWhenIdle(options){
+ const {isBusy,runSync,isCurrent,wait,now=()=>Date.now(),timeoutMs=30000}=options||{};
+ if(typeof isBusy!=='function'||typeof runSync!=='function'||typeof isCurrent!=='function'||typeof wait!=='function'||typeof now!=='function')throw new TypeError('Faltan funciones para verificar la sincronización.');
+ const deadline=now()+Math.max(0,Number(timeoutMs)||0);
+ while(now()<deadline){
+  if(!isCurrent())return false;
+  if(isBusy()){await wait();continue;}
+  await runSync();
+  if(!isCurrent())return false;
+  if(!isBusy())return true;
+ }
+ throw new Error('La sincronización anterior no terminó a tiempo. Los originales permanecen guardados localmente; vuelve a intentarlo cuando la conexión esté disponible.');
+}
+
 $('saveOriginalFiles').onclick=async()=>{
  const filesToSave=masterSelectedFiles.slice(),ownerId=cloudUser?.id||null,contextGeneration=msbAccountContextGeneration;
  const sameAccount=()=>contextGeneration===msbAccountContextGeneration&&(cloudUser?.id||null)===ownerId;
  if(!filesToSave.length)return;
- const btn=$('saveOriginalFiles');btn.disabled=true;let docs=readForUser('msb_file_library',[],ownerId),saved=0;
+ if(!ownerId){$('masterStatus').textContent='Inicia sesión para guardar originales en la Biblioteca y sincronizarlos con tu cuenta.';return;}
+ const btn=$('saveOriginalFiles');btn.disabled=true;let docs=readForUser('msb_file_library',[],ownerId),saved=0,localSaveComplete=false;const savedIds=[];
  try{
   for(const file of filesToSave){
    const id=crypto.randomUUID?crypto.randomUUID():'msbfile-'+Date.now()+'-'+Math.random();
    await saveMSBOriginal(file,{id,createdAt:new Date().toISOString(),owner:ownerId});
    if(!sameAccount())return;
    docs.unshift({id,client_uid:id,name:file.name,type:file.type,size:file.size,kind:file.type.startsWith('image/')?'Imagen':(file.name.split('.').pop()||'Archivo').toUpperCase(),destination:'library',destinationLabel:'Biblioteca',createdAt:new Date().toISOString(),owner:ownerId});
-   saved++;
+   savedIds.push(id);saved++;
   }
   if(!sameAccount())return;
-  writeForUser('msb_file_library',docs,ownerId);renderMSBLibrary();
-  $('masterStatus').textContent='Se guardaron '+saved+' archivo(s) originales en la Biblioteca de este dispositivo.';
-  $('masterFileInfo').textContent='Originales guardados. Puedes analizarlos cuando quieras.';
+  writeForUser('msb_file_library',docs,ownerId);renderMSBLibrary();localSaveComplete=true;
+  $('masterStatus').textContent='Guardado local confirmado. Verificando la copia privada en la nube…';
+  $('masterFileInfo').textContent='Originales guardados en este dispositivo; comprobando sincronización.';
   $('masterFiles').value='';masterSelectedFiles=[];$('analyzeMasterFiles').disabled=true;
- }catch(e){if(sameAccount())$('masterStatus').textContent='No se pudieron guardar todos los archivos: '+e.message;}
- finally{btn.disabled=false;}
+  if(!cloudClient)throw new Error('No hay una conexión de nube disponible. Los originales permanecen guardados en este dispositivo.');
+  const syncCompleted=await msbRunCloudSyncWhenIdle({
+   isBusy:()=>cloudSyncBusy,
+   runSync:()=>cloudSyncAll(),
+   isCurrent:sameAccount,
+   wait:()=>new Promise(resolve=>setTimeout(resolve,100)),
+   timeoutMs:30000
+  });
+  if(!sameAccount()||!syncCompleted)return;
+  const syncedDocs=readForUser('msb_file_library',[],ownerId),savedIdSet=new Set(savedIds.map(String));
+  const pending=syncedDocs.filter(d=>savedIdSet.has(String(d.client_uid||d.id))&&!d.storage_path);
+  if(pending.length){
+   $('masterStatus').textContent='Los archivos se guardaron localmente, pero '+pending.length+' aún no tienen una copia confirmada en la nube. Conserva este dispositivo y revisa la sincronización.';
+   $('masterFileInfo').textContent='Copia local guardada; copia privada pendiente.';
+   return;
+  }
+  $('masterStatus').textContent='Guardado y sincronización verificados: '+saved+' archivo(s) disponibles en tu Biblioteca.';
+  $('masterFileInfo').textContent='Copia local y copia privada en la nube verificadas.';
+ }catch(e){
+  if(sameAccount())$('masterStatus').textContent=localSaveComplete?'Los archivos se guardaron localmente, pero no se pudo confirmar la copia en la nube: '+e.message:'No se pudieron guardar todos los archivos: '+e.message;
+ }finally{btn.disabled=false;}
 };
 $('masterDestination').onchange=()=>{const d=$('masterDestination').value;$('masterRouteHint').textContent=({library:'Se conservarán los archivos originales en la Biblioteca.',tasks:'Se crearán pendientes a partir de las actividades que la IA haya identificado.',study:'Se guardará el contenido como material de estudio de la materia indicada.',agenda:'Se guardarán las sesiones de horario que la IA haya identificado; revisa días y horas.'})[d];};
 $('cancelMasterReview').onclick=()=>{$('masterReview').classList.add('hidden');masterAnalysis=null;};
@@ -3136,8 +3170,9 @@ $('saveMasterContent').onclick=async()=>{
  if(!masterAnalysis)return;
  const saveGeneration=msbAccountContextGeneration,saveOwner=cloudUser?.id||null,analysisSnapshot=masterAnalysis;
  const sameSaveContext=()=>saveGeneration===msbAccountContextGeneration&&(cloudUser?.id||null)===saveOwner;
+ if(!saveOwner){$('masterStatus').textContent='Inicia sesión para guardar el contenido y sincronizar los originales con tu cuenta.';return;}
  const {result,fileMeta}=analysisSnapshot,destination=$('masterDestination').value,title=$('masterTitle').value.trim()||'Material académico',subject=$('masterSubject').value.trim();
- let docs=readForUser('msb_file_library',[],saveOwner),saved=0;
+ let docs=readForUser('msb_file_library',[],saveOwner),saved=0,localSaveComplete=false;
  try{
   for(const item of fileMeta){
    await saveMSBOriginal(item.file,{id:item.id,createdAt:new Date().toISOString(),owner:saveOwner});
@@ -3154,8 +3189,26 @@ $('saveMasterContent').onclick=async()=>{
   }else if(destination==='agenda'){
    const rows=Array.isArray(result.schedule)?result.schedule:[];if(rows.length){rows.forEach(c=>{const days=msbNormalizeScheduleDays(c.day||'');(days.length?days:['']).forEach(day=>classes.push({id:Date.now()+Math.random(),client_uid:crypto.randomUUID?crypto.randomUUID():'msbclass-'+Date.now(),name:String(c.name||title),day,start:msbNormalizeScheduleTime(c.start||''),end:msbNormalizeScheduleTime(c.end||''),type:c.modality||'Por confirmar'}));});write('msb_classes',classes);renderClasses();scheduleCloudSync(100);showTab('agenda');}else{msbAlert('No se detectaron sesiones de horario con datos suficientes. El archivo quedó conservado en Biblioteca para revisión.');showTab('agenda');}
   }
-  renderMSBLibrary();$('masterReview').classList.add('hidden');$('masterStatus').textContent='Se guardaron '+saved+' archivo(s). '+(cloudUser?'Se solicitará sincronización de los registros compatibles.':'Los originales permanecen en este dispositivo.');$('masterFiles').value='';$('masterFileInfo').textContent='Archivos guardados correctamente.';masterSelectedFiles=[];masterAnalysis=null;
- }catch(err){if(sameSaveContext())$('masterStatus').textContent='No se pudieron guardar todos los archivos: '+err.message;}
+  renderMSBLibrary();$('masterReview').classList.add('hidden');$('masterFiles').value='';$('masterFileInfo').textContent='Originales guardados localmente; verificando la copia en la nube…';masterSelectedFiles=[];masterAnalysis=null;localSaveComplete=true;
+  if(!cloudClient)throw new Error('No hay una conexión de nube disponible. El contenido permanece guardado en este dispositivo.');
+  const syncCompleted=await msbRunCloudSyncWhenIdle({
+   isBusy:()=>cloudSyncBusy,
+   runSync:()=>cloudSyncAll(),
+   isCurrent:sameSaveContext,
+   wait:()=>new Promise(resolve=>setTimeout(resolve,100)),
+   timeoutMs:30000
+  });
+  if(!sameSaveContext()||!syncCompleted)return;
+  const syncedDocs=readForUser('msb_file_library',[],saveOwner),savedIdSet=new Set(fileMeta.map(item=>String(item.id)));
+  const pending=syncedDocs.filter(d=>savedIdSet.has(String(d.client_uid||d.id))&&!d.storage_path);
+  if(pending.length){
+   $('masterStatus').textContent='El contenido se guardó localmente, pero '+pending.length+' original(es) no tienen una copia confirmada en la nube. Conserva este dispositivo y revisa la sincronización.';
+   $('masterFileInfo').textContent='Copia local guardada; copia privada pendiente.';
+   return;
+  }
+  $('masterStatus').textContent='Se guardaron '+saved+' archivo(s). Se verificó la copia privada de los originales; el contenido asociado fue enviado a sincronización.';
+  $('masterFileInfo').textContent='Originales guardados localmente y verificados en la nube.';
+ }catch(err){if(sameSaveContext())$('masterStatus').textContent=localSaveComplete?'El contenido se guardó localmente, pero no se pudo confirmar la copia en la nube: '+err.message:'No se pudieron guardar todos los archivos: '+err.message;}
 };
 renderMSBLibrary();
 
