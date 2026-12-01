@@ -103,6 +103,8 @@ assert.ok(extendedSync.includes("no está disponible en este dispositivo ni tien
 const syncAll = html.slice(html.indexOf("async function cloudSyncAll()"), html.indexOf(String.fromCharCode(10)+"function scheduleCloudSync"));
 assert.ok(syncAll.includes("const contextGeneration=msbAccountContextGeneration;"), "La sincronización general debe capturar la generación de cuenta");
 assert.ok(syncAll.includes("const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;"), "La sincronización general debe descartar una ejecución de sesión anterior");
+assert.ok(syncAll.includes("const lateDeletionCount=readDeletionQueue(userId).length"), "La sincronización debe revisar eliminaciones creadas mientras la operación estaba en curso");
+assert.ok(syncAll.includes("Se añadieron "), "No debe anunciar sincronización completa si aparecen eliminaciones concurrentes");
 assert.ok(html.includes("eliminación(es) de tareas pendientes de confirmar en la nube"), "No debe informar sincronización completa si quedan eliminaciones de tareas sin confirmar");
 assert.ok(html.includes("eliminación(es) de horarios pendientes de confirmar en la nube"), "No debe informar sincronización completa si quedan eliminaciones de horarios sin confirmar");
 assert.ok(html.includes("eliminación(es) de exámenes pendientes de confirmar en la nube"), "No debe informar sincronización completa si quedan eliminaciones de exámenes sin confirmar");
