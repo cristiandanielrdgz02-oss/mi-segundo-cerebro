@@ -829,6 +829,7 @@ const cloudClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_PUBLISH
 let cloudUser = null;
 let activeLocalUserId = null;
 let cloudSessionRefreshGeneration = 0;
+let msbAccountContextGeneration = 0;
 let msb7AdminAuthorizedUserId = null;
 const cloudStatus = (label, ok=false) => {
   const el = document.getElementById("cloudStatus");
@@ -852,6 +853,22 @@ async function ensureCloudProfile(user = cloudUser) {
 
 function msbClearAccountTransientState() {
   // Limpia solo memoria y formularios; nunca elimina las copias persistentes de ninguna cuenta.
+  msbRecordingGeneration++;
+  if (recorder && recorder.state !== "inactive") {
+    recorder.ondataavailable = null;
+    recorder.onstop = null;
+    try { recorder.stop(); } catch {}
+  }
+  stream?.getTracks().forEach(track => track.stop());
+  recorder = null; stream = null; chunks = []; marks = []; startedAt = 0;
+  const recordingStatus = document.getElementById("recordStatus");
+  if (recordingStatus) recordingStatus.textContent = "Grabación detenida por cambio de cuenta. No se guardó en otra cuenta.";
+  const recordStartButton = document.getElementById("recordStart");
+  const recordStopButton = document.getElementById("recordStop");
+  const markImportantButton = document.getElementById("markImportant");
+  if (recordStartButton) recordStartButton.disabled = false;
+  if (recordStopButton) recordStopButton.disabled = true;
+  if (markImportantButton) markImportantButton.disabled = true;
   quizzes = [];
   quizDraftQuestions = [];
   masterSelectedFiles = [];
@@ -917,6 +934,7 @@ async function cloudRefreshSession() {
     if (taskRealtimeChannel) { cloudClient.removeChannel(taskRealtimeChannel); taskRealtimeChannel = null; }
   }
   if (nextUserId !== activeLocalUserId) {
+    msbAccountContextGeneration++;
     msbClearAccountTransientState();
     activeLocalUserId = nextUserId;
     if (nextUserId) {
@@ -1851,10 +1869,66 @@ document.querySelectorAll('.duration').forEach(b=>b.onclick=()=>{if(interval)ret
 $('timerStart').onclick=()=>{if(interval){clearInterval(interval);interval=null;$('timerStart').textContent='Continuar';$('timerStatus').textContent='Sesión pausada.';return}if(remaining<=0)remaining=selectedMin*60;interval=setInterval(()=>{remaining--;showTimer();if(remaining<=0){clearInterval(interval);interval=null;$('timerStart').textContent='Iniciar';$('timerStatus').textContent='¡Sesión terminada! Tómate un descanso.';msbAlert('¡Terminaste tu sesión! Descansa un momento.')}},1000);$('timerStart').textContent='Pausar';$('timerStatus').textContent='Enfócate solo en esta tarea.'};
 $('timerReset').onclick=()=>{clearInterval(interval);interval=null;remaining=selectedMin*60;showTimer();$('timerStart').textContent='Iniciar';$('timerStatus').textContent='Temporizador reiniciado.'};
 let recorder=null,stream=null,chunks=[],recordMode='fragmento',startedAt=0,marks=[];
+let msbRecordingGeneration=0;
 $('shortMode').onclick=()=>{if(recorder?.state==='recording')return;recordMode='fragmento';$('recordMode').textContent='Modo seleccionado: fragmento.'};
 $('fullMode').onclick=()=>{if(recorder?.state==='recording')return;recordMode='clase completa';$('recordMode').textContent='Modo seleccionado: clase completa.'};
-$('recordStart').onclick=async()=>{try{if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw new Error('Este navegador no permite grabar audio desde esta página. Prueba en Chrome y abre el archivo desde un contexto compatible.');stream=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];marks=[];$('markers').innerHTML='';recorder=new MediaRecorder(stream);recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=async()=>{let blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});let classLabel=String($('voiceClassName')?.value||'').trim();let safeClass=classLabel?classLabel.replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ _-]/g,'').replace(/\s+/g,'_')+'_':'sin_materia_';let filename='clase-'+safeClass+new Date().toISOString().replace(/[:.]/g,'-')+'.webm';let url=URL.createObjectURL(blob);let a=document.createElement('a');a.href=url;a.download=filename;a.textContent='Descargar grabación ('+recordMode+')';a.style.display='block';a.style.margin='8px 0';$('recordings').prepend(a);stream?.getTracks().forEach(t=>t.stop());$('recordStatus').textContent='Grabación lista. Transcribiendo con IA…';$('voiceTranscriptPanel').classList.remove('hidden');try{const transcript=await transcribeMSBAudio(blob);$('voiceTranscript').value=transcript;$('recordStatus').textContent=transcript?'Transcripción lista. Revísala y detecta tareas si corresponde.':'No se detectó voz clara en la grabación.';}catch(txErr){$('recordStatus').textContent='No se pudo transcribir: '+txErr.message+' La grabación descargada se conserva.';}if(cloudUser){try{const path=cloudUser.id+'/'+crypto.randomUUID()+'.webm';const {error:upErr}=await cloudClient.storage.from('voice-recordings').upload(path,blob,{contentType:blob.type||'audio/webm',upsert:false});if(upErr)throw upErr;const duration=Math.round((Date.now()-startedAt)/1000);const {error:metaErr}=await cloudClient.from('voice_recordings').insert({user_id:cloudUser.id,file_path:path,file_name:filename,recording_mode:recordMode,duration_seconds:duration,markers:marks.slice()});if(metaErr){await cloudClient.storage.from('voice-recordings').remove([path]);throw metaErr;}$('recordStatus').textContent='Grabación guardada en la nube. Ya podrás escucharla desde tu teléfono y computadora.';await loadCloudRecordings();}catch(err){$('recordStatus').textContent='No se pudo guardar en la nube: '+err.message+' Puedes descargar el audio como respaldo.';}}};startedAt=Date.now();recorder.start();$('recordStart').disabled=true;$('recordStop').disabled=false;$('markImportant').disabled=false;$('recordStatus').innerHTML='<span class="recording">● Grabando: '+recordMode+'</span>'}catch(e){msbAlert(e.message)}};
-$('recordStop').onclick=()=>{if(recorder&&recorder.state==='recording'){recorder.stop();$('recordStart').disabled=false;$('recordStop').disabled=true;$('markImportant').disabled=true}};
+$('recordStart').onclick=async()=>{
+ const ownerId=cloudUser?.id||null,recordingGeneration=++msbRecordingGeneration;
+ let openedStream=null;
+ try{
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw new Error('Este navegador no permite grabar audio desde esta página. Prueba en Chrome y abre el archivo desde un contexto compatible.');
+  openedStream=await navigator.mediaDevices.getUserMedia({audio:true});
+  if(recordingGeneration!==msbRecordingGeneration||(cloudUser?.id||null)!==ownerId){openedStream.getTracks().forEach(track=>track.stop());return;}
+  stream=openedStream;chunks=[];marks=[];$('markers').replaceChildren();
+  const activeRecorder=new MediaRecorder(openedStream);recorder=activeRecorder;
+  const isCurrentRecording=()=>recordingGeneration===msbRecordingGeneration&&(cloudUser?.id||null)===ownerId;
+  const modeAtStart=recordMode;
+  activeRecorder.ondataavailable=e=>{if(e.data.size&&isCurrentRecording())chunks.push(e.data);};
+  activeRecorder.onstop=async()=>{
+   if(!isCurrentRecording()){openedStream.getTracks().forEach(track=>track.stop());return;}
+   const blob=new Blob(chunks,{type:activeRecorder.mimeType||'audio/webm'});
+   const recordingMarks=marks.slice(),duration=Math.max(0,Math.round((Date.now()-startedAt)/1000));
+   const classLabel=String($('voiceClassName')?.value||'').trim();
+   const safeClass=classLabel?classLabel.replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ _-]/g,'').replace(/\s+/g,'_')+'_':'sin_materia_';
+   const filename='clase-'+safeClass+new Date().toISOString().replace(/[:.]/g,'-')+'.webm';
+   const url=URL.createObjectURL(blob),a=document.createElement('a');
+   a.href=url;a.download=filename;a.textContent='Descargar grabación ('+modeAtStart+')';a.style.display='block';a.style.margin='8px 0';$('recordings').prepend(a);
+   openedStream.getTracks().forEach(track=>track.stop());
+   if(stream===openedStream)stream=null;
+   $('recordStatus').textContent='Grabación lista. Transcribiendo con IA…';
+   $('voiceTranscriptPanel').classList.remove('hidden');
+   try{
+    const transcript=await transcribeMSBAudio(blob);
+    if(!isCurrentRecording())return;
+    $('voiceTranscript').value=transcript;
+    $('recordStatus').textContent=transcript?'Transcripción lista. Revísala y detecta tareas si corresponde.':'No se detectó voz clara en la grabación.';
+   }catch(txErr){
+    if(!isCurrentRecording())return;
+    $('recordStatus').textContent='No se pudo transcribir: '+txErr.message+' La grabación descargada se conserva.';
+   }
+   if(ownerId&&isCurrentRecording()){
+    try{
+     const path=ownerId+'/'+crypto.randomUUID()+'.webm';
+     const {error:upErr}=await cloudClient.storage.from('voice-recordings').upload(path,blob,{contentType:blob.type||'audio/webm',upsert:false});
+     if(!isCurrentRecording())return;
+     if(upErr)throw upErr;
+     const {error:metaErr}=await cloudClient.from('voice_recordings').insert({user_id:ownerId,file_path:path,file_name:filename,recording_mode:modeAtStart,duration_seconds:duration,markers:recordingMarks});
+     if(!isCurrentRecording())return;
+     if(metaErr){await cloudClient.storage.from('voice-recordings').remove([path]);throw metaErr;}
+     $('recordStatus').textContent='Grabación guardada en la nube. Ya podrás escucharla desde tu teléfono y computadora.';
+     await loadCloudRecordings(ownerId);
+    }catch(err){if(isCurrentRecording())$('recordStatus').textContent='No se pudo guardar en la nube: '+err.message+' Puedes descargar el audio como respaldo.';}
+   }
+  };
+  startedAt=Date.now();activeRecorder.start();
+  $('recordStart').disabled=true;$('recordStop').disabled=false;$('markImportant').disabled=false;
+  $('recordStatus').innerHTML='<span class="recording">● Grabando: '+modeAtStart+'</span>';
+ }catch(e){
+  openedStream?.getTracks().forEach(track=>track.stop());
+  if(recordingGeneration===msbRecordingGeneration&&(cloudUser?.id||null)===ownerId)msbAlert(e.message);
+ }
+};
+$('recordStop').onclick=()=>{if(recorder&&recorder.state==='recording'){recorder.stop();$('recordStart').disabled=false;$('recordStop').disabled=true;$('markImportant').disabled=true;}};
 $('markImportant').onclick=()=>{if(!recorder||recorder.state!=='recording')return;let sec=Math.floor((Date.now()-startedAt)/1000);let m=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');marks.push(m);let p=document.createElement('p');p.textContent='⭐ Momento importante · '+m;$('markers').append(p)};
 function showAuthNotice(title,message,kind='error'){
  const modal=$("authNotice");if(!modal)return;
@@ -2211,7 +2285,7 @@ async function msb7CheckAdmin(){
   const d=await r.json();
   // An administrator response belongs only to the identity that initiated it.
   if(cloudUser?.id!==userId)return false;
-  if(!r.ok||!d.ok){nav.classList.add("hidden");panel?.classList.add("hidden");return false;}
+  if(!r.ok||!d.ok){nav.classList.add("hidden");panel?.classList.add("hidden");if(wasActive)showTab("home");return false;}
   msb7AdminAuthorizedUserId=userId;
   nav.classList.remove("hidden");
   const put=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=String(v??"—");};
@@ -2277,24 +2351,29 @@ async function loadCloudRecordings(userId = cloudUser?.id){
   }
 }
 $("uploadExistingAudio").addEventListener("click",async()=>{
-  const file=$("existingAudio").files?.[0];
+  const file=$("existingAudio").files?.[0],userId=cloudUser?.id||null,contextGeneration=msbAccountContextGeneration;
   if(!file)return msbAlert("Selecciona primero un archivo de audio.");
-  if(!cloudUser)return msbAlert("Inicia sesión antes de subir el audio.");
+  if(!userId)return msbAlert("Inicia sesión antes de subir el audio.");
+  const button=$("uploadExistingAudio");
+  const sameAccount=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;
   try{
-    $("uploadExistingAudio").disabled=true;
+    button.disabled=true;
     const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
-    const path=cloudUser.id+"/"+crypto.randomUUID()+"-"+safeName;
+    const path=userId+"/"+crypto.randomUUID()+"-"+safeName;
     const {error:upErr}=await cloudClient.storage.from("voice-recordings").upload(path,file,{contentType:file.type||"audio/webm",upsert:false});
+    if(!sameAccount())return;
     if(upErr)throw upErr;
     const {error:metaErr}=await cloudClient.from("voice_recordings").insert({
-      user_id:cloudUser.id,file_path:path,file_name:file.name,recording_mode:"audio importado",duration_seconds:0,markers:[]
+      user_id:userId,file_path:path,file_name:file.name,recording_mode:"audio importado",duration_seconds:0,markers:[]
     });
+    if(!sameAccount())return;
     if(metaErr){await cloudClient.storage.from("voice-recordings").remove([path]);throw metaErr;}
     $("existingAudio").value="";
-    await loadCloudRecordings();
+    await loadCloudRecordings(userId);
+    if(!sameAccount())return;
     msbAlert("Audio guardado en la nube. Ya puedes abrirlo desde tus otros dispositivos.");
-  }catch(e){msbAlert("No se pudo subir el audio: "+e.message);}
-  finally{$("uploadExistingAudio").disabled=false;}
+  }catch(e){if(sameAccount())msbAlert("No se pudo subir el audio: "+e.message);}
+  finally{button.disabled=false;}
 });
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 
