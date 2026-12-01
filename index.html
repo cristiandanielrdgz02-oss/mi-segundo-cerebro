@@ -12,7 +12,7 @@
 /* Identidad PWA separada para producción y previews de Cloudflare Pages. */
 (function(){
   const host=location.hostname.toLowerCase();
-  const isPreview=/^[a-f0-9]{8,}\.mi-segundo-cerebro-2e2\.pages\.dev$/.test(host);
+  const isPreview=host==='msb-prueba.mi-segundo-cerebro-2e2.pages.dev';
   const link=document.getElementById('msbManifest');
   if(isPreview && link) link.href='/manifest-test.webmanifest';
   document.addEventListener('DOMContentLoaded',()=>{
