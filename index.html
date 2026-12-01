@@ -3080,6 +3080,37 @@ async function extractMSBFile(file){
   for(const name of names.slice(0,50)){const xml=new DOMParser().parseFromString(await zip.files[name].async('text'),'application/xml');slides.push('[Diapositiva '+name.match(/slide(\d+)/)[1]+'] '+Array.from(xml.getElementsByTagName('a:t')).map(x=>x.textContent).join(' '));}
   return {text:slides.join('\n').slice(0,90000),kind:'PowerPoint',partial:names.length>50};
  }
+ if(ext==='zip'){
+  if(file.size>50*1024*1024)throw new Error('El ZIP supera el límite comprimido de 50 MB.');
+  await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',()=>!!window.JSZip);
+  const archive=await JSZip.loadAsync(await file.arrayBuffer(),{checkCRC32:true});
+  const entries=Object.values(archive.files).filter(entry=>!entry.dir);
+  if(!entries.length||entries.length>100)throw new Error('El ZIP está vacío o contiene más de 100 archivos.');
+  let expanded=0,processed=0,skipped=[],parts=[];
+  for(const entry of entries){
+   const raw=String(entry.unsafeOriginalName||entry.name||'');
+   const normalized=raw.replace(/\\/g,'/');
+   const segments=normalized.split('/');
+   if(normalized.startsWith('/')||/^[a-z]:/i.test(normalized)||segments.some(part=>!part||part==='.'||part==='..')||normalized.includes('\\0'))throw new Error('El ZIP contiene una ruta insegura: '+raw.slice(0,100));
+   if(entry.unixPermissions&&((Number(entry.unixPermissions)&0o170000)===0o120000))throw new Error('El ZIP contiene un enlace simbólico no permitido.');
+   const extName=(normalized.split('/').pop()||'').toLowerCase();
+   if(extName==='msb-package.json'||extName==='leeme.txt')continue;
+   const bytes=await entry.async('uint8array');
+   expanded+=bytes.byteLength;
+   if(expanded>150*1024*1024)throw new Error('El contenido expandido supera el límite de 150 MB.');
+   if(bytes.byteLength>25*1024*1024)throw new Error('Un archivo interno supera el límite de 25 MB: '+normalized);
+   if(!/\\.(pdf|docx|xlsx|xls|pptx|txt|md|csv|rtf)$/i.test(extName)){skipped.push(normalized);continue;}
+   const innerFile=new File([bytes],normalized.split('/').pop(),{type:''});
+   try{
+    const extracted=await extractMSBFile(innerFile);
+    if(extracted.text)parts.push('\\n### ARCHIVO ZIP: '+normalized+' ('+extracted.kind+')\\n'+extracted.text+(extracted.partial?'\\n[Lectura parcial del documento.]':''));
+    processed++;
+   }catch(error){skipped.push(normalized+' ('+(error?.message||'error de lectura')+')');}
+  }
+  if(!processed||!parts.length)throw new Error('No se pudo extraer texto de los documentos del ZIP. Formatos omitidos: '+(skipped.join(', ')||'ninguno'));
+  const warning=skipped.length?'\\n\\n[ARCHIVOS NO PROCESADOS: '+skipped.join('; ').slice(0,2500)+']':'';
+  return {text:(parts.join('\\n').slice(0,88000))+warning,kind:'ZIP ('+processed+' documentos)',partial:skipped.length>0||parts.join('\\n').length>88000,filesProcessed:processed,filesSkipped:skipped.length};
+ }
  throw new Error('Formato no compatible todavía: .'+ext+'. Puedes guardar el archivo original en la biblioteca, pero no analizarlo automáticamente.');
 }
 function renderMSBLibrary(){const host=$('masterLibrary');const docs=read('msb_file_library',[]);$('masterLibraryCount').textContent=docs.length+' archivos';host.innerHTML='';if(!docs.length){host.textContent='Todavía no has guardado archivos.';return;}docs.forEach(doc=>{const row=document.createElement('div');row.className='library-item';const icon=document.createElement('div');icon.textContent=doc.kind==='PDF'?'📕':doc.kind==='Imagen'?'🖼️':doc.kind==='Word'?'📝':doc.kind==='PowerPoint'?'📊':doc.kind==='Excel'?'📗':'📄';const meta=document.createElement('div');meta.className='library-meta';const name=document.createElement('b');name.textContent=doc.name;const sub=document.createElement('div');sub.className='muted small';sub.textContent=[doc.kind,Math.max(1,Math.round(doc.size/1024))+' KB',doc.destinationLabel||'Biblioteca',new Date(doc.createdAt).toLocaleDateString('es-HN')].join(' · ');meta.append(name,sub);const del=document.createElement('button');del.className='danger';del.type='button';del.textContent='Quitar';del.onclick=async()=>{if(!await msbConfirm('¿Quitar este archivo de todos tus dispositivos?'))return;const queue=readForUser('msb_file_deletions',[],cloudUser?.id);queue.push({client_uid:doc.client_uid||doc.id,storage_path:doc.storage_path||null});writeForUser('msb_file_deletions',queue,cloudUser?.id);await deleteMSBOriginal(doc.id).catch(()=>{});write('msb_file_library',docs.filter(x=>x.id!==doc.id));renderMSBLibrary();scheduleCloudSync(100);};row.append(icon,meta,del);host.append(row);});}
