@@ -3117,7 +3117,11 @@ $("msbBackupFile")?.addEventListener("change",async event=>{
   if(typeof renderSavedVoiceTranscripts==="function")renderSavedVoiceTranscripts();
   renderVoiceRail();
   scheduleCloudSync(250);
-  msbBackupStatus("Restauración combinada: "+addedCount+" registros nuevos añadidos. Los datos existentes se conservaron y MSB iniciará la sincronización.");
+  const pendingOriginals=msbBackupPendingOriginalCount(restored.msb_file_library);
+  const originalWarning=pendingOriginals
+   ?" Atención: "+pendingOriginals+" original(es) no tienen una copia registrada en la nube. El JSON no contiene los archivos binarios; conserva el dispositivo original y no lo desinstales hasta sincronizar esos archivos."
+   :" Los originales tienen rutas privadas registradas; MSB comprobará su recuperación al sincronizar.";
+  msbBackupStatus("Restauración combinada: "+addedCount+" registros nuevos añadidos. Los datos existentes se conservaron y MSB iniciará la sincronización."+originalWarning);
  }catch(error){if(sameAccount())msbBackupStatus("No se pudo restaurar el respaldo: "+(error?.message||error),true);}
  finally{event.target.value="";}
 });
