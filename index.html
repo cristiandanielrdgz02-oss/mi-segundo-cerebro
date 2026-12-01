@@ -568,7 +568,7 @@ Opción D"></textarea>
    <button type="button" id="msbProtectStorage" class="secondary">Proteger almacenamiento local</button>
    <input type="file" id="msbBackupFile" accept=".json,application/json" hidden>
   </div>
-  <p class="muted small" id="msbBackupStatus" aria-live="polite">El respaldo incluye tareas, horarios, temarios, exámenes, transcripciones, colas de recuperación y referencias de Biblioteca. Los archivos originales se recuperan desde la biblioteca privada en la nube; no van dentro del JSON.</p>
+  <p class="muted small" id="msbBackupStatus" aria-live="polite">El JSON incluye tus datos académicos y metadatos de Biblioteca, pero no los archivos binarios originales. Los archivos que ya tienen copia en la nube se recuperan al sincronizar en otro dispositivo. Los que aún no se hayan sincronizado permanecen solo en este dispositivo: no lo borres ni lo desinstales hasta completar la sincronización.</p>
   <div id="masterLibrary" class="filelist">Todavía no has guardado archivos.</div>
  </div>
 </section>
@@ -2976,6 +2976,7 @@ function msbValidateBackupPayload(payload,userId,allowedKeys) {
  }
  return {ok:true,data};
 }
+function msbBackupPendingOriginalCount(fileDocs) { return (Array.isArray(fileDocs)?fileDocs:[]).filter(doc=>!doc?.storage_path).length; }
 function msbBackupStatus(message,isError=false) {
  const el=$("msbBackupStatus");
  if(el){el.textContent=message;el.style.color=isError?"#b42318":"";}
@@ -2994,7 +2995,11 @@ $("msbExportBackup")?.addEventListener("click",()=>{
   document.body.append(anchor);anchor.click();anchor.remove();
   setTimeout(()=>URL.revokeObjectURL(url),30000);
   const count=Object.values(data).reduce((sum,items)=>sum+items.length,0);
-  msbBackupStatus("Respaldo descargado. Incluye "+count+" registros de tu cuenta. Guarda una copia fuera de este dispositivo.");
+  const pendingOriginals=msbBackupPendingOriginalCount(data.msb_file_library);
+  const fileWarning=pendingOriginals
+   ? " Atención: "+pendingOriginals+" archivo(s) original(es) aún no tienen copia confirmada en la nube. Conecta MSB y espera la sincronización; conserva este dispositivo hasta entonces."
+   : " Los originales de Biblioteca registrados tienen ruta privada en la nube y podrán recuperarse al sincronizar.";
+  msbBackupStatus("Respaldo descargado. Incluye "+count+" registros de tu cuenta. Guarda una copia fuera de este dispositivo."+fileWarning);
  }catch(error){msbBackupStatus("No se pudo crear el respaldo: "+(error?.message||error),true);}
 });
 $("msbImportBackup")?.addEventListener("click",()=>{
