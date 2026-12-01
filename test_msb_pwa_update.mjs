@@ -27,3 +27,9 @@ assert.doesNotMatch(manifest.icons.map(icon => icon.src).join(" "), /\.png/, "El
 
 assert.doesNotMatch(html, /brand\s*\+\s*['"] 7\.0['"]/, "El encabezado no debe mostrar la versión obsoleta 7.0");
 assert.match(html, /brand\s*\+\s*['"] 7\.3\.2['"]/, "El encabezado debe mostrar la versión actual 7.3.2");
+
+const telemetryLine = html.split("\n").find(line => line.includes("app_version:"));
+assert.match(telemetryLine || "", /app_version:window\.MSB_APP_VERSION/, "La telemetría debe reportar la versión real de la app");
+assert.doesNotMatch(telemetryLine || "", /app_version:"7\.0"/, "La telemetría no debe reportar una versión obsoleta");
+assert.match(html, /<time>\$\{escapeCalendarText\(x\.time\)\}<\/time>/, "La hora de los eventos debe escaparse antes de insertarse en HTML");
+assert.match(html, /window\.MSB_APP_VERSION = "7\.3\.2"/, "La versión de la aplicación debe tener una única constante visible");
