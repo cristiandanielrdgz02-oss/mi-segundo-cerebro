@@ -2093,7 +2093,7 @@ async function msb7SendTelemetry(type, severity="error", module="app", status=nu
  }
  try{
   const {data}=await cloudClient.auth.getSession(); const token=data?.session?.access_token; if(!token)return;
-  await fetch(msbAIEndpoint()+"/telemetry",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({event_type:type,severity,module,route:msb7SafeRoute(),http_status:Number.isInteger(status)?status:null,duration_ms:Number.isFinite(duration)?Math.max(0,Math.min(120000,duration)):null,app_version:"7.0"})});
+  await fetch(msbAIEndpoint()+"/telemetry",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({event_type:type,severity,module,route:msb7SafeRoute(),http_status:Number.isInteger(status)?status:null,duration_ms:Number.isFinite(duration)?Math.max(0,Math.min(120000,duration)):null,app_version:"7.3.5"})});
  }catch(_){ /* La telemetría nunca debe interrumpir el uso de MSB. */ }
 }
 async function msb7RecordSession(){
