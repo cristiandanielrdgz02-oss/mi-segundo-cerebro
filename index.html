@@ -14,7 +14,7 @@
 :root{--navy:#20364d;--blue:#315b79;--bg:#f4f6f8;--card:#fff;--ink:#182534;--muted:#667586;--line:#e4e9ee;--green:#287653;--amber:#9b6818}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 header{background:var(--navy);color:white;padding:22px 18px 20px;border-radius:0 0 22px 22px}
-.headrow{display:flex;align-items:center;gap:12px}.logo{width:46px;height:46px;border-radius:14px;background:#496984;display:grid;place-items:center;font-size:25px}
+.headrow{display:flex;align-items:center;gap:12px}.logo{width:52px;height:52px;border-radius:16px;display:block;object-fit:cover;box-shadow:0 5px 18px #7c3aed44}
 h1{font-size:20px;margin:0}header p{margin:3px 0 0;color:#d5e0e9;font-size:13px}.hello{font-size:25px;font-weight:750;margin:22px 0 4px}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.stat{background:#314b63;border-radius:14px;padding:12px}.stat strong{display:block;font-size:25px}.stat span{font-size:12px;color:#dce6ef}
 nav{position:sticky;top:0;background:var(--bg);z-index:5;display:flex;gap:6px;padding:10px 12px;overflow:auto;border-bottom:1px solid var(--line)}
@@ -331,7 +331,7 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
 
 <div id="authGate" class="auth-gate">
  <div class="auth-card">
-  <div class="auth-brand"><div class="logo">🧠</div><div><h1>Mi Segundo Cerebro</h1><p>Tu vida académica, organizada.</p></div></div>
+  <div class="auth-brand"><img class="logo" src="/icons/preview-icon-512.png" alt="Mi Segundo Cerebro Preview"><div><h1>Mi Segundo Cerebro</h1><p>Tu vida académica, organizada.</p></div></div>
   <div id="authChoice">
    <h2>Bienvenido a tu espacio</h2>
    <p class="muted">Primero dinos cómo quieres entrar.</p>
@@ -367,7 +367,7 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
 </div>
 <div id="passwordRecoveryPanel" class="auth-gate hidden" role="dialog" aria-modal="true" aria-labelledby="passwordRecoveryTitle">
  <div class="auth-card">
-  <div class="auth-brand"><div class="logo">🔐</div><div><h1>Mi Segundo Cerebro</h1><p>Recuperación segura de cuenta.</p></div></div>
+  <div class="auth-brand"><img class="logo" src="/icons/preview-icon-512.png" alt="Mi Segundo Cerebro Preview"><div><h1>Mi Segundo Cerebro</h1><p>Recuperación segura de cuenta.</p></div></div>
   <h2 id="passwordRecoveryTitle">Crear una nueva contraseña</h2>
   <p class="muted">Escribe tu nueva contraseña y repítela para confirmar.</p>
   <label for="recoveryPassword">Nueva contraseña</label><input id="recoveryPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Mínimo 8 caracteres">
@@ -381,7 +381,7 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
 </div>
 
 <header>
- <div class="headrow"><div class="logo">🧠</div><div><h1>Mi Segundo Cerebro</h1><p>Tu organizador personal · MSB 7.0 · Preview</p></div></div>
+ <div class="headrow"><img class="logo" src="/icons/preview-icon-512.png" alt="Mi Segundo Cerebro Preview"><div><h1>Mi Segundo Cerebro</h1><p>Tu organizador personal · MSB 7.0 · Preview</p></div></div>
  <div id="headerDashboard" class="header-dashboard">
   <div class="hello">¡Hola! Vamos paso a paso.</div><div style="color:#d5e0e9;font-size:13px">No tienes que resolverlo todo hoy. Solo elegir el siguiente paso.</div>
 
@@ -552,8 +552,16 @@ Opción D"></textarea>
   <div class="card"><small class="muted">Usuarios activos (30 días)</small><h2 id="admActive">—</h2></div>
   <div class="card"><small class="muted">Errores registrados (30 días)</small><h2 id="admErrors">—</h2></div>
   <div class="card"><small class="muted">Eventos críticos</small><h2 id="admCritical">—</h2></div>
+  <div class="card"><small class="muted">Solicitudes de IA (30 días)</small><h2 id="admAiTotal">—</h2></div>
+  <div class="card"><small class="muted">Análisis completados</small><h2 id="admAiCompleted">—</h2></div>
+  <div class="card"><small class="muted">Análisis fallidos</small><h2 id="admAiFailed">—</h2></div>
+  <div class="card"><small class="muted">Análisis pendientes</small><h2 id="admAiPending">—</h2></div>
  </div>
  <div class="card" style="margin-top:14px"><div class="row between"><h3>Estado del sistema</h3><button id="admRefresh" type="button" class="secondary">Actualizar</button></div><p id="admStatus" class="muted" aria-live="polite">Esperando consulta segura…</p><div id="admServices" class="filelist"></div></div>
+ <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:14px">
+  <div class="card"><h3>Uso por proveedor</h3><div id="admProviders" class="filelist">Sin consultar.</div></div>
+  <div class="card"><h3>Uso por modelo</h3><div id="admModels" class="filelist">Sin consultar.</div></div>
+ </div>
  <div class="card" style="margin-top:14px"><h3>Incidentes recientes</h3><p class="muted small">Solo metadatos técnicos. No se guardan contraseñas, tokens, contenido de tareas, audios ni archivos.</p><div id="admIncidents" class="filelist">Sin consultar.</div></div>
  <p class="muted small">Los costos de proveedores y el consumo de IA aparecerán cuando se valide el esquema real de facturación/uso. No se muestran estimaciones inventadas.</p>
 </section>
@@ -1996,14 +2004,17 @@ window.addEventListener("error",()=>msb7SendTelemetry("js_error","error","fronte
 window.addEventListener("unhandledrejection",()=>msb7SendTelemetry("unhandled_rejection","error","frontend"));
 window.addEventListener("online",()=>msb7SendTelemetry("performance","info","connectivity"));
 async function msb7CheckAdmin(){
- const nav=document.getElementById("msbAdminNav"); if(!nav||!cloudUser||!cloudClient){nav?.classList.add("hidden");return false;}
+ const nav=document.getElementById("msbAdminNav"); if(!nav||!cloudUser||!cloudClient||!MSB7_AI_ENDPOINT){nav?.classList.add("hidden");return false;}
  try{const {data}=await cloudClient.auth.getSession();const token=data?.session?.access_token;if(!token)return false;
   const r=await fetch(MSB7_AI_ENDPOINT+"/admin/stats",{headers:{Authorization:"Bearer "+token}});const d=await r.json();
   if(!r.ok||!d.ok){nav.classList.add("hidden");return false;}
   nav.classList.remove("hidden");
   const put=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=String(v??"—");};
   put("admUsers",d.metrics.registered_users);put("admActive",d.metrics.active_users_30d);put("admErrors",d.metrics.errors_30d);put("admCritical",d.metrics.critical_events_30d);
-  put("admStatus","Datos actualizados: "+new Date(d.generated_at).toLocaleString());
+  put("admAiTotal",d.metrics.ai_requests_30d);put("admAiCompleted",d.metrics.ai_completed_30d);put("admAiFailed",d.metrics.ai_failed_30d);put("admAiPending",d.metrics.ai_pending_30d);
+  put("admStatus","Datos actualizados: "+new Date(d.generated_at).toLocaleString()+" · Rol: "+(d.admin_role||"administrador"));
+  const renderBreakdown=(id,rows,key)=>{const box=document.getElementById(id);if(!box)return;box.replaceChildren();if(!Array.isArray(rows)||!rows.length){box.textContent="Sin solicitudes registradas.";return;}rows.forEach(item=>{const row=document.createElement("div");row.className="task";row.textContent=String(item[key]||"sin registrar")+" · "+String(item.requests??0)+" solicitudes";box.append(row);});};
+  renderBreakdown("admProviders",d.ai_by_provider,"provider");renderBreakdown("admModels",d.ai_by_model,"model");
   const svc=document.getElementById("admServices");if(svc)svc.textContent="Worker: conectado · Supabase: consultado · Telemetría: activa";
   const list=document.getElementById("admIncidents");if(list){list.replaceChildren();if(!d.recent_events?.length){list.textContent="No hay incidentes registrados.";}else d.recent_events.forEach(ev=>{const row=document.createElement("div");row.className="task";const t=document.createElement("strong");t.textContent=ev.event_type+" · "+ev.severity;const m=document.createElement("div");m.className="muted small";m.textContent=[ev.module,ev.route,ev.http_status?"HTTP "+ev.http_status:null,new Date(ev.created_at).toLocaleString()].filter(Boolean).join(" · ");row.append(t,m);list.append(row);});}
   return true;
