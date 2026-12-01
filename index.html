@@ -1503,9 +1503,11 @@ async function cloudSyncExtendedData(userId){
   // Original documents: upload from IndexedDB on first sync, or download into IndexedDB
   // when another signed-in device has only the cloud metadata.
   const localDocs=readForUser('msb_file_library',[],userId);
+  for(const doc of localDocs)doc.client_uid=doc.client_uid||doc.id||msbNewUid();
+  writeForUser('msb_file_library',localDocs,userId);
+  const librarySyncSnapshot=JSON.parse(JSON.stringify(localDocs));
   for(const doc of localDocs){
     if(!isCurrent())return;
-    doc.client_uid=doc.client_uid||doc.id||msbNewUid();
     const local=await getMSBOriginal(doc.id).catch(()=>null);
     if(!isCurrent())return;
     if(!doc.storage_path && (!local?.blob || local.owner!==userId)){
@@ -1528,17 +1530,17 @@ async function cloudSyncExtendedData(userId){
       if(error)throw error;
     }
   }
-  writeForUser('msb_file_library',localDocs,userId);
 
   const {data:remoteDocs,error:docsError}=await cloudClient.from('msb_files').select('client_uid,file_name,storage_path,mime_type,size_bytes,destination,title,subject,created_at').eq('user_id',userId).order('created_at',{ascending:false});
   if(!isCurrent())return;
   if(docsError)throw docsError;
   if(!isCurrent())return;
-  const pendingDeletedFileIds=new Set(pendingFileDeletes.map(d=>d.client_uid));
-  const deletedFileIds=new Set(fileDeletes.map(d=>d.client_uid));
-  const mergedDocs=localDocs.filter(d=>!deletedFileIds.has(d.client_uid||d.id));
+  const currentFileDeletes=readForUser('msb_file_deletions',[],userId);
+  const deletedFileIds=new Set(currentFileDeletes.map(d=>d.client_uid));
+  const currentLocalDocs=readForUser('msb_file_library',[],userId);
+  const mergedDocs=currentLocalDocs.filter(d=>!deletedFileIds.has(d.client_uid||d.id));
   for(const row of (remoteDocs||[])){
-    if(deletedFileIds.has(row.client_uid)||pendingDeletedFileIds.has(row.client_uid))continue;
+    if(deletedFileIds.has(row.client_uid))continue;
     let doc=mergedDocs.find(d=>(d.client_uid||d.id)===row.client_uid);
     if(!doc){
       doc={id:row.client_uid,client_uid:row.client_uid,name:row.file_name,type:row.mime_type||'',size:Number(row.size_bytes||0),kind:(row.file_name||'Archivo').split('.').pop().toUpperCase(),destination:row.destination||'library',destinationLabel:({library:'Biblioteca',tasks:'Pendientes',study:'Estudio',agenda:'Agenda'})[row.destination]||'Biblioteca',createdAt:row.created_at,subject:row.subject||'',title:row.title||'',owner:userId,storage_path:row.storage_path};
@@ -1564,7 +1566,17 @@ async function cloudSyncExtendedData(userId){
       if(!isCurrent())return;
     }
   }
-  writeForUser('msb_file_library',mergedDocs,userId);
+  if(!isCurrent())return;
+  const latestLocalDocs=readForUser('msb_file_library',[],userId);
+  const latestFileDeletes=readForUser('msb_file_deletions',[],userId);
+  const latestDeletedIds=new Set(latestFileDeletes.map(d=>d.client_uid));
+  const finalDocs=msbMergeAcademicRecords(mergedDocs,latestLocalDocs,librarySyncSnapshot);
+  const remoteByUid=new Map((remoteDocs||[]).map(row=>[String(row.client_uid),row]));
+  for(const doc of finalDocs){
+    const remote=remoteByUid.get(String(doc.client_uid||doc.id||''));
+    if(remote){doc.storage_path=remote.storage_path;doc.owner=userId;}
+  }
+  writeForUser('msb_file_library',finalDocs.filter(doc=>!latestDeletedIds.has(doc.client_uid||doc.id)),userId);
   renderMSBLibrary();
 }
 
