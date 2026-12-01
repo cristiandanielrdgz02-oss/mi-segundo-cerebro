@@ -9,7 +9,7 @@ const testManifest = JSON.parse(fs.readFileSync(new URL("./manifest-test.webmani
 assert.ok(html.includes("manifest.webmanifest?v=7.3.6"), "HTML debe solicitar el manifiesto 7.3.6");
 assert.ok(html.includes("Mi Segundo Cerebro 7.3.6"), "La interfaz debe mostrar 7.3.6");
 assert.ok(html.includes("register('/sw.js'"), "Debe registrar el Service Worker raíz");
-assert.ok(sw.includes('msb-shell-v7-3-5'), "Debe cambiar el namespace de caché");
+assert.ok(sw.includes('msb-shell-v7-3-6'), "Debe cambiar el namespace de caché");
 assert.ok(sw.includes('for (const path of ["/", "/index.html"])'), "La raíz y el HTML deben ser recursos obligatorios");
 assert.ok(sw.includes("await caches.delete(CACHE_NAME)"), "Debe limpiar caché nueva si falla instalación");
 assert.ok(sw.includes('fetch(req, { cache: "no-store" })'), "Navegación y código deben consultar red");
