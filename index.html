@@ -1249,7 +1249,11 @@ async function cloudUploadTaskEvidence(userId, task){
   task.cloudAttachmentPath=path;
 }
 async function cloudRestoreTaskEvidence(userId, remoteTasks){
+  const contextGeneration=msbAccountContextGeneration;
+  const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;
+  if(!isCurrent())return;
   const {data:rows,error}=await cloudClient.from('attachments').select('task_id,file_name,storage_path,mime_type').eq('user_id',userId).not('task_id','is',null);
+  if(!isCurrent())return;
   if(error)throw error;
   for(const row of (rows||[])){
     if(!isCurrent())return;
@@ -1264,6 +1268,7 @@ async function cloudRestoreTaskEvidence(userId, remoteTasks){
     const blob=await response.blob();
     if(!isCurrent())return;
     task.evidence=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(reader.error);reader.readAsDataURL(blob);});
+    if(!isCurrent())return;
     task.evidenceName=row.file_name||'Evidencia';task.cloudAttachmentPath=row.storage_path;
   }
 }
@@ -1356,7 +1361,6 @@ async function cloudDownloadTasks(userId = cloudUser?.id, syncSnapshot = null) {
     .select("id,client_uid,subject_id,title,description,task_type,due_at,status")
     .eq("user_id", userId)
     .order("created_at", { ascending: false });
-  if (!isCurrent()) return;
   if (!isCurrent()) return;
   if (error) throw error;
   // Resolver materias con una consulta independiente, siempre limitada al usuario.
