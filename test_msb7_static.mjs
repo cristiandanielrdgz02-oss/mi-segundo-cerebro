@@ -132,6 +132,8 @@ assert.ok(html.includes('id="msbExportPackage"'), "La Biblioteca debe ofrecer cr
 assert.ok(html.includes('accept=".json,.zip,application/json,application/zip"'), "La restauración debe aceptar respaldos JSON y paquetes ZIP");
 assert.ok(html.includes("async function msbReadBackupPackage(file)"), "Debe existir un lector dedicado para paquetes ZIP");
 assert.ok(html.includes("if(ext==='zip')"), "La captura debe extraer documentos desde archivos ZIP");
+assert.ok(html.includes("ext==='zip'?50*1024*1024:25*1024*1024"), "Los ZIP deben admitir el límite configurado de 50 MB sin ampliar el límite de documentos individuales");
+assert.ok(html.includes("if(file.size>MAX_FILE_BYTES)"), "La validación de tamaño debe ejecutarse antes de leer el archivo completo");
 assert.ok(html.includes("entry.unsafeOriginalName||entry.name"), "El lector ZIP debe validar el nombre original de cada entrada");
 assert.ok(html.includes("expanded>150*1024*1024"), "La extracción de documentos ZIP debe limitar el tamaño expandido real");
 assert.ok(html.includes("filesProcessed:processed"), "El análisis debe informar cuántos documentos del ZIP se procesaron");
