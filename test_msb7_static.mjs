@@ -17,3 +17,6 @@ const sw=fs.readFileSync(new URL('./sw.js',import.meta.url),'utf8');
 assert.match(sw,/msb-shell-v7-3-1/,'Debe incrementar la caché al publicar');
 assert.match(sw,/fetch\(req, \{ cache: "no-store" \}\)/,'JS/CSS deben comprobar la versión de red antes de usar caché');
 console.log('MSB hardening regression checks: OK');
+
+const redirects=fs.readFileSync(new URL('./_redirects',import.meta.url),'utf8');
+assert.match(redirects,/^\/worker\.js \/index\.html 404/m,'El código fuente del Worker no debe publicarse como archivo público');
