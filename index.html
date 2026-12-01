@@ -2298,15 +2298,16 @@ window.addEventListener("online",()=>msb7SendTelemetry("performance","info","con
 let msb7AdminCheckGeneration = 0;
 let msb7AdminCheckInFlight = null;
 let msb7AdminCheckInFlightUserId = null;
+let msb7AdminCheckInFlightContextGeneration = null;
 async function msb7CheckAdmin(){
  const nav=document.getElementById("msbAdminNav"),panel=document.getElementById("msbAdmin"),userId=cloudUser?.id||null,contextGeneration=msbAccountContextGeneration;
  // No iniciar consultas duplicadas para la misma cuenta: auth puede emitir
  // varios eventos casi simultáneos al restaurar o renovar una sesión.
- if(userId&&msb7AdminCheckInFlight&&msb7AdminCheckInFlightUserId===userId)return msb7AdminCheckInFlight;
+ if(userId&&msb7AdminCheckInFlight&&msb7AdminCheckInFlightUserId===userId&&msb7AdminCheckInFlightContextGeneration===contextGeneration)return msb7AdminCheckInFlight;
  const checkGeneration=++msb7AdminCheckGeneration;
  const isCurrent=()=>checkGeneration===msb7AdminCheckGeneration&&cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;
  if(!nav||!userId||!cloudClient||!msbAIEndpoint()){
-  msb7AdminAuthorizedUserId=null;msb7AdminCheckInFlight=null;msb7AdminCheckInFlightUserId=null;
+  msb7AdminAuthorizedUserId=null;msb7AdminCheckInFlight=null;msb7AdminCheckInFlightUserId=null;msb7AdminCheckInFlightContextGeneration=null;
   nav?.classList.add("hidden");panel?.classList.add("hidden");
   if(panel?.classList.contains("active"))showTab("home");
   return false;
@@ -2354,10 +2355,11 @@ async function msb7CheckAdmin(){
   }
  };
  const pending=run().finally(()=>{
-  if(msb7AdminCheckInFlight===pending){msb7AdminCheckInFlight=null;msb7AdminCheckInFlightUserId=null;}
+  if(msb7AdminCheckInFlight===pending){msb7AdminCheckInFlight=null;msb7AdminCheckInFlightUserId=null;msb7AdminCheckInFlightContextGeneration=null;}
  });
  msb7AdminCheckInFlight=pending;
  msb7AdminCheckInFlightUserId=userId;
+ msb7AdminCheckInFlightContextGeneration=contextGeneration;
  return pending;
 }
 document.getElementById("admRefresh")?.addEventListener("click",msb7CheckAdmin);
