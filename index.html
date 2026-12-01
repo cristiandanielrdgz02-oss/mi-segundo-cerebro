@@ -1125,7 +1125,9 @@ function msbMergeAcademicRecords(remoteRecords, localRecords, syncSnapshot) {
   return [...mergedRemote, ...localOnly];
 }
 async function cloudSyncAcademicData(userId){
-  if(!userId || cloudUser?.id!==userId) return;
+  const contextGeneration=msbAccountContextGeneration;
+  const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;
+  if(!isCurrent()) return;
   // Capturar tombstones antes de cualquier await: una copia antigua nunca debe resucitar una sesión.
   const deletionQueueAtStart=readForUser('msb_class_deletions',[],userId);
   const wasDeleted=(record,item)=>Boolean((item.client_uid&&record.client_uid===item.client_uid)||(item.cloudId&&record.cloudId&&String(record.cloudId)===String(item.cloudId)));
@@ -1140,72 +1142,78 @@ async function cloudSyncAcademicData(userId){
   // Procesar eliminaciones de sesiones guardadas anteriormente en la nube.
   const deletionQueue=deletionQueueAtStart, remaining=[];
   for(const item of deletionQueue){
-    if(cloudUser?.id!==userId)return;
+    if(!isCurrent())return;
     try{
       let q=cloudClient.from('class_schedule').delete().eq('user_id',userId);
       if(item.cloudId) q=q.eq('id',item.cloudId);
       else if(item.client_uid) q=q.eq('client_uid',item.client_uid);
       else continue;
-      const {error}=await q;if(error)throw error;
+      const {error}=await q;if(!isCurrent())return;if(error)throw error;
       // Confirmar que Supabase ya no conserva la sesión antes de retirar el tombstone.
       let verify=cloudClient.from('class_schedule').select('id').eq('user_id',userId);
       if(item.cloudId)verify=verify.eq('id',item.cloudId);else if(item.client_uid)verify=verify.eq('client_uid',item.client_uid);
-      const {data:stillThere,error:verifyError}=await verify.limit(1);if(verifyError)throw verifyError;
+      const {data:stillThere,error:verifyError}=await verify.limit(1);if(!isCurrent())return;if(verifyError)throw verifyError;
       if((stillThere||[]).length)throw new Error('La sesión sigue presente en la nube; se reintentará la eliminación.');
       const localNow=readForUser('msb_classes',[],userId).filter(c=>!wasDeleted(c,item));
       writeForUser('msb_classes',localNow,userId);
-    }catch(e){remaining.push(item)}
+    }catch(e){if(!isCurrent())return;remaining.push(item)}
   }
   writeForUser('msb_class_deletions',remaining,userId);
 
   for(const c of classSnapshot){
-    if(cloudUser?.id!==userId)return;
+    if(!isCurrent())return;
     if(isClassTombstoned(c,userId)) continue;
     const weekday=msbWeekdayToNumber(c.day);
     if(!c.name?.trim()) continue;
     const subjectId=await ensureCloudSubject(userId,c.name);
-    if(cloudUser?.id!==userId)return;
+    if(!isCurrent())return;
+    if(!isCurrent())return;
     const row={user_id:userId,client_uid:c.client_uid,subject_id:subjectId,
       weekday:weekday===undefined?null:weekday,
       start_time:c.start||null,end_time:c.end||null,location:null,
       session_type:['Presencial','Virtual','Laboratorio'].includes(classKind(c))?classKind(c):'Por confirmar'};
     const {data,error}=await cloudClient.from('class_schedule')
       .upsert(row,{onConflict:'user_id,client_uid'}).select('id').single();
-    if(cloudUser?.id!==userId)return;
+    if(!isCurrent())return;
+    if(!isCurrent())return;
     if(error)throw error;
     c.cloudId=data.id;
   }
   for(const t of topicSnapshot){
-    if(cloudUser?.id!==userId)return;
+    if(!isCurrent())return;
     if(!t.topic?.trim()) continue;
     const subjectId=await ensureCloudSubject(userId,t.subject);
-    if(cloudUser?.id!==userId)return;
+    if(!isCurrent())return;
+    if(!isCurrent())return;
     const notes=[t.outline||'',t.sourceText||''].filter(Boolean).join('\n\n')||null;
     const row={user_id:userId,client_uid:t.client_uid,subject_id:subjectId,title:t.topic.trim(),notes,progress:Number.isFinite(Number(t.progress))?Math.max(0,Math.min(100,Number(t.progress))):0};
     const {data,error}=await cloudClient.from('study_topics')
       .upsert(row,{onConflict:'user_id,client_uid'}).select('id').single();
-    if(cloudUser?.id!==userId)return;
+    if(!isCurrent())return;
     if(error)throw error;
     t.cloudId=data.id;
   }
 
-  if(cloudUser?.id!==userId)return;
+  if(!isCurrent())return;
   // Evitar embeds de subjects: class_schedule y study_topics también pueden
   // tener más de una FK hacia subjects. Descargar por separado y resolver por ID.
   const {data:remoteClasses,error:classError}=await cloudClient.from('class_schedule')
     .select('id,client_uid,subject_id,weekday,start_time,end_time,session_type')
     .eq('user_id',userId).order('weekday').order('start_time');
+  if(!isCurrent())return;
   if(classError)throw classError;
-  if(cloudUser?.id!==userId)return;
+  if(!isCurrent())return;
   const {data:remoteTopics,error:topicError}=await cloudClient.from('study_topics')
     .select('id,client_uid,subject_id,title,notes,progress')
     .eq('user_id',userId).order('created_at',{ascending:false});
+  if(!isCurrent())return;
   if(topicError)throw topicError;
-  if(cloudUser?.id!==userId)return;
+  if(!isCurrent())return;
   const {data:academicSubjects,error:academicSubjectsError}=await cloudClient.from('subjects')
     .select('id,name').eq('user_id',userId);
+  if(!isCurrent())return;
   if(academicSubjectsError)throw academicSubjectsError;
-  if(cloudUser?.id!==userId)return;
+  if(!isCurrent())return;
   const academicSubjectNames=new Map((academicSubjects||[]).map(s=>[String(s.id),s.name||'']));
 
   const remoteClassList=(remoteClasses||[]).map(r=>({id:'cloud-'+r.id,cloudId:r.id,client_uid:r.client_uid,
