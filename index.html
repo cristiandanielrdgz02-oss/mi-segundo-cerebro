@@ -793,10 +793,10 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.getElement
 
 const SUPABASE_URL = "https://wgkduvgciqzbvsvwxbvo.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_bJ0-DjlHOuJkM-u2lGFYgw_JBCuVwF0";
-// Toda URL de Preview de Pages (alias de rama o hash) queda en modo local.
-// Solo el host canónico de producción puede conectarse a Supabase real.
-const IS_MSB_PREVIEW = location.hostname !== "mi-segundo-cerebro-2e2.pages.dev";
-const cloudClient = !IS_MSB_PREVIEW && window.supabase?.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+// Preview usa el mismo servidor de cuentas y datos que producción para
+// permitir pruebas reales. Los cambios realizados con cuentas reales afectan
+// sus datos sincronizados.
+const cloudClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 let cloudUser = null;
@@ -822,18 +822,6 @@ async function ensureCloudProfile(user = cloudUser) {
 }
 
 async function cloudRefreshSession() {
-  if (IS_MSB_PREVIEW) {
-    cloudStatus("Preview local", true);
-    cloudMessage("Modo de prueba aislado: los datos se guardan solo en este navegador. No se conecta a cuentas ni a Supabase de producción.");
-    // Preview permite probar el organizador sin autenticación ni acceso a producción.
-    document.body.classList.add("authenticated");
-    document.getElementById("authGate")?.classList.add("hidden");
-    document.getElementById("cloudAuth")?.classList.add("hidden");
-    document.getElementById("cloudLogged")?.classList.add("hidden");
-    const userLabel = document.getElementById("cloudUser");
-    if (userLabel) userLabel.textContent = "Modo de prueba local · sin cuenta";
-    return;
-  }
   if (!cloudClient) { cloudStatus("SDK no cargó"); cloudMessage("No se pudo cargar la biblioteca de conexión. Revisa tu internet y vuelve a abrir el archivo."); return; }
   const { data, error } = await cloudClient.auth.getSession();
   if (error) { cloudMessage(error.message); return; }
@@ -1989,11 +1977,9 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) sche
 // regreso a la app disparan la sincronización normal.
 window.setInterval(() => { if (cloudUser && !document.hidden) scheduleCloudSync(0); }, 120000);
 // MSB 7.0: telemetría mínima y panel administrativo servido por el Worker.
-// Preview no debe enviar IA, telemetría ni consultas administrativas al Worker
-// de producción. Solo el host canónico de producción habilita ese endpoint.
-const MSB7_AI_ENDPOINT = location.hostname === "mi-segundo-cerebro-2e2.pages.dev"
-  ? "https://msb-ai-api.cristiandanielrdgz02.workers.dev"
-  : "";
+// El Preview usa el mismo Worker para que IA, administración y telemetría
+// funcionen durante las pruebas, igual que en producción.
+const MSB7_AI_ENDPOINT = "https://msb-ai-api.cristiandanielrdgz02.workers.dev";
 let msb7TelemetryQueue = [];
 let msb7LastTelemetryAt = 0;
 function msb7SafeRoute(){ return location.pathname.slice(0,120) || "/"; }
