@@ -7,7 +7,7 @@ const manifest = JSON.parse(fs.readFileSync(new URL("./manifest.webmanifest", im
 
 assert.match(html, /manifest\.webmanifest\?v=7\.3\.3/, "HTML debe solicitar el manifiesto actualizado");
 assert.match(html, /register\('\/sw\.js'/, "La app debe registrar el service worker raíz");
-assert.match(sw, /msb-shell-v7-3-3/, "La caché debe cambiar en cada release");
+assert.match(sw, /msb-shell-v7-3-4/, "La caché debe cambiar en cada release");
 assert.match(sw, /fetch\(req, \{ cache: "no-store" \}\)/, "Navegación y código deben consultar red sin caché HTTP");
 assert.match(sw, /\["style", "script"\]/, "JS y CSS deben usar estrategia network-first");
 assert.match(sw, /Promise\.allSettled\(APP_SHELL\.map/, "Un recurso opcional fallido no debe cancelar la instalación del SW");
