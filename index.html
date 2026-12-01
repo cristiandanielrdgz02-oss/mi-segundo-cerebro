@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#5B21B6">
 <meta name="description" content="Mi Segundo Cerebro: organiza tareas, horarios y estudio.">
 <link id="msbManifest" rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icons/icon-192.png" type="image/png">
-<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="icon" href="/icons/icon-192.svg?v=7.1.0" type="image/png">
+<link rel="apple-touch-icon" href="/icons/icon-192.svg?v=7.1.0">
 <script>
 /* Identidad PWA separada para producción y previews de Cloudflare Pages. */
 (function(){
@@ -346,7 +346,7 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
 <body>
 <div id="authGate" class="auth-gate">
  <div class="auth-card">
-  <div class="auth-brand"><img class="logo" src="/icons/icon-512.png" alt="MSB"><div><h1 id="msbAuthBrandTitle">Mi Segundo Cerebro</h1><p>Tu vida académica, organizada.</p></div></div>
+  <div class="auth-brand"><img class="logo" src="/icons/icon-512.svg?v=7.1.0" alt="MSB"><div><h1 id="msbAuthBrandTitle">Mi Segundo Cerebro</h1><p>Tu vida académica, organizada.</p></div></div>
   <div id="authChoice">
    <h2>Bienvenido a tu espacio</h2>
    <p class="muted">Primero dinos cómo quieres entrar.</p>
@@ -396,7 +396,7 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
 </div>
 
 <header>
- <div class="headrow"><img class="logo" src="/icons/icon-512.png" alt="MSB"><div><h1>Mi Segundo Cerebro</h1><p id="msbHeaderBrand">Tu organizador personal · MSB 7.0</p></div></div>
+ <div class="headrow"><img class="logo" src="/icons/icon-512.svg?v=7.1.0" alt="MSB"><div><h1>Mi Segundo Cerebro</h1><p id="msbHeaderBrand">Tu organizador personal · MSB 7.0</p></div></div>
  <div id="headerDashboard" class="header-dashboard">
   <div class="hello">¡Hola! Vamos paso a paso.</div><div style="color:#d5e0e9;font-size:13px">No tienes que resolverlo todo hoy. Solo elegir el siguiente paso.</div>
 
@@ -2762,23 +2762,40 @@ renderTasks();renderClasses();renderTopics();showTimer();calendarRender();
  if('serviceWorker' in navigator && location.protocol!=='file:'){
    window.addEventListener('load',async()=>{
      try{
-       const reg=await navigator.serviceWorker.register('/sw.js',{scope:'/'});
-       if(reg.waiting){waitingWorker=reg.waiting;show('Hay una nueva versión de Mi Segundo Cerebro.','Actualizar',()=>waitingWorker.postMessage({type:'SKIP_WAITING'}));}
+       const reg=await navigator.serviceWorker.register('/sw.js',{scope:'/',updateViaCache:'none'});
+       let refreshed=false;
+       const applyUpdate=()=>{
+         const worker=reg.waiting;
+         if(!worker || document.visibilityState!=='visible')return;
+         const active=document.activeElement;
+         const editing=active && (active.matches('input,textarea,select,[contenteditable="true"]'));
+         if(editing)return;
+         worker.postMessage({type:'SKIP_WAITING'});
+       };
+       if(reg.waiting){waitingWorker=reg.waiting;applyUpdate();}
        reg.addEventListener('updatefound',()=>{
          const worker=reg.installing;
          if(worker)worker.addEventListener('statechange',()=>{
            if(worker.state==='installed' && navigator.serviceWorker.controller){
-             waitingWorker=worker;show('Nueva versión lista. Tus datos guardados en Supabase se conservan.','Actualizar',()=>worker.postMessage({type:'SKIP_WAITING'}));
+             waitingWorker=worker;
+             // Apply automatically once the user is not editing a field.
+             applyUpdate();
            }
          });
        });
-       // Check for updates when returning to the app.
-       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{});});
-       let refreshed=false;
+       document.addEventListener('visibilitychange',()=>{
+         if(document.visibilityState==='visible'){
+           applyUpdate();
+           reg.update().catch(()=>{});
+         }
+       });
+       document.addEventListener('focusout',()=>{if(reg.waiting)setTimeout(applyUpdate,800);});
+       // Do not wait for the browser's default 24-hour update check.
+       reg.update().catch(()=>{});
+       setInterval(()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{});},5*60*1000);
        navigator.serviceWorker.addEventListener('controllerchange',()=>{
          if(!refreshed){refreshed=true;location.reload();}
-       });
-     }catch(e){console.warn('No se pudo registrar el service worker',e);}
+       });     }catch(e){console.warn('No se pudo registrar el service worker',e);}
    });
  }
  window.addEventListener('beforeinstallprompt',e=>{
