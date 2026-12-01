@@ -10,7 +10,7 @@ const headers = fs.readFileSync(new URL("./_headers", import.meta.url), "utf8");
 assert.ok(html.includes("manifest.webmanifest?v=7.3.6"), "HTML debe solicitar el manifiesto 7.3.6");
 assert.ok(html.includes("Mi Segundo Cerebro 7.3.6"), "La interfaz debe mostrar 7.3.6");
 assert.ok(html.includes("register('/sw.js'"), "Debe registrar el Service Worker raíz");
-assert.ok(sw.includes('msb-shell-v7-3-5'), "Debe cambiar el namespace de caché");
+assert.ok(sw.includes('msb-shell-v7-3-6'), "Debe cambiar el namespace de caché");
 assert.ok(sw.includes('for (const path of ["/", "/index.html"])'), "La raíz y el HTML deben ser recursos obligatorios");
 assert.ok(sw.includes("await caches.delete(CACHE_NAME)"), "Debe limpiar caché nueva si falla instalación");
 assert.ok(sw.includes('fetch(req, { cache: "no-store" })'), "Navegación y código deben consultar red");
@@ -50,4 +50,15 @@ assert.ok(html.includes("classes=msbMergeAcademicRecords(remoteClassList,localCl
 assert.ok(html.includes("topics=msbMergeAcademicRecords(remoteTopicList,localTopics,topicSyncSnapshot);"), "Los cambios locales de temarios deben prevalecer durante la sincronización");
 assert.ok(html.includes("msb7AdminAuthorizedUserId!==cloudUser.id"), "El panel de administración debe exigir autorización para la cuenta actual");
 assert.ok(html.includes("if(cloudUser?.id!==userId)return false;"), "La respuesta administrativa debe descartarse si cambió la cuenta");
+
+assert.ok(html.includes("let msbAccountContextGeneration = 0;"), "Debe identificar cambios de cuenta");
+assert.ok(html.includes("msbAccountContextGeneration++;"), "Los cambios de identidad deben invalidar operaciones previas");
+assert.ok(html.includes("const recordingGeneration=++msbRecordingGeneration;"), "Cada grabación debe vincularse a una generación");
+assert.ok(html.includes("const isCurrentRecording=()=>recordingGeneration===msbRecordingGeneration&&(cloudUser?.id||null)===ownerId;"), "Una grabación debe conservar la identidad que la inició");
+assert.ok(html.includes("async function msbAuthToken(expectedUserId=cloudUser?.id)"), "Los tokens de IA deben corresponder a la cuenta esperada");
+assert.ok(html.includes("const sameAccount=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;"), "La importación de audio debe validar la identidad tras cada espera");
+assert.ok(html.includes("const sameScheduleContext=()=>analysisGeneration===msbAccountContextGeneration"), "El análisis de horarios debe invalidarse al cambiar de cuenta");
+assert.ok(html.includes("const sameStudyContext=()=>analysisGeneration===msbAccountContextGeneration"), "El análisis de temarios debe invalidarse al cambiar de cuenta");
+assert.ok(html.includes("const sameCaptureContext=()=>analysisGeneration===msbAccountContextGeneration"), "La captura universal debe invalidarse al cambiar de cuenta");
+assert.ok(html.includes("const sameSaveContext=()=>saveGeneration===msbAccountContextGeneration"), "Guardar archivos debe validar la cuenta propietaria");
 console.log("MSB stability static checks: OK");
