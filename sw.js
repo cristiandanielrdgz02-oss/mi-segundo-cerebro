@@ -1,24 +1,36 @@
-/* MSB production PWA update strategy — 7.3.4 */
+/* MSB production PWA update strategy — 7.3.5 */
 const CACHE_NAME = "msb-shell-v7-3-4";
 const APP_SHELL = [
   "/", "/index.html",
-  "/manifest.webmanifest?v=7.3.4",
-  "/icons/icon-192.svg?v=7.3.4",
-  "/icons/icon-512.svg?v=7.3.4",
-  "/icons/icon-192.png?v=7.3.4",
-  "/icons/icon-512.png?v=7.3.4"
+  "/manifest.webmanifest?v=7.3.5",
+  "/icons/icon-192.svg?v=7.3.5",
+  "/icons/icon-512.svg?v=7.3.5",
+  "/icons/icon-192.png?v=7.3.5",
+  "/icons/icon-512.png?v=7.3.5"
 ];
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    // A single optional asset must not prevent the whole PWA from updating.
-    await Promise.allSettled(APP_SHELL.map(async path => {
-      const response = await fetch(new Request(path, { cache: "reload" }));
-      if (response.ok && response.type !== "opaque") {
+    try {
+      // La raíz y el HTML son recursos obligatorios: no activar una versión
+      // incompleta que después borre la caché funcional anterior.
+      for (const path of ["/", "/index.html"]) {
+        const response = await fetch(new Request(path, { cache: "reload" }));
+        if (!response.ok || response.type === "opaque") {
+          throw new Error("No se pudo precargar el recurso esencial: " + path);
+        }
         await cache.put(path, response);
       }
-    }));
+      // Manifiesto e iconos son complementarios; sus fallos no invalidan el shell.
+      await Promise.allSettled(APP_SHELL.filter(path => !["/", "/index.html"].includes(path)).map(async path => {
+        const response = await fetch(new Request(path, { cache: "reload" }));
+        if (response.ok && response.type !== "opaque") await cache.put(path, response);
+      }));
+    } catch (error) {
+      await caches.delete(CACHE_NAME);
+      throw error;
+    }
   })());
 });
 
