@@ -1,0 +1,30 @@
+name: MSB quality gate
+
+on:
+  push:
+    branches:
+      - main
+      - msb-prueba
+      - msb-hardening-2026-12-01
+  pull_request:
+    branches:
+      - main
+      - msb-prueba
+
+permissions:
+  contents: read
+
+jobs:
+  static-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Worker syntax
+        run: node --check worker.js
+      - name: Run MSB static and regression checks
+        run: node test_msb7_static.mjs

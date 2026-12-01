@@ -8,3 +8,12 @@ assert.match(html,/event === "PASSWORD_RECOVERY"/,'Debe manejar recuperación');
 assert.match(worker,/version: "7\.0-preview"/,'Worker debe anunciar preview');
 assert.doesNotMatch(worker,/version: "6\.[01]"/,'No debe conservar versión 6.x en health/root');
 console.log('MSB 7.0 static checks: OK');
+
+assert.match(worker,/authCode === "session_not_found"/,'Debe identificar sesiones inexistentes');
+assert.match(worker,/response.status === 429/,'Debe distinguir el rate limit de autenticación');
+assert.match(worker,/app_version:appVersion/,'Debe conservar la versión real de la app en telemetría');
+assert.match(worker,/MSB provider fallback/,'Debe registrar el proveedor de respaldo sin volcar el mensaje crudo');
+const sw=fs.readFileSync(new URL('./sw.js',import.meta.url),'utf8');
+assert.match(sw,/msb-shell-v7-3-1/,'Debe incrementar la caché al publicar');
+assert.match(sw,/fetch\(req, \{ cache: "no-store" \}\)/,'JS/CSS deben comprobar la versión de red antes de usar caché');
+console.log('MSB hardening regression checks: OK');
