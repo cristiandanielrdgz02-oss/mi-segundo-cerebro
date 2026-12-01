@@ -18,5 +18,7 @@ jobs:
         run: node test_msb_pwa_update.mjs
       - name: Check MSB stability safeguards
         run: node test_msb7_static.mjs
+      - name: Check account backup and restore behavior
+        run: node test_msb_backup.mjs
       - name: Check account isolation and sync merge regressions
         run: node test_msb_sync_merge.mjs
