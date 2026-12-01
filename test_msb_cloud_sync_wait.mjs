@@ -92,7 +92,6 @@ const runCloudSyncWhenIdle = vm.runInNewContext("(" + helperSource + ")");
   assert.match(originalBlock, /if\(!ownerId\)/, "Debe evitar guardar metadatos de Biblioteca sin una cuenta activa");
   assert.match(originalBlock, /msbRunCloudSyncWhenIdle/, "Debe esperar a que la sincronización esté libre");
   assert.match(originalBlock, /msbPendingOriginalIds\(savedIds/, "Debe verificar todos los originales recién guardados, incluidos los que falten de la lista local");
-  assert.match(originalBlock, /storage_path/, "Debe confirmar la ruta de almacenamiento remoto");
   assert.match(originalBlock, /msbMissingOriginalIds/, "Debe comprobar que los metadatos locales realmente se guardaron");
   assert.match(originalBlock, /msbPendingOriginalIds/, "Debe detectar IDs esperados ausentes al verificar la nube");
 
@@ -103,7 +102,6 @@ const runCloudSyncWhenIdle = vm.runInNewContext("(" + helperSource + ")");
   assert.match(masterBlock, /if\(!saveOwner\)/, "Debe evitar guardar contenido sin una cuenta activa");
   assert.match(masterBlock, /msbRunCloudSyncWhenIdle/, "Debe esperar a la sincronización antes de confirmar el guardado");
   assert.match(masterBlock, /msbPendingOriginalIds\(expectedOriginalIds/, "Debe verificar todos los originales asociados al análisis, incluidos los que falten de la lista local");
-  assert.match(masterBlock, /storage_path/, "Debe confirmar la ruta remota de los originales");
 }
 
 
@@ -141,6 +139,8 @@ function declaration(name) {
   assert.ok(start >= 0 && end > start, "Debe existir " + name);
   return html.slice(start, end + 2);
 }
+const pendingHelperSource = declaration("msbPendingOriginalIds");
+assert.match(pendingHelperSource, /storage_path/, "La verificación debe exigir la ruta de almacenamiento remoto");
 const originalDocApi = vm.runInNewContext("(() => { " + [
   declaration("msbOriginalDocsById"),
   declaration("msbMissingOriginalIds"),
