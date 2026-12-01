@@ -12,7 +12,8 @@ function declaration(name) {
 const source = [
   declaration("msbBackupRecordKey"),
   declaration("msbMergeBackupRecords"),
-  declaration("msbValidateBackupPayload")
+  declaration("msbValidateBackupPayload"),
+  declaration("msbBackupPendingOriginalCount")
 ].join("\n");
 const api = vm.runInNewContext("(() => { " + source + "; return { msbMergeBackupRecords, msbValidateBackupPayload }; })()");
 const keys = ["msb_tasks", "msb_classes", "msb_topics", "msb_quizzes", "msb_voice_transcripts", "msb_file_library", "msb_task_deletions"];
@@ -58,4 +59,14 @@ const keys = ["msb_tasks", "msb_classes", "msb_topics", "msb_quizzes", "msb_voic
   assert.equal(api.msbValidateBackupPayload({ ...valid, format: "other" }, "user-A", keys).ok, false, "Debe rechazar formatos ajenos a MSB");
 }
 
+
+{
+  const pending = api.msbBackupPendingOriginalCount([
+    { id: "local-only", name: "Pendiente.pdf" },
+    { id: "cloud-ready", name: "Subido.pdf", storage_path: "user-A/cloud-ready/Subido.pdf" },
+    { id: "also-local", name: "Otro.pdf", storage_path: "" }
+  ]);
+  assert.equal(pending, 2, "Debe identificar originales que aún no tienen una ruta de almacenamiento remoto");
+  assert.equal(api.msbBackupPendingOriginalCount([]), 0, "Una biblioteca vacía no debe advertir archivos pendientes");
+}
 console.log("MSB backup and restore behavior checks: OK");
