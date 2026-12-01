@@ -6,8 +6,8 @@ const sw = fs.readFileSync(new URL("./sw.js", import.meta.url), "utf8");
 const manifest = JSON.parse(fs.readFileSync(new URL("./manifest.webmanifest", import.meta.url), "utf8"));
 const testManifest = JSON.parse(fs.readFileSync(new URL("./manifest-test.webmanifest", import.meta.url), "utf8"));
 
-assert.ok(html.includes("manifest.webmanifest?v=7.3.5"), "HTML debe solicitar el manifiesto 7.3.5");
-assert.ok(html.includes("Mi Segundo Cerebro 7.3.5"), "La interfaz debe mostrar 7.3.5");
+assert.ok(html.includes("manifest.webmanifest?v=7.3.6"), "HTML debe solicitar el manifiesto 7.3.6");
+assert.ok(html.includes("Mi Segundo Cerebro 7.3.6"), "La interfaz debe mostrar 7.3.6");
 assert.ok(html.includes("register('/sw.js'"), "Debe registrar el Service Worker raíz");
 assert.ok(sw.includes('msb-shell-v7-3-5'), "Debe cambiar el namespace de caché");
 assert.ok(sw.includes('for (const path of ["/", "/index.html"])'), "La raíz y el HTML deben ser recursos obligatorios");
@@ -18,7 +18,7 @@ assert.equal(manifest.id, "/", "La identidad PWA de producción debe permanecer 
 assert.equal(manifest.start_url, "/", "La URL inicial de producción debe permanecer estable");
 assert.equal(manifest.scope, "/", "El alcance PWA debe permanecer estable");
 for (const icon of [...manifest.icons, ...testManifest.icons]) {
-  assert.ok(icon.src.includes("v=7.3.5"), "Todos los iconos deben usar la versión actual");
+  assert.ok(icon.src.includes("v=7.3.6"), "Todos los iconos deben usar la versión actual");
   assert.equal(icon.type, "image/png", "Los manifiestos deben usar PNG compatible");
 }
 assert.ok(manifest.icons.some(icon => icon.sizes === "192x192"), "Debe existir icono de 192 px");
@@ -30,4 +30,4 @@ assert.doesNotMatch(html, /tasks = safeCurrentSnapshot/, "No debe reemplazar el 
 assert.ok(html.includes("Hay una actualización de MSB lista"), "La actualización debe pedir confirmación");
 assert.ok(html.includes("const timeRegex=/(\\d{3,4}|"), "El parser debe reconocer horas militares compactas");
 assert.ok(html.includes('event === "PASSWORD_RECOVERY"'), "Debe conservar la recuperación de contraseña");
-console.log("MSB 7.3.5 stability checks: OK");
+console.log("MSB 7.3.6 stability checks: OK");
