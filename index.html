@@ -1345,8 +1345,11 @@ async function cloudSyncAll() {
   const taskTombstonesAtStart = readDeletionQueue(userId);
   const taskSnapshot = JSON.parse(JSON.stringify(readForUser("msb_tasks", [], userId)))
     .filter(t => !taskTombstonesAtStart.some(item => matchesDeletion(t, item)));
+  let syncIndicatorTimer = null;
   try {
-    cloudStatus("Sincronizando…");
+    syncIndicatorTimer = setTimeout(() => {
+      if (cloudUser?.id === userId && cloudSyncBusy) cloudStatus("Sincronizando…");
+    }, 900);
     await cloudProcessDeletions(userId);
     if (cloudUser?.id !== userId) return;
     // El snapshot se toma antes de procesar la cola; filtrar tombstones evita resucitar tareas borradas.
@@ -1361,7 +1364,7 @@ async function cloudSyncAll() {
     if (cloudUser?.id !== userId) return;
     await cloudSyncExtendedData(userId);
     if (cloudUser?.id !== userId) return;
-    cloudStatus("Sincronizado", true);
+    cloudStatus("Conectado", true);
     cloudMessage("Sincronización activa para esta cuenta. Los datos de otras cuentas no se mezclan.");
   } catch (e) {
     if (cloudUser?.id === userId) {
@@ -1370,6 +1373,7 @@ async function cloudSyncAll() {
       void msb7SendTelemetry("sync_error","error","cloud_sync");
     }
   } finally {
+    clearTimeout(syncIndicatorTimer);
     cloudSyncBusy = false;
     cloudSyncOwnerId = null;
     if (cloudSyncQueued) {
