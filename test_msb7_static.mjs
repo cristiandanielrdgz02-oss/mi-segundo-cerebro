@@ -98,6 +98,8 @@ const recordingsLoader = html.slice(html.indexOf("async function loadCloudRecord
 assert.ok(recordingsLoader.includes("const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;"), "Las grabaciones deben validar la generación de sesión, no solo el UUID de cuenta");
 const taskUpload = html.slice(html.indexOf("async function cloudUploadTasks"), html.indexOf(String.fromCharCode(10)+"async function cloudDownloadTasks"));
 assert.ok(taskUpload.includes("const contextGeneration=msbAccountContextGeneration;"), "La subida de tareas debe invalidarse con el contexto de sesión");
+const subjectResolver = html.slice(html.indexOf("async function ensureCloudSubject"), html.indexOf(String.fromCharCode(10)+"const msbWeekdayToNumber"));
+assert.ok(subjectResolver.includes("const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;"), "La resolución de materias debe invalidarse al cambiar la sesión");
 const taskDownload = html.slice(html.indexOf("async function cloudDownloadTasks"), html.indexOf(String.fromCharCode(10)+"async function cloudSyncExtendedData"));
 assert.ok(taskDownload.includes("const contextGeneration=msbAccountContextGeneration;"), "La descarga de tareas debe invalidarse con el contexto de sesión");
 const evidenceRestore = html.slice(html.indexOf("async function cloudRestoreTaskEvidence"), html.indexOf(String.fromCharCode(10)+"async function cloudUploadTasks"));
