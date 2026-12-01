@@ -5,6 +5,7 @@ const html = fs.readFileSync(new URL("./index.html", import.meta.url), "utf8");
 const sw = fs.readFileSync(new URL("./sw.js", import.meta.url), "utf8");
 const manifest = JSON.parse(fs.readFileSync(new URL("./manifest.webmanifest", import.meta.url), "utf8"));
 const testManifest = JSON.parse(fs.readFileSync(new URL("./manifest-test.webmanifest", import.meta.url), "utf8"));
+const headers = fs.readFileSync(new URL("./_headers", import.meta.url), "utf8");
 
 assert.ok(html.includes("manifest.webmanifest?v=7.3.5"), "HTML debe solicitar el manifiesto 7.3.5");
 assert.ok(html.includes("Mi Segundo Cerebro 7.3.5"), "La interfaz debe mostrar 7.3.5");
@@ -31,4 +32,11 @@ assert.ok(html.includes("Hay una actualización de MSB lista"), "La actualizaci�
 assert.ok(html.includes("const timeRegex=/(\\d{3,4}|"), "El parser debe reconocer horas militares compactas");
 assert.ok(html.includes('event === "PASSWORD_RECOVERY"'), "Debe conservar la recuperación de contraseña");
 assert.ok(html.includes("cloudUploadTasks"), "Debe conservar la sincronización de tareas");
+assert.ok(html.includes("<time>${escapeCalendarText(x.time)}</time>"), "El calendario debe escapar las horas antes de insertarlas en HTML");
+assert.doesNotMatch(html, /<time>\$\{x\.time\}<\/time>/, "No debe insertar horas sincronizadas sin escapar");
+assert.ok(html.includes("No pintar datos ni URLs firmadas de una cuenta anterior."), "La carga de grabaciones debe detenerse si cambia la cuenta durante la solicitud de URL firmada");
+assert.ok(headers.includes("X-Content-Type-Options: nosniff"), "Debe impedir la detección MIME insegura");
+assert.ok(headers.includes("Referrer-Policy: strict-origin-when-cross-origin"), "Debe limitar la información enviada en Referer");
+assert.ok(headers.includes("X-Frame-Options: DENY"), "La app no debe poder embeberse en marcos externos");
+assert.ok(headers.includes("Permissions-Policy: camera=(self), microphone=(self), geolocation=()"), "Los permisos de cámara y micrófono deben limitarse al mismo origen");
 console.log("MSB stability static checks: OK");
