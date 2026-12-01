@@ -1455,9 +1455,13 @@ async function cloudSyncExtendedData(userId){
 
   let localQuizzes=readForUser('msb_quizzes',[],userId);
   for(const q of localQuizzes){
-    if(!isCurrent())return;
     q.client_uid=q.client_uid||q.id||msbNewUid();
     if(!q.id)q.id=q.client_uid;
+  }
+  writeForUser('msb_quizzes',localQuizzes,userId);
+  const quizSyncSnapshot=JSON.parse(JSON.stringify(localQuizzes));
+  for(const q of localQuizzes){
+    if(!isCurrent())return;
     const payload={questions:Array.isArray(q.questions)?q.questions:[],lastScore:q.lastScore??null,lastAttemptAt:q.lastAttemptAt||null};
     const {error}=await cloudClient.from('msb_quizzes').upsert({user_id:userId,client_uid:q.client_uid,title:q.title||'Examen',subject:q.subject||null,payload,created_at:q.createdAt||new Date().toISOString(),updated_at:q.updatedAt||q.lastAttemptAt||q.createdAt||new Date().toISOString()},{onConflict:'user_id,client_uid'});
     if(!isCurrent())return;
@@ -1469,17 +1473,20 @@ async function cloudSyncExtendedData(userId){
   if(!isCurrent())return;
   const deletedQuizIds=new Set(quizDeletes.map(d=>d.client_uid));
   const quizRemote=(remoteQuizzes||[]).filter(r=>!deletedQuizIds.has(r.client_uid)).map(r=>({id:r.client_uid,client_uid:r.client_uid,title:r.title,subject:r.subject||'',questions:Array.isArray(r.payload?.questions)?r.payload.questions:[],lastScore:r.payload?.lastScore??null,lastAttemptAt:r.payload?.lastAttemptAt||null,createdAt:r.created_at,updatedAt:r.updated_at}));
-  const quizRemoteIds=new Set(quizRemote.map(q=>q.client_uid));
-  const quizLocalOnly=localQuizzes.filter(q=>!quizRemoteIds.has(q.client_uid));
-  quizzes=[...quizRemote,...quizLocalOnly.filter(q=>!pendingQuizDeletes.some(d=>d.client_uid===q.client_uid))];
+  const currentLocalQuizzes=readForUser('msb_quizzes',[],userId);
+  const liveQuizzes=currentLocalQuizzes.filter(q=>!deletedQuizIds.has(q.client_uid||q.id));
+  quizzes=msbMergeAcademicRecords(quizRemote,liveQuizzes,quizSyncSnapshot)
+    .filter(q=>!pendingQuizDeletes.some(d=>d.client_uid===q.client_uid));
   writeForUser('msb_quizzes',quizzes,userId);
   renderQuizList();
 
   // Voice transcripts: stable client UID allows idempotent upsert across devices.
   let localTranscripts=readForUser('msb_voice_transcripts',[],userId);
+  for(const item of localTranscripts)item.client_uid=item.client_uid||msbNewUid();
+  writeForUser('msb_voice_transcripts',localTranscripts,userId);
+  const transcriptSyncSnapshot=JSON.parse(JSON.stringify(localTranscripts));
   for(const item of localTranscripts){
     if(!isCurrent())return;
-    item.client_uid=item.client_uid||msbNewUid();
     const {error}=await cloudClient.from('msb_voice_transcripts').upsert({user_id:userId,client_uid:item.client_uid,content:item.text||item.content||'',created_at:item.created_at||item.createdAt||new Date().toISOString()},{onConflict:'user_id,client_uid'});
     if(!isCurrent())return;
     if(error)throw error;
@@ -1489,9 +1496,8 @@ async function cloudSyncExtendedData(userId){
   if(transcriptError)throw transcriptError;
   if(!isCurrent())return;
   const transcriptRemote=(remoteTranscripts||[]).map(r=>({client_uid:r.client_uid,text:r.content,created_at:r.created_at}));
-  const transcriptIds=new Set(transcriptRemote.map(t=>t.client_uid));
-  const transcriptLocalOnly=localTranscripts.filter(t=>!transcriptIds.has(t.client_uid));
-  const mergedTranscripts=[...transcriptRemote,...transcriptLocalOnly].slice(0,50);
+  const currentLocalTranscripts=readForUser('msb_voice_transcripts',[],userId);
+  const mergedTranscripts=msbMergeAcademicRecords(transcriptRemote,currentLocalTranscripts,transcriptSyncSnapshot).slice(0,50);
   writeForUser('msb_voice_transcripts',mergedTranscripts,userId);
 
   // Original documents: upload from IndexedDB on first sync, or download into IndexedDB
