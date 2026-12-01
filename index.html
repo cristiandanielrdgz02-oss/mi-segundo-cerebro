@@ -2674,7 +2674,7 @@ async function callMSBCloudAI({mode,instruction,imageData=null,imageDatas=null,s
   if(payload.usage){
     window.msbAIUsage=payload.usage;
     const usageMessage=$("aiMessage");
-    if(usageMessage)usageMessage.textContent="Uso mensual de IA: "+payload.usage.used+"/"+payload.usage.limit+" análisis · "+payload.usage.remaining+" disponibles.";
+    if(usageMessage)usageMessage.textContent=(payload.usage.unlimited||payload.usage.plan==="owner"||payload.usage.plan==="admin")?"Uso mensual de IA: Ilimitado · consumo administrativo registrado.":"Uso mensual de IA: "+payload.usage.used+"/"+payload.usage.limit+" análisis · "+payload.usage.remaining+" disponibles.";
   }
   if(!payload.result||typeof payload.result!=="object")throw new Error("La IA no devolvió un resultado válido.");
   return payload.result;
@@ -2691,7 +2691,7 @@ async function transcribeMSBAudio(blob){
   const payload=await response.json().catch(()=>({}));
   if(cloudUser?.id!==userId||msbAccountContextGeneration!==accountGeneration)throw new Error("La cuenta cambió durante la transcripción. El resultado se descartó.");
   if(!response.ok){void msb7SendTelemetry("api_error",response.status>=500?"error":"warning","audio_transcribe",response.status,Date.now()-startedAt);throw new Error(payload.error||("Transcripción respondió HTTP "+response.status));}
-  if(payload.usage){window.msbAIUsage=payload.usage;const usageMessage=$("aiMessage");if(usageMessage)usageMessage.textContent="Uso mensual de IA: "+payload.usage.used+"/"+payload.usage.limit+" análisis · "+payload.usage.remaining+" disponibles.";}
+  if(payload.usage){window.msbAIUsage=payload.usage;const usageMessage=$("aiMessage");if(usageMessage)usageMessage.textContent=(payload.usage.unlimited||payload.usage.plan==="owner"||payload.usage.plan==="admin")?"Uso mensual de IA: Ilimitado · consumo administrativo registrado.":"Uso mensual de IA: "+payload.usage.used+"/"+payload.usage.limit+" análisis · "+payload.usage.remaining+" disponibles.";}
   return payload.text||"";
 }
 function renderVoiceTaskReview(tasksFound){
