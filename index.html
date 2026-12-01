@@ -2808,7 +2808,9 @@ renderTasks();renderClasses();renderTopics();showTimer();calendarRender();
  const close=document.getElementById('msbPwaClose');
  function show(text,label,fn){msg.textContent=text;action.textContent=label;action.onclick=fn;notice.style.display='flex';}
  close.onclick=()=>notice.style.display='none';
- if('serviceWorker' in navigator && location.protocol!=='file:'){
+ const isMSBNativeApp=()=>Boolean(window.Capacitor?.isNativePlatform?.() || window.Capacitor?.getPlatform?.()==='android' || window.Capacitor?.getPlatform?.()==='ios');
+ // Capacitor administra el ciclo de vida nativo; no registrar el SW web ni mostrar el instalador PWA dentro del WebView.
+ if(!isMSBNativeApp() && 'serviceWorker' in navigator && location.protocol!=='file:'){
    window.addEventListener('load',async()=>{
      try{
        const reg=await navigator.serviceWorker.register('/sw.js',{scope:'/',updateViaCache:'none'});
@@ -2849,6 +2851,7 @@ renderTasks();renderClasses();renderTopics();showTimer();calendarRender();
    });
  }
  window.addEventListener('beforeinstallprompt',e=>{
+   if(isMSBNativeApp())return;
    const isPhone=/Android|iPhone|iPod/i.test(navigator.userAgent) && !/iPad/i.test(navigator.userAgent);
    if(!isPhone)return; // En computadoras no mostramos la opción de instalación.
    e.preventDefault();installPrompt=e;
