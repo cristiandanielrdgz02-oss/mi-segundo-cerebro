@@ -26,7 +26,7 @@ assert.ok(manifest.icons.some(icon => icon.src.includes("icon-192.png") && icon.
 assert.ok(manifest.icons.some(icon => icon.src.includes("icon-512.png") && icon.sizes === "512x512" && icon.purpose.includes("maskable")), "El manifiesto debe declarar el icono PNG maskable de 512 px");
 
 assert.doesNotMatch(html, /brand\s*\+\s*['"] 7\.0['"]/, "El encabezado no debe mostrar la versión obsoleta 7.0");
-assert.match(html, /brand\s*\+\s*['"] 7\.3\.3['"]/, "El encabezado debe mostrar la versión actual 7.3.4");
+assert.match(html, /brand\s*\+\s*['"] 7\.3\.4['"]/, "El encabezado debe mostrar la versión actual 7.3.4");
 
 const testManifest = JSON.parse(fs.readFileSync(new URL("./manifest-test.webmanifest", import.meta.url), "utf8"));
 assert.ok(testManifest.icons.every(icon => icon.type === "image/png"), "El manifiesto de pruebas también debe usar PNG");
