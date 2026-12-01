@@ -104,4 +104,6 @@ const taskDownload = html.slice(html.indexOf("async function cloudDownloadTasks"
 assert.ok(taskDownload.includes("const contextGeneration=msbAccountContextGeneration;"), "La descarga de tareas debe invalidarse con el contexto de sesión");
 const evidenceRestore = html.slice(html.indexOf("async function cloudRestoreTaskEvidence"), html.indexOf(String.fromCharCode(10)+"async function cloudUploadTasks"));
 assert.ok(evidenceRestore.includes("const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;"), "La restauración de evidencias debe validar la generación de sesión");
+assert.ok(evidenceRestore.includes("No se pudo descargar la evidencia"), "La sincronización no debe ocultar fallos de recuperación de evidencias");
+assert.ok(evidenceRestore.includes("No se pudo obtener acceso a la evidencia"), "La sincronización debe informar cuando no se puede firmar la ruta privada de una evidencia");
 console.log("MSB stability static checks: OK");
