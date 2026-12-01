@@ -3153,18 +3153,24 @@ async function msbReadBackupPackage(file) {
  const archive=await JSZip.loadAsync(await file.arrayBuffer(),{checkCRC32:true});
  const entries=Object.values(archive.files).filter(entry=>!entry.dir);
  if(!entries.length||entries.length>500)throw new Error("El paquete ZIP está vacío o contiene demasiados archivos (máximo 500).");
- let expanded=0;
+ let expanded=0,manifestBytes=null;
  for(const entry of entries){
-  const path=String(entry.name||"");
-  if(path.startsWith("/")||path.split("/").some(part=>part===".."||part===""))throw new Error("El paquete contiene una ruta de archivo no permitida.");
-  expanded+=Number(entry._data?.uncompressedSize||0);
+  const path=String(entry.unsafeOriginalName||entry.name||"");
+  const normalized=path.replace(/\\\\/g,"/");
+  const parts=normalized.split("/");
+  if(normalized.startsWith("/")||/^[a-z]:/i.test(normalized)||parts.some(part=>!part||part==="."||part==="..")||normalized.includes(String.fromCharCode(0)))throw new Error("El paquete contiene una ruta de archivo no permitida.");
+  if(entry.unixPermissions&&((Number(entry.unixPermissions)&0o170000)===0o120000))throw new Error("El paquete contiene un enlace simbólico no permitido.");
+  const bytes=await entry.async("uint8array");
+  expanded+=bytes.byteLength;
   if(expanded>200*1024*1024)throw new Error("El contenido extraído supera el límite de 200 MB.");
+  if(normalized==="msb-package.json"){
+   if(manifestBytes)throw new Error("El ZIP debe contener exactamente un archivo msb-package.json en la raíz.");
+   if(bytes.byteLength>50*1024*1024)throw new Error("El manifiesto del paquete es demasiado grande.");
+   manifestBytes=bytes;
+  }
  }
- const manifests=entries.filter(entry=>entry.name==="msb-package.json");
- if(manifests.length!==1)throw new Error("El ZIP debe contener exactamente un archivo msb-package.json en la raíz.");
- const manifest=manifests[0];
- if(Number(manifest._data?.uncompressedSize||0)>50*1024*1024)throw new Error("El manifiesto del paquete es demasiado grande.");
- return JSON.parse(await manifest.async("string"));
+ if(!manifestBytes)throw new Error("El ZIP debe contener exactamente un archivo msb-package.json en la raíz.");
+ return JSON.parse(new TextDecoder().decode(manifestBytes));
 }
 $("msbExportBackup")?.addEventListener("click",()=>{
  const userId=cloudUser?.id||null;
