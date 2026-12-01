@@ -88,6 +88,7 @@ assert.ok(extendedSync.includes("const isCurrent=()=>cloudUser?.id===userId&&msb
 assert.ok(extendedSync.includes("if(!isCurrent())return;"), "Las operaciones de Biblioteca deben detenerse después de respuestas obsoletas");
 assert.ok(extendedSync.includes("const quizSyncSnapshot=JSON.parse(JSON.stringify(localQuizzes));"), "La sincronización de exámenes debe comparar una copia base antes de combinar respuestas remotas");
 assert.ok(extendedSync.includes("msbMergeAcademicRecords(quizRemote,liveQuizzes,quizSyncSnapshot)"), "Las ediciones locales de exámenes durante la sincronización deben prevalecer");
+assert.ok(extendedSync.includes("const latestQuizDeletes=readForUser('msb_quiz_deletions',[],userId);"), "Los exámenes eliminados durante una sincronización activa no deben resucitarse");
 assert.ok(extendedSync.includes("const transcriptSyncSnapshot=JSON.parse(JSON.stringify(localTranscripts));"), "La sincronización de transcripciones debe conservar una copia base");
 assert.ok(extendedSync.includes("msbMergeAcademicRecords(transcriptRemote,currentLocalTranscripts,transcriptSyncSnapshot)"), "Las ediciones locales de transcripciones durante la sincronización deben prevalecer");
 assert.ok(extendedSync.includes("cached.owner!==userId"), "Un original local de otra cuenta nunca debe sustituir el archivo privado de la cuenta actual");
