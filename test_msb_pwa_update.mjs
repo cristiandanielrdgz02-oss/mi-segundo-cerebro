@@ -26,9 +26,13 @@ assert.ok(manifest.icons.some(icon => icon.src.includes("icon-192.png") && icon.
 assert.ok(manifest.icons.some(icon => icon.src.includes("icon-512.png") && icon.sizes === "512x512" && icon.purpose.includes("maskable")), "El manifiesto debe declarar el icono PNG maskable de 512 px");
 
 assert.doesNotMatch(html, /brand\s*\+\s*['"] 7\.0['"]/, "El encabezado no debe mostrar la versión obsoleta 7.0");
-assert.match(html, /brand\s*\+\s*['"] 7\.3\.3['"]/, "El encabezado debe mostrar la versión actual 7.3.3");
+assert.match(html, /brand\s*\+\s*['"] 7\.3\.3['"]/, "El encabezado debe mostrar la versión actual 7.3.4");
 
 const testManifest = JSON.parse(fs.readFileSync(new URL("./manifest-test.webmanifest", import.meta.url), "utf8"));
 assert.ok(testManifest.icons.every(icon => icon.type === "image/png"), "El manifiesto de pruebas también debe usar PNG");
-assert.ok(html.includes('<link rel="apple-touch-icon" href="/icons/icon-192.png?v=7.3.3"> '.trim()), "iOS debe recibir un apple-touch-icon PNG versionado");
+assert.ok(html.includes('<link rel="apple-touch-icon" href="/icons/icon-192.png?v=7.3.4"> '.trim()), "iOS debe recibir un apple-touch-icon PNG versionado");
 assert.ok(!html.includes('src="/icons/icon-512.svg?v=7.2.0"'), "Las imágenes internas no deben usar versiones antiguas del icono");
+
+assert.match(html, /rel="icon" href="\/icons\/icon-192\.png\?v=7\.3\.4" type="image\/png"/, "El favicon debe usar el PNG versionado y compatible");
+assert.match(html, /manifest\.webmanifest\?v=7\.3\.4/, "El navegador debe volver a consultar el manifiesto versionado");
+assert.match(sw, /msb-shell-v7-3-4/, "La caché de la PWA debe invalidarse para la nueva versión");
