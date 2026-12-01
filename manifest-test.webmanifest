@@ -1,0 +1,32 @@
+{
+  "name": "MSB PRUEBA",
+  "short_name": "MSB PRUEBA",
+  "description": "Entorno de pruebas de Mi Segundo Cerebro.",
+  "id": "/?app=prueba",
+  "start_url": "/?app=prueba",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090d1c",
+  "theme_color": "#5B21B6",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
