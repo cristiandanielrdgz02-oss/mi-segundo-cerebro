@@ -30,5 +30,5 @@ assert.match(html, /brand\s*\+\s*['"] 7\.3\.3['"]/, "El encabezado debe mostrar 
 
 const testManifest = JSON.parse(fs.readFileSync(new URL("./manifest-test.webmanifest", import.meta.url), "utf8"));
 assert.ok(testManifest.icons.every(icon => icon.type === "image/png"), "El manifiesto de pruebas también debe usar PNG");
-assert.match(html, /apple-touch-icon" href="\\/icons\\/icon-192\\.png\\?v=7\\.3\\.3"/, "iOS debe recibir un apple-touch-icon PNG versionado");
-assert.doesNotMatch(html, /src="\\/icons\\/icon-512\\.svg\\?v=7\\.2\\.0"/, "Las imágenes internas no deben usar versiones antiguas del icono");
+assert.ok(html.includes('<link rel="apple-touch-icon" href="/icons/icon-192.png?v=7.3.3"> '.trim()), "iOS debe recibir un apple-touch-icon PNG versionado");
+assert.ok(!html.includes('src="/icons/icon-512.svg?v=7.2.0"'), "Las imágenes internas no deben usar versiones antiguas del icono");
