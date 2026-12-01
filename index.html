@@ -3156,7 +3156,7 @@ async function msbReadBackupPackage(file) {
  let expanded=0,manifestBytes=null;
  for(const entry of entries){
   const path=String(entry.unsafeOriginalName||entry.name||"");
-  const normalized=path.replace(/\\\\/g,"/");
+  const normalized=path.split(String.fromCharCode(92)).join("/");
   const parts=normalized.split("/");
   if(normalized.startsWith("/")||/^[a-z]:/i.test(normalized)||parts.some(part=>!part||part==="."||part==="..")||normalized.includes(String.fromCharCode(0)))throw new Error("El paquete contiene una ruta de archivo no permitida.");
   if(entry.unixPermissions&&((Number(entry.unixPermissions)&0o170000)===0o120000))throw new Error("El paquete contiene un enlace simbólico no permitido.");
