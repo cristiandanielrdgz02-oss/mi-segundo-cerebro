@@ -53,7 +53,7 @@ Este documento conserva el historial de evaluaciones. Los porcentajes son **esti
 
 ## 2026-12-01 — auditoría de persistencia de órdenes de borrado (14:12, Honduras)
 
-- **Madurez del producto: 72/100.** Se conserva la evaluación: PR #22 ya está integrado en main y sus salvaguardas de respaldo/sincronización están en producción; aún faltan pruebas físicas en Android y entre dispositivos, revisión de Worker/CSP y pruebas ZIP adversariales.
+- **Madurez del producto: 76/100.** Aumenta 4 puntos frente a 72/100 porque PR #22 ya está integrado en main y el CI de producción confirma las salvaguardas de restauración atómica, verificación remota de borrados y retención de tombstones académicas. El nuevo hallazgo de persistencia local de tombstones permanece en PR #28, sin integrar. Aún faltan pruebas físicas en Android y entre dispositivos, revisión de Worker/CSP y pruebas ZIP adversariales.
 - **Preparación para Google Play: 18/100.** Sin cambio: no se ha demostrado un AAB Android firmado/reproducible, pruebas nativas, ficha Play Console, Data Safety ni política de privacidad.
 - **Hallazgo nuevo:** las colas de eliminación usaban `writeForUser()`, que absorbe excepciones de `localStorage`. Los flujos de tareas, horarios, exámenes y Biblioteca podían quitar el registro local aunque la tombstone no se hubiera guardado.
 - **Corrección propuesta en PR separado:** verificar la persistencia de todas las tombstones antes de quitar datos locales o eliminar el original de Biblioteca; abortar la acción si la cuenta cambia o el almacenamiento falla. Se añade prueba de cuota agotada, deduplicación y orden de operaciones.
