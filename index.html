@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#20364d">
 <meta name="description" content="Mi Segundo Cerebro: organiza tareas, horarios y estudio.">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icons/icon-192.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icons/icon-192.svg">
+<link rel="icon" href="/icons/preview-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/preview-icon.svg">
 
 <title>Mi Segundo Cerebro 7.0 · Preview</title>
 <style>
@@ -1340,7 +1340,10 @@ async function cloudSyncAll() {
   const taskSnapshot = JSON.parse(JSON.stringify(readForUser("msb_tasks", [], userId)))
     .filter(t => !taskTombstonesAtStart.some(item => matchesDeletion(t, item)));
   try {
-    cloudStatus("Sincronizando…");
+    const syncStartedAt = Date.now();
+    let syncIndicatorTimer = setTimeout(() => {
+      if (cloudUser?.id === userId && cloudSyncBusy) cloudStatus("Sincronizando…");
+    }, 900);
     await cloudProcessDeletions(userId);
     if (cloudUser?.id !== userId) return;
     // El snapshot se toma antes de procesar la cola; filtrar tombstones evita resucitar tareas borradas.
@@ -1355,7 +1358,7 @@ async function cloudSyncAll() {
     if (cloudUser?.id !== userId) return;
     await cloudSyncExtendedData(userId);
     if (cloudUser?.id !== userId) return;
-    cloudStatus("Sincronizado", true);
+    cloudStatus("Conectado", true);
     cloudMessage("Sincronización activa para esta cuenta. Los datos de otras cuentas no se mezclan.");
   } catch (e) {
     if (cloudUser?.id === userId) {
@@ -1363,6 +1366,7 @@ async function cloudSyncAll() {
       cloudMessage("No se pudo completar la sincronización: " + (e.message || String(e)) + ". Comprueba las políticas RLS y la estructura de Supabase.");
     }
   } finally {
+    clearTimeout(syncIndicatorTimer);
     cloudSyncBusy = false;
     cloudSyncOwnerId = null;
     if (cloudSyncQueued) {
@@ -1966,9 +1970,15 @@ document.getElementById("cloudSignOut").onclick = async () => {
 window.addEventListener("online", () => scheduleCloudSync(250));
 document.addEventListener("visibilitychange", () => { if (!document.hidden) scheduleCloudSync(250); });
 // Respaldo automático si el navegador mantuvo cambios pendientes en segundo plano.
-window.setInterval(() => { if (cloudUser && !document.hidden) scheduleCloudSync(0); }, 30000);
+// Reintento de respaldo menos frecuente: Realtime, cambios locales, online y
+// regreso a la app disparan la sincronización normal.
+window.setInterval(() => { if (cloudUser && !document.hidden) scheduleCloudSync(0); }, 120000);
 // MSB 7.0: telemetría mínima y panel administrativo servido por el Worker.
-const MSB7_AI_ENDPOINT = "https://msb-ai-api.cristiandanielrdgz02.workers.dev";
+// Preview no debe enviar IA, telemetría ni consultas administrativas al Worker
+// de producción. Solo el host canónico de producción habilita ese endpoint.
+const MSB7_AI_ENDPOINT = location.hostname === "mi-segundo-cerebro-2e2.pages.dev"
+  ? "https://msb-ai-api.cristiandanielrdgz02.workers.dev"
+  : "";
 let msb7TelemetryQueue = [];
 let msb7LastTelemetryAt = 0;
 function msb7SafeRoute(){ return location.pathname.slice(0,120) || "/"; }
@@ -2683,12 +2693,23 @@ renderTasks();renderClasses();renderTopics();showTimer();calendarRender();
    window.addEventListener('load',async()=>{
      try{
        const reg=await navigator.serviceWorker.register('/sw.js',{scope:'/'});
-       if(reg.waiting){waitingWorker=reg.waiting;show('Hay una nueva versión de Mi Segundo Cerebro.','Actualizar',()=>waitingWorker.postMessage({type:'SKIP_WAITING'}));}
+       function applyUpdateWhenSafe(worker){
+         const active=document.activeElement;
+         const editing=active && (active.matches?.('input,textarea,select,[contenteditable="true"]') || active.isContentEditable);
+         if(editing){waitingWorker=worker;show('Actualización lista. Se aplicará al terminar de editar para no interrumpirte.','Actualizar',()=>worker.postMessage({type:'SKIP_WAITING'}));return;}
+         setTimeout(()=>{
+           const current=document.activeElement;
+           const stillEditing=current && (current.matches?.('input,textarea,select,[contenteditable="true"]') || current.isContentEditable);
+           if(!stillEditing) worker.postMessage({type:'SKIP_WAITING'});
+           else {waitingWorker=worker;show('Actualización lista. Se aplicará al terminar de editar.','Actualizar',()=>worker.postMessage({type:'SKIP_WAITING'}));}
+         },1500);
+       }
+       if(reg.waiting){waitingWorker=reg.waiting;applyUpdateWhenSafe(waitingWorker);}
        reg.addEventListener('updatefound',()=>{
          const worker=reg.installing;
          if(worker)worker.addEventListener('statechange',()=>{
            if(worker.state==='installed' && navigator.serviceWorker.controller){
-             waitingWorker=worker;show('Nueva versión lista. Tus datos guardados en Supabase se conservan.','Actualizar',()=>worker.postMessage({type:'SKIP_WAITING'}));
+             waitingWorker=worker;applyUpdateWhenSafe(worker);
            }
          });
        });
