@@ -2281,12 +2281,12 @@ let msb7AdminCheckGeneration = 0;
 let msb7AdminCheckInFlight = null;
 let msb7AdminCheckInFlightUserId = null;
 async function msb7CheckAdmin(){
- const nav=document.getElementById("msbAdminNav"),panel=document.getElementById("msbAdmin"),userId=cloudUser?.id||null;
+ const nav=document.getElementById("msbAdminNav"),panel=document.getElementById("msbAdmin"),userId=cloudUser?.id||null,contextGeneration=msbAccountContextGeneration;
  // No iniciar consultas duplicadas para la misma cuenta: auth puede emitir
  // varios eventos casi simultáneos al restaurar o renovar una sesión.
  if(userId&&msb7AdminCheckInFlight&&msb7AdminCheckInFlightUserId===userId)return msb7AdminCheckInFlight;
  const checkGeneration=++msb7AdminCheckGeneration;
- const isCurrent=()=>checkGeneration===msb7AdminCheckGeneration&&cloudUser?.id===userId;
+ const isCurrent=()=>checkGeneration===msb7AdminCheckGeneration&&cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;
  if(!nav||!userId||!cloudClient||!msbAIEndpoint()){
   msb7AdminAuthorizedUserId=null;msb7AdminCheckInFlight=null;msb7AdminCheckInFlightUserId=null;
   nav?.classList.add("hidden");panel?.classList.add("hidden");

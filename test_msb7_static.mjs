@@ -48,8 +48,8 @@ assert.ok(html.includes("if (accountScopedKeys.has(key) && !userId) return fallb
 assert.ok(html.includes("function msbMergeAcademicRecords"), "La sincronización académica debe fusionar cambios locales concurrentes");
 assert.ok(html.includes("classes=msbMergeAcademicRecords(remoteClassList,localClasses,classSyncSnapshot);"), "Los cambios locales de horarios deben prevalecer durante la sincronización");
 assert.ok(html.includes("topics=msbMergeAcademicRecords(remoteTopicList,localTopics,topicSyncSnapshot);"), "Los cambios locales de temarios deben prevalecer durante la sincronización");
-assert.ok(html.includes("msb7AdminAuthorizedUserId!==cloudUser.id"), "El panel de administración debe exigir autorización para la cuenta actual");
-assert.ok(html.includes("if(cloudUser?.id!==userId)return false;"), "La respuesta administrativa debe descartarse si cambió la cuenta");
+assert.ok(html.includes("msb7AdminAuthorizedUserId!==cloudUser.id") || html.includes("msb7AdminAuthorizedUserId!==userId"), "El panel de administración debe exigir autorización para la cuenta actual");
+assert.ok(html.includes("msbAccountContextGeneration===contextGeneration"), "La respuesta administrativa debe descartarse si cambió la cuenta o su sesión");
 
 assert.ok(html.includes("let msbAccountContextGeneration = 0;"), "Debe identificar cambios de cuenta");
 assert.ok(html.includes("msbAccountContextGeneration++;"), "Los cambios de identidad deben invalidar operaciones previas");
