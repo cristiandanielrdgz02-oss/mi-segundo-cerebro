@@ -77,4 +77,6 @@ assert.ok(html.includes("let msb7AdminCheckGeneration = 0;"), "Las consultas adm
 assert.ok(html.includes("msb7AdminCheckInFlightUserId===userId"), "No debe duplicar consultas administrativas simultáneas para la misma cuenta");
 assert.ok(html.includes("if(!isCurrent())return false;"), "Las respuestas administrativas obsoletas deben descartarse");
 assert.ok(html.includes("El Worker devolvió métricas administrativas incompletas."), "El panel debe validar el contrato del Worker antes de pintar métricas");
+assert.ok(html.includes("setTimeout(()=>controller.abort(),15000)"), "La consulta administrativa debe tener un límite de espera para no quedar bloqueada indefinidamente");
+assert.ok(html.includes("signal:controller.signal"), "La consulta administrativa debe poder cancelarse al vencer el tiempo límite");
 console.log("MSB stability static checks: OK");
