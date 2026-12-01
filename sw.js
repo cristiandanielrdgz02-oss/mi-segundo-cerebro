@@ -1,4 +1,4 @@
-const CACHE_NAME = "msb-shell-v3-10-preview";
+const CACHE_NAME = "msb-shell-v3-11-preview";
 const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/preview-icon.svg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
