@@ -1047,7 +1047,7 @@ function msbPersistDeletionTombstones(key, items, userId, storage=localStorage, 
   const next=current.slice();
   for(const item of items){
     if(!item||(!item.client_uid&&!item.cloudId))throw new Error("La eliminación no tiene un identificador verificable.");
-    const duplicate=next.some(existing=>(item.client_uid&&existing.client_uid===item.client_uid)||(item.cloudId&&String(existing.cloudId||"")===String(item.cloudId)));
+    const duplicate=next.some(existing=>existing&&typeof existing==="object"&&((item.client_uid&&existing.client_uid===item.client_uid)||(item.cloudId&&String(existing.cloudId||"")===String(item.cloudId))));
     if(!duplicate)next.push(item);
   }
   const serialized=JSON.stringify(next);
