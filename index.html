@@ -15,7 +15,7 @@
   const isPreview=/^[a-f0-9]{8,}\.mi-segundo-cerebro-2e2\.pages\.dev$/.test(host);
   const link=document.getElementById('msbManifest');
   if(isPreview && link) link.href='/manifest-test.webmanifest';
-  document.title=(isPreview?'MSB PRUEBA':'MSB')+' · Mi Segundo Cerebro 7.0';
+  document.addEventListener('DOMContentLoaded',()=>{document.title=(isPreview?'MSB PRUEBA':'MSB')+' · Mi Segundo Cerebro 7.0';});
 })();
 </script>
 
