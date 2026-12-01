@@ -79,13 +79,13 @@ assert.ok(html.includes("if(!isCurrent())return false;"), "Las respuestas admini
 assert.ok(html.includes("El Worker devolvió métricas administrativas incompletas."), "El panel debe validar el contrato del Worker antes de pintar métricas");
 assert.ok(html.includes("setTimeout(()=>controller.abort(),15000)"), "La consulta administrativa debe tener un límite de espera para no quedar bloqueada indefinidamente");
 assert.ok(html.includes("signal:controller.signal"), "La consulta administrativa debe poder cancelarse al vencer el tiempo límite");
-const extendedSync = html.slice(html.indexOf("async function cloudSyncExtendedData"), html.indexOf("\\nasync function cloudSyncAll"));
+const extendedSync = html.slice(html.indexOf("async function cloudSyncExtendedData"), html.indexOf(String.fromCharCode(10)+"async function cloudSyncAll"));
 assert.ok(extendedSync.includes("const contextGeneration=msbAccountContextGeneration;"), "La sincronización extendida debe capturar el contexto de cuenta que la inició");
 assert.ok(extendedSync.includes("const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;"), "La sincronización extendida debe invalidarse al cambiar de cuenta aunque se vuelva a la cuenta anterior");
 assert.ok(extendedSync.includes("if(!isCurrent())return;"), "Las operaciones de Biblioteca deben detenerse después de respuestas obsoletas");
-const syncAll = html.slice(html.indexOf("async function cloudSyncAll()"), html.indexOf("\\nfunction scheduleCloudSync"));
+const syncAll = html.slice(html.indexOf("async function cloudSyncAll()"), html.indexOf(String.fromCharCode(10)+"function scheduleCloudSync"));
 assert.ok(syncAll.includes("const contextGeneration=msbAccountContextGeneration;"), "La sincronización general debe capturar la generación de cuenta");
 assert.ok(syncAll.includes("const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;"), "La sincronización general debe descartar una ejecución de sesión anterior");
-const recordingsLoader = html.slice(html.indexOf("async function loadCloudRecordings"), html.indexOf('\\n$("uploadExistingAudio")'));
+const recordingsLoader = html.slice(html.indexOf("async function loadCloudRecordings"), html.indexOf(String.fromCharCode(10)+'$("uploadExistingAudio")'));
 assert.ok(recordingsLoader.includes("const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;"), "Las grabaciones deben validar la generación de sesión, no solo el UUID de cuenta");
 console.log("MSB stability static checks: OK");
