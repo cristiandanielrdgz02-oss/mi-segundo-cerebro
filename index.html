@@ -5,9 +5,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#5B21B6">
 <meta name="description" content="Mi Segundo Cerebro: organiza tareas, horarios y estudio.">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icons/icon-192.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icons/icon-192.svg">
+<link id="msbManifest" rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<script>
+/* Identidad PWA separada para producción y previews de Cloudflare Pages. */
+(function(){
+  const host=location.hostname.toLowerCase();
+  const isPreview=/^[a-f0-9]{8,}\.mi-segundo-cerebro-2e2\.pages\.dev$/.test(host);
+  const link=document.getElementById('msbManifest');
+  if(isPreview && link) link.href='/manifest-test.webmanifest';
+  document.title=(isPreview?'MSB PRUEBA':'MSB')+' · Mi Segundo Cerebro 7.0';
+})();
+</script>
 
 <title>Mi Segundo Cerebro 7.0</title>
 <style>
