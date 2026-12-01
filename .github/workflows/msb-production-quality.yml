@@ -18,3 +18,5 @@ jobs:
         run: node test_msb_pwa_update.mjs
       - name: Check MSB stability safeguards
         run: node test_msb7_static.mjs
+      - name: Check Capacitor readiness safeguards
+        run: node test_msb_capacitor_readiness.mjs
