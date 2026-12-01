@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 const html = fs.readFileSync(new URL("./index.html", import.meta.url), "utf8");
 const sw = fs.readFileSync(new URL("./sw.js", import.meta.url), "utf8");
 const manifest = JSON.parse(fs.readFileSync(new URL("./manifest.webmanifest", import.meta.url), "utf8"));
+const headers = fs.readFileSync(new URL("./_headers", import.meta.url), "utf8");
 
 assert.match(html, /manifest\.webmanifest\?v=7\.3\.2/, "HTML debe solicitar el manifiesto actualizado");
 assert.match(html, /register\('\/sw\.js'/, "La app debe registrar el service worker raíz");
@@ -34,3 +35,7 @@ assert.doesNotMatch(telemetryLine || "", /app_version:"7\.0"/, "La telemetría n
 assert.match(html, /<time>\$\{escapeCalendarText\(x\.time\)\}<\/time>/, "La hora de los eventos debe escaparse antes de insertarse en HTML");
 assert.match(html, /window\.MSB_APP_VERSION = "7\.3\.2"/, "La versión de la aplicación debe tener una única constante visible");
 \nassert.match(html, /if\(cloudUser\?\.id !== userId\)return; \/\/ No pintar datos ni URLs firmadas de una cuenta anterior\./, "La carga de grabaciones debe detenerse si cambia la cuenta durante una solicitud");\n
+assert.match(headers, /X-Content-Type-Options: nosniff/, "La aplicación debe bloquear la detección MIME insegura");
+assert.match(headers, /Referrer-Policy: strict-origin-when-cross-origin/, "La aplicación debe limitar la información enviada en Referer");
+assert.match(headers, /X-Frame-Options: DENY/, "La aplicación no debe poder embeberse en iframes de otros sitios");
+assert.match(headers, /Permissions-Policy: camera=\(self\), microphone=\(self\), geolocation=\(\)/, "Los permisos del dispositivo deben limitarse al mismo origen");
