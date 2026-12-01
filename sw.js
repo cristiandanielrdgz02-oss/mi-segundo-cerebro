@@ -1,10 +1,12 @@
-const CACHE_NAME = "msb-shell-v7-1-0";
+const CACHE_NAME = "msb-shell-v7-2-0";
 const APP_SHELL = [
   "/", "/index.html",
-  "/manifest.webmanifest?v=7.1.0",
-  "/manifest-test.webmanifest?v=7.1.0",
-  "/icons/icon-192.svg?v=7.1.0",
-  "/icons/icon-512.svg?v=7.1.0"
+  "/manifest.webmanifest?v=7.2.0",
+  "/manifest-test.webmanifest?v=7.2.0",
+  "/icons/icon-192.svg?v=7.2.0",
+  "/icons/icon-512.svg?v=7.2.0",
+  "/icons/icon-192.png?v=7.2.0",
+  "/icons/icon-512.png?v=7.2.0"
 ];
 
 self.addEventListener("install", event => {
