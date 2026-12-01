@@ -61,4 +61,12 @@ assert.ok(html.includes("const sameScheduleContext=()=>analysisGeneration===msbA
 assert.ok(html.includes("const sameStudyContext=()=>analysisGeneration===msbAccountContextGeneration"), "El análisis de temarios debe invalidarse al cambiar de cuenta");
 assert.ok(html.includes("const sameCaptureContext=()=>analysisGeneration===msbAccountContextGeneration"), "La captura universal debe invalidarse al cambiar de cuenta");
 assert.ok(html.includes("const sameSaveContext=()=>saveGeneration===msbAccountContextGeneration"), "Guardar archivos debe validar la cuenta propietaria");
+
+assert.ok(html.includes('id="msbExportBackup"'), "Debe ofrecer descarga de respaldo por cuenta");
+assert.ok(html.includes('id="msbImportBackup"'), "Debe permitir restaurar un respaldo de cuenta");
+assert.ok(html.includes('format:"msb-backup",version:1'), "El respaldo debe tener un formato y versión identificables");
+assert.ok(html.includes('payload.userId!==userId'), "No debe restaurar datos de otra cuenta");
+assert.ok(html.includes("msbMergeBackupRecords(current,validation.data[key])"), "La restauración debe combinar sin sobrescribir datos existentes");
+assert.ok(html.includes("msb_task_deletions"), "El respaldo debe conservar las colas de borrado para evitar resucitar registros");
+assert.ok(html.includes("navigator.storage.persist()"), "Debe permitir solicitar almacenamiento persistente");
 console.log("MSB stability static checks: OK");
