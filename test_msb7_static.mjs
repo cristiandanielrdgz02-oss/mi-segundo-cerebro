@@ -72,7 +72,7 @@ assert.ok(html.includes("navigator.storage.persist()"), "Debe permitir solicitar
 
 assert.ok(html.includes("function msbBackupPendingOriginalCount"), "Debe detectar originales que todavía no se han sincronizado a la nube");
 assert.ok(html.includes("conserva este dispositivo hasta entonces"), "Debe advertir que no se borren datos locales si hay originales sin sincronizar");
-assert.ok(html.includes("no tienen copia confirmada en la nube"), "La exportación debe advertir de archivos originales pendientes de sincronización");
+assert.ok(html.includes("no tienen una copia registrada en la nube"), "La exportación debe advertir de archivos originales pendientes de sincronización");
 assert.ok(html.includes("let msb7AdminCheckGeneration = 0;"), "Las consultas administrativas deben tener una generación");
 assert.ok(html.includes("msb7AdminCheckInFlightUserId===userId"), "No debe duplicar consultas administrativas simultáneas para la misma cuenta");
 assert.ok(html.includes("msb7AdminCheckInFlightContextGeneration===contextGeneration"), "Una sesión nueva de la misma cuenta debe poder iniciar su propia consulta administrativa");
