@@ -3019,6 +3019,7 @@ $('saveOriginalFiles').onclick=async()=>{
   $('masterFiles').value='';masterSelectedFiles=[];$('analyzeMasterFiles').disabled=true;
  }catch(e){if(sameAccount())$('masterStatus').textContent='No se pudieron guardar todos los archivos: '+e.message;}
  finally{btn.disabled=false;}
+};
 $('masterDestination').onchange=()=>{const d=$('masterDestination').value;$('masterRouteHint').textContent=({library:'Se conservarán los archivos originales en la Biblioteca.',tasks:'Se crearán pendientes a partir de las actividades que la IA haya identificado.',study:'Se guardará el contenido como material de estudio de la materia indicada.',agenda:'Se guardarán las sesiones de horario que la IA haya identificado; revisa días y horas.'})[d];};
 $('cancelMasterReview').onclick=()=>{$('masterReview').classList.add('hidden');masterAnalysis=null;};
 $('saveMasterContent').onclick=async()=>{
