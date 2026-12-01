@@ -1556,6 +1556,19 @@ async function cloudSyncExtendedData(userId){
     if(!isCurrent())return;
     // Nunca sobrescribir un original local cuyo propietario no coincida.
     if(cached?.blob&&cached.owner!==userId)throw new Error("El original "+(row.file_name||row.client_uid)+" ya existe localmente con un propietario distinto o no verificable. No se sobrescribió para proteger los datos.");
+    if(cached?.blob){
+      if(!row.storage_path)throw new Error("El original "+(row.file_name||row.client_uid)+" está localmente, pero no tiene una ruta de nube registrada.");
+      const {data:remoteCheck,error:remoteCheckError}=await cloudClient.storage.from('msb-files').createSignedUrl(row.storage_path,60);
+      if(!isCurrent())return;
+      if(remoteCheckError||!remoteCheck?.signedUrl){
+        const {error:repairError}=await cloudClient.storage.from('msb-files').upload(row.storage_path,cached.blob,{contentType:row.mime_type||cached.type||'application/octet-stream',upsert:true});
+        if(!isCurrent())return;
+        if(repairError)throw new Error("No se pudo reparar la copia en nube de "+(row.file_name||row.client_uid)+": "+repairError.message);
+        const {data:verified,error:verifyError}=await cloudClient.storage.from('msb-files').createSignedUrl(row.storage_path,60);
+        if(!isCurrent())return;
+        if(verifyError||!verified?.signedUrl)throw new Error("La copia en nube de "+(row.file_name||row.client_uid)+" sigue sin estar disponible después de reintentar.");
+      }
+    }
     if(!cached?.blob){
       if(!row.storage_path)throw new Error("El archivo "+(row.file_name||row.client_uid)+" no tiene una ruta de almacenamiento recuperable.");
       const {data:signed,error:signedError}=await cloudClient.storage.from('msb-files').createSignedUrl(row.storage_path,3600);
