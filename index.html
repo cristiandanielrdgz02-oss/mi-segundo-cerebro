@@ -1503,11 +1503,11 @@ async function cloudSyncExtendedData(userId){
 
 async function cloudSyncAll() {
   const userId = cloudUser?.id;
-  if (!userId || !cloudClient) return;
+  if (!userId || !cloudClient) return false;
   if (cloudSyncBusy) {
     if (cloudSyncOwnerId === userId) cloudSyncQueued = true;
     else cloudSyncQueued = true;
-    return;
+    return false;
   }
   cloudSyncBusy = true;
   cloudSyncOwnerId = userId;
@@ -1521,27 +1521,29 @@ async function cloudSyncAll() {
       if (cloudUser?.id === userId && cloudSyncBusy) cloudStatus("Sincronizando…");
     }, 900);
     await cloudProcessDeletions(userId);
-    if (cloudUser?.id !== userId) return;
+    if (cloudUser?.id !== userId) return false;
     // El snapshot se toma antes de procesar la cola; filtrar tombstones evita resucitar tareas borradas.
     const safeTaskSnapshot = taskSnapshot.filter(t => !isTaskTombstoned(t, userId));
     await cloudUploadTasks(userId, safeTaskSnapshot);
-    if (cloudUser?.id !== userId) return;
+    if (cloudUser?.id !== userId) return false;
     await cloudDownloadTasks(userId, safeTaskSnapshot);
-    if (cloudUser?.id !== userId) return;
+    if (cloudUser?.id !== userId) return false;
     await cloudSyncAcademicData(userId);
-    if (cloudUser?.id !== userId) return;
+    if (cloudUser?.id !== userId) return false;
     await loadCloudRecordings(userId);
-    if (cloudUser?.id !== userId) return;
+    if (cloudUser?.id !== userId) return false;
     await cloudSyncExtendedData(userId);
-    if (cloudUser?.id !== userId) return;
+    if (cloudUser?.id !== userId) return false;
     cloudStatus("Conectado", true);
     cloudMessage("Sincronización activa para esta cuenta. Los datos de otras cuentas no se mezclan.");
+    return true;
   } catch (e) {
     if (cloudUser?.id === userId) {
       cloudStatus("Pendiente de sincronizar");
       cloudMessage("No se pudo completar la sincronización: " + (e.message || String(e)) + ". Comprueba las políticas RLS y la estructura de Supabase.");
       void msb7SendTelemetry("sync_error","error","cloud_sync");
     }
+    return false;
   } finally {
     clearTimeout(syncIndicatorTimer);
     cloudSyncBusy = false;
@@ -3109,6 +3111,23 @@ $('analyzeMasterFiles').onclick=async()=>{
  finally{btn.disabled=false;}
 };
 
+function msbOriginalDocsById(docs){
+ const byId=new Map();
+ for(const doc of Array.isArray(docs)?docs:[]){
+  if(!doc||typeof doc!=='object')continue;
+  for(const value of [doc.client_uid,doc.id])if(value!=null)byId.set(String(value),doc);
+ }
+ return byId;
+}
+function msbMissingOriginalIds(expectedIds,docs){
+ const byId=msbOriginalDocsById(docs);
+ return (Array.isArray(expectedIds)?expectedIds:[]).filter(id=>!byId.has(String(id)));
+}
+function msbPendingOriginalIds(expectedIds,docs){
+ const byId=msbOriginalDocsById(docs);
+ return (Array.isArray(expectedIds)?expectedIds:[]).filter(id=>!byId.get(String(id))?.storage_path);
+}
+
 async function msbRunCloudSyncWhenIdle(options){
  const {isBusy,runSync,isCurrent,wait,now=()=>Date.now(),timeoutMs=30000}=options||{};
  if(typeof isBusy!=='function'||typeof runSync!=='function'||typeof isCurrent!=='function'||typeof wait!=='function'||typeof now!=='function')throw new TypeError('Faltan funciones para verificar la sincronización.');
@@ -3116,8 +3135,9 @@ async function msbRunCloudSyncWhenIdle(options){
  while(now()<deadline){
   if(!isCurrent())return false;
   if(isBusy()){await wait();continue;}
-  await runSync();
+  const syncResult=await runSync();
   if(!isCurrent())return false;
+  if(syncResult!==true)throw new Error('La sincronización no confirmó un resultado correcto. Los originales permanecen guardados localmente; revisa la conexión y vuelve a intentarlo.');
   if(!isBusy())return true;
  }
  throw new Error('La sincronización anterior no terminó a tiempo. Los originales permanecen guardados localmente; vuelve a intentarlo cuando la conexión esté disponible.');
@@ -3138,7 +3158,10 @@ $('saveOriginalFiles').onclick=async()=>{
    savedIds.push(id);saved++;
   }
   if(!sameAccount())return;
-  writeForUser('msb_file_library',docs,ownerId);renderMSBLibrary();localSaveComplete=true;
+  writeForUser('msb_file_library',docs,ownerId);
+  const missingLocal=msbMissingOriginalIds(savedIds,readForUser('msb_file_library',[],ownerId));
+  if(missingLocal.length)throw new Error('No se pudieron registrar localmente '+missingLocal.length+' original(es). Comprueba el espacio disponible antes de volver a intentarlo.');
+  renderMSBLibrary();localSaveComplete=true;
   $('masterStatus').textContent='Guardado local confirmado. Verificando la copia privada en la nube…';
   $('masterFileInfo').textContent='Originales guardados en este dispositivo; comprobando sincronización.';
   $('masterFiles').value='';masterSelectedFiles=[];$('analyzeMasterFiles').disabled=true;
@@ -3151,8 +3174,8 @@ $('saveOriginalFiles').onclick=async()=>{
    timeoutMs:30000
   });
   if(!sameAccount()||!syncCompleted)return;
-  const syncedDocs=readForUser('msb_file_library',[],ownerId),savedIdSet=new Set(savedIds.map(String));
-  const pending=syncedDocs.filter(d=>savedIdSet.has(String(d.client_uid||d.id))&&!d.storage_path);
+  const syncedDocs=readForUser('msb_file_library',[],ownerId);
+  const pending=msbPendingOriginalIds(savedIds,syncedDocs);
   if(pending.length){
    $('masterStatus').textContent='Los archivos se guardaron localmente, pero '+pending.length+' aún no tienen una copia confirmada en la nube. Conserva este dispositivo y revisa la sincronización.';
    $('masterFileInfo').textContent='Copia local guardada; copia privada pendiente.';
@@ -3181,6 +3204,9 @@ $('saveMasterContent').onclick=async()=>{
   }
   if(!sameSaveContext())return;
   writeForUser('msb_file_library',docs,saveOwner);
+  const expectedOriginalIds=fileMeta.map(item=>String(item.id));
+  const missingLocal=msbMissingOriginalIds(expectedOriginalIds,readForUser('msb_file_library',[],saveOwner));
+  if(missingLocal.length)throw new Error('No se pudieron registrar localmente '+missingLocal.length+' original(es). Comprueba el espacio disponible antes de volver a intentarlo.');
   const content=$('masterExtract').value.trim();
   if(destination==='tasks'){
    const found=Array.isArray(result.tasks)?result.tasks:[];if(found.length){found.forEach(t=>tasks.unshift({id:Date.now()+Math.random(),client_uid:crypto.randomUUID?crypto.randomUUID():'msb-'+Date.now()+'-'+Math.random(),name:String(t.title||t.name||title),subject:String(t.subject||subject),date:/^\d{4}-\d{2}-\d{2}$/.test(t.due_date||'')?t.due_date:'',type:t.task_type||'Tarea',done:false,description:t.description||''}));write('msb_tasks',tasks);renderTasks();scheduleCloudSync(100);}else{topics.unshift({id:Date.now()+Math.random(),client_uid:msbNewUid(),subject,topic:title,files:fileMeta.length,outline:content,sourceText:content,progress:0});write('msb_topics',topics);renderTopics();msbAlert('No se detectaron tareas concretas. El contenido quedó guardado como material en Biblioteca; no se inventaron pendientes.');}
@@ -3199,8 +3225,8 @@ $('saveMasterContent').onclick=async()=>{
    timeoutMs:30000
   });
   if(!sameSaveContext()||!syncCompleted)return;
-  const syncedDocs=readForUser('msb_file_library',[],saveOwner),savedIdSet=new Set(fileMeta.map(item=>String(item.id)));
-  const pending=syncedDocs.filter(d=>savedIdSet.has(String(d.client_uid||d.id))&&!d.storage_path);
+  const syncedDocs=readForUser('msb_file_library',[],saveOwner);
+  const pending=msbPendingOriginalIds(expectedOriginalIds,syncedDocs);
   if(pending.length){
    $('masterStatus').textContent='El contenido se guardó localmente, pero '+pending.length+' original(es) no tienen una copia confirmada en la nube. Conserva este dispositivo y revisa la sincronización.';
    $('masterFileInfo').textContent='Copia local guardada; copia privada pendiente.';
