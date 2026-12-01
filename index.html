@@ -15,7 +15,14 @@
   const isPreview=/^[a-f0-9]{8,}\.mi-segundo-cerebro-2e2\.pages\.dev$/.test(host);
   const link=document.getElementById('msbManifest');
   if(isPreview && link) link.href='/manifest-test.webmanifest';
-  document.addEventListener('DOMContentLoaded',()=>{document.title=(isPreview?'MSB PRUEBA':'MSB')+' · Mi Segundo Cerebro 7.0';});
+  document.addEventListener('DOMContentLoaded',()=>{
+    const brand=isPreview?'MSB PRUEBA':'MSB';
+    document.title=brand+' · Mi Segundo Cerebro 7.0';
+    const header=document.getElementById('msbHeaderBrand');
+    const auth=document.getElementById('msbAuthBrandTitle');
+    if(header)header.textContent='Tu organizador personal · '+brand+' 7.0';
+    if(auth)auth.textContent=brand;
+  });
 })();
 </script>
 
@@ -339,7 +346,7 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
 <body>
 <div id="authGate" class="auth-gate">
  <div class="auth-card">
-  <div class="auth-brand"><img class="logo" src="/icons/icon-512.svg" alt="Mi Segundo Cerebro"><div><h1>Mi Segundo Cerebro</h1><p>Tu vida académica, organizada.</p></div></div>
+  <div class="auth-brand"><img class="logo" src="/icons/icon-512.png" alt="MSB"><div><h1 id="msbAuthBrandTitle">Mi Segundo Cerebro</h1><p>Tu vida académica, organizada.</p></div></div>
   <div id="authChoice">
    <h2>Bienvenido a tu espacio</h2>
    <p class="muted">Primero dinos cómo quieres entrar.</p>
@@ -389,7 +396,7 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
 </div>
 
 <header>
- <div class="headrow"><img class="logo" src="/icons/icon-512.svg" alt="Mi Segundo Cerebro"><div><h1>Mi Segundo Cerebro</h1><p>Tu organizador personal · MSB 7.0</p></div></div>
+ <div class="headrow"><img class="logo" src="/icons/icon-512.png" alt="MSB"><div><h1>Mi Segundo Cerebro</h1><p id="msbHeaderBrand">Tu organizador personal · MSB 7.0</p></div></div>
  <div id="headerDashboard" class="header-dashboard">
   <div class="hello">¡Hola! Vamos paso a paso.</div><div style="color:#d5e0e9;font-size:13px">No tienes que resolverlo todo hoy. Solo elegir el siguiente paso.</div>
 
@@ -1825,14 +1832,46 @@ document.getElementById("authCancelRegistration").onclick = () => {
   $("cloudPasswordConfirm").value = "";
   setAuthRegistrationMode(false);
 };
+const MSB_RECOVERY_COOLDOWN_KEY="msb_recovery_next_allowed_at";
+let msbRecoveryCooldownTimer=null;
+function msbRecoveryCooldownRemaining(){
+  try{return Math.max(0,Number(sessionStorage.getItem(MSB_RECOVERY_COOLDOWN_KEY)||0)-Date.now());}catch{return 0;}
+}
+function msbStartRecoveryCooldown(ms=60000){
+  const b=$("authForgotPassword");if(!b)return;
+  const until=Date.now()+ms;
+  try{sessionStorage.setItem(MSB_RECOVERY_COOLDOWN_KEY,String(until));}catch{}
+  if(msbRecoveryCooldownTimer)clearInterval(msbRecoveryCooldownTimer);
+  const original=b.dataset.originalLabel||(b.dataset.originalLabel=b.textContent.trim());
+  const tick=()=>{
+    const remaining=msbRecoveryCooldownRemaining();
+    if(remaining<=0){clearInterval(msbRecoveryCooldownTimer);msbRecoveryCooldownTimer=null;b.disabled=false;b.textContent=original;return;}
+    b.disabled=true;b.textContent="Espera "+Math.ceil(remaining/1000)+" s";
+  };
+  tick();msbRecoveryCooldownTimer=setInterval(tick,1000);
+}
 document.getElementById("authForgotPassword").onclick = async () => {
   const email=$("cloudEmail").value.trim();
   if(!email || !$("cloudEmail").checkValidity()) return showAuthNotice("Escribe tu correo","Primero escribe el correo electrónico asociado a tu cuenta. Te enviaremos un enlace para restablecer la contraseña.");
   if(!cloudClient) return showAuthNotice("Servicio no disponible","No se pudo conectar con el servicio de cuentas. Comprueba tu conexión e inténtalo de nuevo.");
+  const remaining=msbRecoveryCooldownRemaining();
+  if(remaining>0){msbStartRecoveryCooldown(remaining);return showAuthNotice("Espera antes de volver a solicitarlo","Por seguridad, espera "+Math.ceil(remaining/1000)+" segundos antes de pedir otro enlace.");}
   const b=$("authForgotPassword");b.disabled=true;authFeedback("Enviando enlace de recuperación…");
-  try{const {error}=await cloudClient.auth.resetPasswordForEmail(email,{redirectTo:MSB_AUTH_REDIRECT_URL});if(error)throw error;showAuthNotice("Revisa tu correo","Si existe una cuenta asociada a "+email+", recibirás un enlace para restablecer tu contraseña. Revisa también Spam o Correo no deseado.",'email');}
-  catch(e){showAuthNotice("No se pudo enviar el enlace",e.message||"Inténtalo nuevamente.");}
-  finally{b.disabled=false;}
+  try{
+    const {error}=await cloudClient.auth.resetPasswordForEmail(email,{redirectTo:MSB_AUTH_REDIRECT_URL});
+    if(error)throw error;
+    msbStartRecoveryCooldown(60000);
+    showAuthNotice("Revisa tu correo","Si existe una cuenta asociada a "+email+", recibirás un enlace para restablecer la contraseña. Revisa también Spam o Correo no deseado.",'email');
+  }catch(e){
+    const message=String(e?.message||"");
+    if(/rate limit|email rate limit/i.test(message)){
+      msbStartRecoveryCooldown(60000);
+      showAuthNotice("Límite de correos alcanzado","Supabase ha limitado temporalmente el envío de correos. No sigas solicitando enlaces: espera a que se restablezca el límite. Para evitar este problema al publicar MSB, debemos configurar un servidor SMTP propio en Supabase.");
+    }else{
+      b.disabled=false;
+      showAuthNotice("No se pudo enviar el enlace",message||"Inténtalo nuevamente.");
+    }
+  }
 };
 async function handleMSBAuthEvent(event) {
   if(event === "PASSWORD_RECOVERY") {
@@ -2259,6 +2298,7 @@ async function transcribeMSBAudio(blob){
   catch(fetchError){void msb7SendTelemetry("api_error","error","audio_transcribe",null,Date.now()-startedAt);throw fetchError;}
   const payload=await response.json().catch(()=>({}));
   if(!response.ok){void msb7SendTelemetry("api_error",response.status>=500?"error":"warning","audio_transcribe",response.status,Date.now()-startedAt);throw new Error(payload.error||("Transcripción respondió HTTP "+response.status));}
+  if(payload.usage){window.msbAIUsage=payload.usage;const usageMessage=$("aiMessage");if(usageMessage)usageMessage.textContent="Uso mensual de IA: "+payload.usage.used+"/"+payload.usage.limit+" análisis · "+payload.usage.remaining+" disponibles.";}
   return payload.text||"";
 }
 function renderVoiceTaskReview(tasksFound){
