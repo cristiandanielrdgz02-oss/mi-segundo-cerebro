@@ -1621,6 +1621,11 @@ async function cloudSyncAll() {
     if (!isCurrent()) return;
     await cloudSyncExtendedData(userId);
     if (!isCurrent()) return;
+    const lateDeletionCount=readDeletionQueue(userId).length
+      +readForUser('msb_class_deletions',[],userId).length
+      +readForUser('msb_quiz_deletions',[],userId).length
+      +readForUser('msb_file_deletions',[],userId).length;
+    if(lateDeletionCount)throw new Error('Se añadieron '+lateDeletionCount+' eliminación(es) durante la sincronización. Se reintentará para confirmar que no reaparezcan.');
     cloudStatus("Conectado", true);
     cloudMessage("Sincronización activa para esta cuenta. Los datos de otras cuentas no se mezclan.");
   } catch (e) {
