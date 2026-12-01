@@ -1081,24 +1081,27 @@ function msbNewUid(){
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16)});
 }
 async function ensureCloudSubject(userId, rawName){
+  const contextGeneration=msbAccountContextGeneration;
+  const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;
   const name=String(rawName||'').trim();
   if(!name) return null;
-  if(cloudUser?.id!==userId) throw new Error('La cuenta cambió durante la sincronización.');
+  if(!isCurrent()) throw new Error('La sesión cambió durante la sincronización.');
   const {data:found,error:findError}=await cloudClient.from('subjects')
     .select('id,name').eq('user_id',userId);
-  if(cloudUser?.id!==userId) throw new Error('La cuenta cambió durante la sincronización.');
+  if(!isCurrent()) throw new Error('La sesión cambió durante la sincronización.');
   if(findError) throw findError;
   const normalized=name.trim().toLocaleLowerCase('es');
   const match=(found||[]).find(x=>String(x.name||'').trim().toLocaleLowerCase('es')===normalized);
   if(match) return match.id;
   const {data:created,error:createError}=await cloudClient.from('subjects')
     .insert({user_id:userId,name}).select('id').single();
-  if(cloudUser?.id!==userId) throw new Error('La cuenta cambió durante la sincronización.');
+  if(!isCurrent()) throw new Error('La sesión cambió durante la sincronización.');
   if(!createError) return created.id;
   // Si otro dispositivo creó la misma materia simultáneamente, recuperarla.
   if(createError.code==='23505'){
     const {data:again,error:againError}=await cloudClient.from('subjects')
       .select('id,name').eq('user_id',userId);
+    if(!isCurrent()) throw new Error('La sesión cambió durante la sincronización.');
     if(againError) throw againError;
     const recovered=(again||[]).find(x=>String(x.name||'').trim().toLocaleLowerCase('es')===normalized);
     if(recovered) return recovered.id;
