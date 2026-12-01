@@ -84,6 +84,10 @@ const extendedSync = html.slice(html.indexOf("async function cloudSyncExtendedDa
 assert.ok(extendedSync.includes("const contextGeneration=msbAccountContextGeneration;"), "La sincronización extendida debe capturar el contexto de cuenta que la inició");
 assert.ok(extendedSync.includes("const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;"), "La sincronización extendida debe invalidarse al cambiar de cuenta aunque se vuelva a la cuenta anterior");
 assert.ok(extendedSync.includes("if(!isCurrent())return;"), "Las operaciones de Biblioteca deben detenerse después de respuestas obsoletas");
+assert.ok(extendedSync.includes("cached.owner!==userId"), "Un original local de otra cuenta nunca debe sustituir el archivo privado de la cuenta actual");
+assert.ok(extendedSync.includes("blob.size!==Number(row.size_bytes)"), "La recuperación debe detectar originales incompletos antes de guardarlos");
+assert.ok(extendedSync.includes("No se pudo descargar el original"), "La sincronización debe informar si falla la descarga de un original");
+assert.ok(extendedSync.includes("No se pudo obtener acceso al original"), "La sincronización debe informar si falla la URL privada del original");
 const syncAll = html.slice(html.indexOf("async function cloudSyncAll()"), html.indexOf(String.fromCharCode(10)+"function scheduleCloudSync"));
 assert.ok(syncAll.includes("const contextGeneration=msbAccountContextGeneration;"), "La sincronización general debe capturar la generación de cuenta");
 assert.ok(syncAll.includes("const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;"), "La sincronización general debe descartar una ejecución de sesión anterior");
