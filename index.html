@@ -5,7 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#5B21B6">
 <meta name="description" content="Mi Segundo Cerebro: organiza tareas, horarios y estudio.">
-<link id="msbManifest" rel="manifest" href="/manifest.webmanifest">
+<script>
+/* Elegir el manifiesto correcto antes de que Chrome procese el enlace PWA. */
+(function(){
+ const host=location.hostname.toLowerCase();
+ const base='mi-segundo-cerebro-2e2.pages.dev';
+ const preview=host!==base && host.endsWith('.'+base);
+ document.write('<link rel="manifest" href="'+(preview?'/manifest-test.webmanifest?v=7.3.0':'/manifest.webmanifest?v=7.3.0')+'">');
+})();
+</script>
 <link rel="icon" href="/icons/icon-192.svg?v=7.2.0" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/icon-192.png?v=7.2.0">
 <script>
@@ -14,8 +22,6 @@
   const host=location.hostname.toLowerCase();
   const pagesHost='mi-segundo-cerebro-2e2.pages.dev';
   const isPreview=host!==pagesHost && host.endsWith('.'+pagesHost);
-  const link=document.getElementById('msbManifest');
-  if(isPreview && link) link.href='/manifest-test.webmanifest';
   document.addEventListener('DOMContentLoaded',()=>{
     const brand=isPreview?'MSB PRUEBA':'MSB';
     document.title=brand+' · Mi Segundo Cerebro 7.0';
