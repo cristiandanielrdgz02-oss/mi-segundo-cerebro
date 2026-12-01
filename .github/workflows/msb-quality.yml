@@ -28,3 +28,5 @@ jobs:
         run: node --check worker.js
       - name: Run MSB static and regression checks
         run: node test_msb7_static.mjs
+      - name: Run Worker runtime auth tests
+        run: node test_msb7_worker_runtime.mjs
