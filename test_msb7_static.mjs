@@ -7,10 +7,10 @@ const manifest = JSON.parse(fs.readFileSync(new URL("./manifest.webmanifest", im
 const testManifest = JSON.parse(fs.readFileSync(new URL("./manifest-test.webmanifest", import.meta.url), "utf8"));
 const headers = fs.readFileSync(new URL("./_headers", import.meta.url), "utf8");
 
-assert.ok(html.includes("manifest.webmanifest?v=7.3.6"), "HTML debe solicitar el manifiesto 7.3.6");
-assert.ok(html.includes("Mi Segundo Cerebro 7.3.6"), "La interfaz debe mostrar 7.3.6");
+assert.ok(html.includes("manifest.webmanifest?v=7.3.7"), "HTML debe solicitar el manifiesto 7.3.7");
+assert.ok(html.includes("Mi Segundo Cerebro 7.3.7"), "La interfaz debe mostrar 7.3.7");
 assert.ok(html.includes("register('/sw.js'"), "Debe registrar el Service Worker raíz");
-assert.ok(sw.includes('msb-shell-v7-3-6'), "Debe cambiar el namespace de caché");
+assert.ok(sw.includes('msb-shell-v7-3-7'), "Debe cambiar el namespace de caché");
 assert.ok(sw.includes('for (const path of ["/", "/index.html"])'), "La raíz y el HTML deben ser recursos obligatorios");
 assert.ok(sw.includes("await caches.delete(CACHE_NAME)"), "Debe limpiar caché nueva si falla instalación");
 assert.ok(sw.includes('fetch(req, { cache: "no-store" })'), "Navegación y código deben consultar red");
@@ -19,7 +19,7 @@ assert.equal(manifest.id, "/", "La identidad PWA de producción debe permanecer 
 assert.equal(manifest.start_url, "/", "La URL inicial de producción debe permanecer estable");
 assert.equal(manifest.scope, "/", "El alcance PWA debe permanecer estable");
 for (const icon of [...manifest.icons, ...testManifest.icons]) {
-  assert.ok(icon.src.includes("v=7.3.6"), "Todos los iconos deben usar la versión actual");
+  assert.ok(icon.src.includes("v=7.3.7"), "Todos los iconos deben usar la versión actual");
   assert.equal(icon.type, "image/png", "Los manifiestos deben usar PNG compatible");
 }
 assert.ok(manifest.icons.some(icon => icon.sizes === "192x192"), "Debe existir icono de 192 px");
@@ -32,7 +32,7 @@ assert.ok(html.includes("Hay una actualización de MSB lista"), "La actualizaci�
 assert.ok(html.includes("const timeRegex=/(\\d{3,4}|"), "El parser debe reconocer horas militares compactas");
 assert.ok(html.includes('event === "PASSWORD_RECOVERY"'), "Debe conservar la recuperación de contraseña");
 assert.ok(html.includes("cloudUploadTasks"), "Debe conservar la sincronización de tareas");
-assert.ok(html.includes('app_version:"7.3.6"'), "La telemetría debe reportar la versión publicada");
+assert.ok(html.includes('app_version:"7.3.7"'), "La telemetría debe reportar la versión publicada");
 assert.ok(html.includes("<time>${escapeCalendarText(x.time)}</time>"), "El calendario debe escapar las horas antes de insertarlas en HTML");
 assert.doesNotMatch(html, /<time>\$\{x\.time\}<\/time>/, "No debe insertar horas sincronizadas sin escapar");
 assert.ok(html.includes("No pintar datos ni URLs firmadas de una cuenta anterior."), "La carga de grabaciones debe detenerse si cambia la cuenta durante la solicitud de URL firmada");
@@ -61,4 +61,12 @@ assert.ok(html.includes("const sameScheduleContext=()=>analysisGeneration===msbA
 assert.ok(html.includes("const sameStudyContext=()=>analysisGeneration===msbAccountContextGeneration"), "El análisis de temarios debe invalidarse al cambiar de cuenta");
 assert.ok(html.includes("const sameCaptureContext=()=>analysisGeneration===msbAccountContextGeneration"), "La captura universal debe invalidarse al cambiar de cuenta");
 assert.ok(html.includes("const sameSaveContext=()=>saveGeneration===msbAccountContextGeneration"), "Guardar archivos debe validar la cuenta propietaria");
+
+assert.ok(html.includes('id="msbExportBackup"'), "Debe ofrecer descarga de respaldo por cuenta");
+assert.ok(html.includes('id="msbImportBackup"'), "Debe permitir restaurar un respaldo de cuenta");
+assert.ok(html.includes('format:"msb-backup",version:1'), "El respaldo debe tener un formato y versión identificables");
+assert.ok(html.includes('payload.userId!==userId'), "No debe restaurar datos de otra cuenta");
+assert.ok(html.includes("msbMergeBackupRecords(current,validation.data[key])"), "La restauración debe combinar sin sobrescribir datos existentes");
+assert.ok(html.includes("msb_task_deletions"), "El respaldo debe conservar las colas de borrado para evitar resucitar registros");
+assert.ok(html.includes("navigator.storage.persist()"), "Debe permitir solicitar almacenamiento persistente");
 console.log("MSB stability static checks: OK");
