@@ -32,6 +32,7 @@ assert.ok(html.includes("Hay una actualización de MSB lista"), "La actualizaci�
 assert.ok(html.includes("const timeRegex=/(\\d{3,4}|"), "El parser debe reconocer horas militares compactas");
 assert.ok(html.includes('event === "PASSWORD_RECOVERY"'), "Debe conservar la recuperación de contraseña");
 assert.ok(html.includes("cloudUploadTasks"), "Debe conservar la sincronización de tareas");
+assert.ok(html.includes('app_version:"7.3.5"'), "La telemetría debe reportar la versión publicada");
 assert.ok(html.includes("<time>${escapeCalendarText(x.time)}</time>"), "El calendario debe escapar las horas antes de insertarlas en HTML");
 assert.doesNotMatch(html, /<time>\$\{x\.time\}<\/time>/, "No debe insertar horas sincronizadas sin escapar");
 assert.ok(html.includes("No pintar datos ni URLs firmadas de una cuenta anterior."), "La carga de grabaciones debe detenerse si cambia la cuenta durante la solicitud de URL firmada");
