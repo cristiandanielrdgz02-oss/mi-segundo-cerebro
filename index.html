@@ -3377,7 +3377,25 @@ $('saveMasterContent').onclick=async()=>{
   }else if(destination==='agenda'){
    const rows=Array.isArray(result.schedule)?result.schedule:[];if(rows.length){rows.forEach(c=>{const days=msbNormalizeScheduleDays(c.day||'');(days.length?days:['']).forEach(day=>classes.push({id:Date.now()+Math.random(),client_uid:crypto.randomUUID?crypto.randomUUID():'msbclass-'+Date.now(),name:String(c.name||title),day,start:msbNormalizeScheduleTime(c.start||''),end:msbNormalizeScheduleTime(c.end||''),type:c.modality||'Por confirmar'}));});write('msb_classes',classes);renderClasses();scheduleCloudSync(100);showTab('agenda');}else{msbAlert('No se detectaron sesiones de horario con datos suficientes. El archivo quedó conservado en Biblioteca para revisión.');showTab('agenda');}
   }
-  renderMSBLibrary();$('masterReview').classList.add('hidden');$('masterStatus').textContent='Se guardaron '+saved+' archivo(s). '+(cloudUser?'Se solicitará sincronización de los registros compatibles.':'Los originales permanecen en este dispositivo.');$('masterFiles').value='';$('masterFileInfo').textContent='Archivos guardados correctamente.';masterSelectedFiles=[];masterAnalysis=null;
+  renderMSBLibrary();
+  $('masterReview').classList.add('hidden');
+  $('masterStatus').textContent='Guardado local confirmado: '+saved+' archivo(s). Preparando sincronización…';
+  $('masterFiles').value='';
+  $('masterFileInfo').textContent='Archivos guardados localmente. Verificando copia en la nube…';
+  masterSelectedFiles=[];masterAnalysis=null;
+  if(cloudUser){
+   await cloudSyncAll();
+   if(!sameSaveContext())return;
+   const syncedDocs=readForUser('msb_file_library',[],saveOwner);
+   const savedIds=new Set(docs.map(d=>String(d.client_uid||d.id)));
+   const pending=syncedDocs.filter(d=>savedIds.has(String(d.client_uid||d.id))&&!d.storage_path);
+   if(pending.length)throw new Error('Los archivos se guardaron en este dispositivo, pero '+pending.length+' aún no tienen copia confirmada en la nube. Conserva este dispositivo y revisa el estado de sincronización.');
+   $('masterStatus').textContent='Guardado y sincronización verificados: '+saved+' archivo(s) disponibles en tu Biblioteca.';
+   $('masterFileInfo').textContent='Copia local y copia privada en la nube verificadas.';
+  }else{
+   $('masterStatus').textContent='Guardado local confirmado: '+saved+' archivo(s). Inicia sesión para sincronizarlos con otros dispositivos.';
+   $('masterFileInfo').textContent='Originales guardados en este dispositivo.';
+  }
  }catch(err){if(sameSaveContext())$('masterStatus').textContent='No se pudieron guardar todos los archivos: '+err.message;}
 };
 renderMSBLibrary();
