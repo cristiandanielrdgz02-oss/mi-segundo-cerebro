@@ -1,12 +1,12 @@
-/* MSB production PWA update strategy — 7.3.5 */
-const CACHE_NAME = "msb-shell-v7-3-5";
+/* MSB production PWA update strategy — 7.3.6 */
+const CACHE_NAME = "msb-shell-v7-3-6";
 const APP_SHELL = [
   "/", "/index.html",
-  "/manifest.webmanifest?v=7.3.5",
-  "/icons/icon-192.svg?v=7.3.5",
-  "/icons/icon-512.svg?v=7.3.5",
-  "/icons/icon-192.png?v=7.3.5",
-  "/icons/icon-512.png?v=7.3.5"
+  "/manifest.webmanifest?v=7.3.6",
+  "/icons/icon-192.svg?v=7.3.6",
+  "/icons/icon-512.svg?v=7.3.6",
+  "/icons/icon-192.png?v=7.3.6",
+  "/icons/icon-512.png?v=7.3.6"
 ];
 
 self.addEventListener("install", event => {
