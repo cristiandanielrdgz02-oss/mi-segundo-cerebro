@@ -94,6 +94,10 @@ assert.ok(extendedSync.includes("no está disponible en este dispositivo ni tien
 const syncAll = html.slice(html.indexOf("async function cloudSyncAll()"), html.indexOf(String.fromCharCode(10)+"function scheduleCloudSync"));
 assert.ok(syncAll.includes("const contextGeneration=msbAccountContextGeneration;"), "La sincronización general debe capturar la generación de cuenta");
 assert.ok(syncAll.includes("const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;"), "La sincronización general debe descartar una ejecución de sesión anterior");
+assert.ok(html.includes("eliminación(es) de tareas pendientes de confirmar en la nube"), "No debe informar sincronización completa si quedan eliminaciones de tareas sin confirmar");
+assert.ok(html.includes("eliminación(es) de horarios pendientes de confirmar en la nube"), "No debe informar sincronización completa si quedan eliminaciones de horarios sin confirmar");
+assert.ok(html.includes("eliminación(es) de exámenes pendientes de confirmar en la nube"), "No debe informar sincronización completa si quedan eliminaciones de exámenes sin confirmar");
+assert.ok(html.includes("eliminación(es) de archivos pendientes de confirmar en la nube"), "No debe informar sincronización completa si quedan eliminaciones de archivos sin confirmar");
 const academicSync = html.slice(html.indexOf("async function cloudSyncAcademicData"), html.indexOf(String.fromCharCode(10)+"async function cloudUploadTaskEvidence"));
 assert.ok(academicSync.includes("const contextGeneration=msbAccountContextGeneration;"), "La sincronización académica debe capturar la generación de cuenta");
 assert.ok(academicSync.includes("if(!isCurrent())return;"), "Las operaciones académicas deben detenerse cuando cambia la generación de sesión");
