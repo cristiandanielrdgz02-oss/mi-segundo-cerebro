@@ -2488,10 +2488,13 @@ function msbNormalizeScheduleRows(classes,source){
 const MSB_AI_ENDPOINT_KEY="msb_ai_endpoint_v1";
 function msbAIEndpoint(){return String(MSB7_AI_ENDPOINT||"").trim().replace(/\/+$/,"");}
 function setMSBAIStatus(label,ok=false){const b=$("aiStatus"),m=$("aiMessage");if(b){b.textContent=label;b.className=ok?"pill":"pill amber";}if(m)m.textContent=ok?"Servicio de IA disponible. El procesamiento se realiza en la nube.":label;}
-async function msbAuthToken(){
+async function msbAuthToken(expectedUserId=cloudUser?.id){
   if(!cloudClient)throw new Error("No se pudo inicializar Supabase.");
+  if(!expectedUserId)throw new Error("Inicia sesión en tu cuenta MSB antes de usar la IA.");
   const {data,error}=await cloudClient.auth.getSession();
   if(error)throw error;
+  const sessionUserId=data.session?.user?.id||null;
+  if(sessionUserId!==expectedUserId||cloudUser?.id!==expectedUserId)throw new Error("La cuenta cambió durante la operación. Vuelve a intentarlo desde tu sesión actual.");
   const token=data.session?.access_token;
   if(!token)throw new Error("Inicia sesión en tu cuenta MSB antes de usar la IA.");
   return token;
@@ -2502,14 +2505,17 @@ function dataUrlParts(dataUrl){
   return {mimeType:m[1],data:m[2]};
 }
 async function callMSBCloudAI({mode,instruction,imageData=null,imageDatas=null,sourceText=""}){
-  const endpoint=msbAIEndpoint();
+  const endpoint=msbAIEndpoint(),userId=cloudUser?.id||null;
   if(!endpoint)throw new Error("El servicio de IA todavía no está configurado. Falta publicar el Worker de Cloudflare.");
-  const token=await msbAuthToken();
+  if(!userId)throw new Error("Inicia sesión en tu cuenta MSB antes de usar la IA.");
+  const token=await msbAuthToken(userId);
+  if(cloudUser?.id!==userId)throw new Error("La cuenta cambió antes de enviar el material a la IA.");
   const images=(imageDatas|| (imageData?[imageData]:[])).map(dataUrlParts);
   const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),70000);const startedAt=Date.now();
   let response;try{response=await fetch(endpoint+"/analyze",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({mode,instruction,images,sourceText}),signal:controller.signal});}
   catch(fetchError){void msb7SendTelemetry("api_error","error","ai_analyze",null,Date.now()-startedAt);if(fetchError.name==='AbortError')throw new Error('La solicitud tardó demasiado. Tu material sigue disponible; vuelve a intentarlo.');throw fetchError;}finally{clearTimeout(timeout);}
   let payload={};try{payload=await response.json();}catch{}
+  if(cloudUser?.id!==userId)throw new Error("La cuenta cambió durante el análisis. El resultado anterior se descartó.");
   if(!response.ok){
     void msb7SendTelemetry("api_error",response.status>=500?"error":"warning","ai_analyze",response.status,Date.now()-startedAt);
     if(payload.quota){
@@ -2528,13 +2534,16 @@ async function callMSBCloudAI({mode,instruction,imageData=null,imageDatas=null,s
   return payload.result;
 }
 async function transcribeMSBAudio(blob){
-  const token=await msbAuthToken();
+  const userId=cloudUser?.id||null,token=await msbAuthToken(userId);
+  if(cloudUser?.id!==userId)throw new Error("La cuenta cambió antes de transcribir el audio.");
   if(blob.size>20*1024*1024)throw new Error("La grabación supera 20 MB. Para transcribir clases largas, la dividiremos en fragmentos en una siguiente mejora.");
   const dataUrl=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(",")[1]||"");r.onerror=()=>reject(new Error("No se pudo preparar el audio."));r.readAsDataURL(blob);});
+  if(cloudUser?.id!==userId)throw new Error("La cuenta cambió durante la preparación del audio.");
   const startedAt=Date.now();let response;
   try{response=await fetch(msbAIEndpoint()+"/transcribe",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({mimeType:blob.type||"audio/webm",data:dataUrl})});}
   catch(fetchError){void msb7SendTelemetry("api_error","error","audio_transcribe",null,Date.now()-startedAt);throw fetchError;}
   const payload=await response.json().catch(()=>({}));
+  if(cloudUser?.id!==userId)throw new Error("La cuenta cambió durante la transcripción. El resultado se descartó.");
   if(!response.ok){void msb7SendTelemetry("api_error",response.status>=500?"error":"warning","audio_transcribe",response.status,Date.now()-startedAt);throw new Error(payload.error||("Transcripción respondió HTTP "+response.status));}
   if(payload.usage){window.msbAIUsage=payload.usage;const usageMessage=$("aiMessage");if(usageMessage)usageMessage.textContent="Uso mensual de IA: "+payload.usage.used+"/"+payload.usage.limit+" análisis · "+payload.usage.remaining+" disponibles.";}
   return payload.text||"";
