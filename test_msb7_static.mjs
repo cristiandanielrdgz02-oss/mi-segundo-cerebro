@@ -112,10 +112,12 @@ assert.ok(html.includes("eliminación(es) de archivos pendientes de confirmar en
 const academicSync = html.slice(html.indexOf("async function cloudSyncAcademicData"), html.indexOf(String.fromCharCode(10)+"async function cloudUploadTaskEvidence"));
 assert.ok(academicSync.includes("const contextGeneration=msbAccountContextGeneration;"), "La sincronización académica debe capturar la generación de cuenta");
 assert.ok(academicSync.includes("if(!isCurrent())return;"), "Las operaciones académicas deben detenerse cuando cambia la generación de sesión");
+assert.ok(academicSync.includes("if(isClassTombstoned(c,userId))continue;"), "Un horario eliminado mientras espera una respuesta no debe volver a subirse");
 const recordingsLoader = html.slice(html.indexOf("async function loadCloudRecordings"), html.indexOf(String.fromCharCode(10)+'$("uploadExistingAudio")'));
 assert.ok(recordingsLoader.includes("const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;"), "Las grabaciones deben validar la generación de sesión, no solo el UUID de cuenta");
 const taskUpload = html.slice(html.indexOf("async function cloudUploadTasks"), html.indexOf(String.fromCharCode(10)+"async function cloudDownloadTasks"));
 assert.ok(taskUpload.includes("const contextGeneration=msbAccountContextGeneration;"), "La subida de tareas debe invalidarse con el contexto de sesión");
+assert.ok(taskUpload.includes("if (isTaskTombstoned(t,userId)) continue;"), "Una tarea eliminada mientras espera una respuesta no debe volver a subirse");
 const subjectResolver = html.slice(html.indexOf("async function ensureCloudSubject"), html.indexOf(String.fromCharCode(10)+"const msbWeekdayToNumber"));
 assert.ok(subjectResolver.includes("const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;"), "La resolución de materias debe invalidarse al cambiar la sesión");
 const taskDownload = html.slice(html.indexOf("async function cloudDownloadTasks"), html.indexOf(String.fromCharCode(10)+"async function cloudSyncExtendedData"));
