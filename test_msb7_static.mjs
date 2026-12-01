@@ -75,6 +75,7 @@ assert.ok(html.includes("conserva este dispositivo hasta entonces"), "Debe adver
 assert.ok(html.includes("no tienen copia confirmada en la nube"), "La exportación debe advertir de archivos originales pendientes de sincronización");
 assert.ok(html.includes("let msb7AdminCheckGeneration = 0;"), "Las consultas administrativas deben tener una generación");
 assert.ok(html.includes("msb7AdminCheckInFlightUserId===userId"), "No debe duplicar consultas administrativas simultáneas para la misma cuenta");
+assert.ok(html.includes("msb7AdminCheckInFlightContextGeneration===contextGeneration"), "Una sesión nueva de la misma cuenta debe poder iniciar su propia consulta administrativa");
 assert.ok(html.includes("if(!isCurrent())return false;"), "Las respuestas administrativas obsoletas deben descartarse");
 assert.ok(html.includes("El Worker devolvió métricas administrativas incompletas."), "El panel debe validar el contrato del Worker antes de pintar métricas");
 assert.ok(html.includes("setTimeout(()=>controller.abort(),15000)"), "La consulta administrativa debe tener un límite de espera para no quedar bloqueada indefinidamente");
