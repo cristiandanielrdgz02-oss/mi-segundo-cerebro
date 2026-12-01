@@ -1471,12 +1471,13 @@ async function cloudSyncExtendedData(userId){
   if(!isCurrent())return;
   if(quizError)throw quizError;
   if(!isCurrent())return;
-  const deletedQuizIds=new Set(quizDeletes.map(d=>d.client_uid));
-  const quizRemote=(remoteQuizzes||[]).filter(r=>!deletedQuizIds.has(r.client_uid)).map(r=>({id:r.client_uid,client_uid:r.client_uid,title:r.title,subject:r.subject||'',questions:Array.isArray(r.payload?.questions)?r.payload.questions:[],lastScore:r.payload?.lastScore??null,lastAttemptAt:r.payload?.lastAttemptAt||null,createdAt:r.created_at,updatedAt:r.updated_at}));
+  const latestQuizDeletes=readForUser('msb_quiz_deletions',[],userId);
+  const latestDeletedQuizIds=new Set(latestQuizDeletes.map(d=>d.client_uid));
+  const quizRemote=(remoteQuizzes||[]).filter(r=>!latestDeletedQuizIds.has(r.client_uid)).map(r=>({id:r.client_uid,client_uid:r.client_uid,title:r.title,subject:r.subject||'',questions:Array.isArray(r.payload?.questions)?r.payload.questions:[],lastScore:r.payload?.lastScore??null,lastAttemptAt:r.payload?.lastAttemptAt||null,createdAt:r.created_at,updatedAt:r.updated_at}));
   const currentLocalQuizzes=readForUser('msb_quizzes',[],userId);
-  const liveQuizzes=currentLocalQuizzes.filter(q=>!deletedQuizIds.has(q.client_uid||q.id));
+  const liveQuizzes=currentLocalQuizzes.filter(q=>!latestDeletedQuizIds.has(q.client_uid||q.id));
   quizzes=msbMergeAcademicRecords(quizRemote,liveQuizzes,quizSyncSnapshot)
-    .filter(q=>!pendingQuizDeletes.some(d=>d.client_uid===q.client_uid));
+    .filter(q=>!latestDeletedQuizIds.has(q.client_uid||q.id));
   writeForUser('msb_quizzes',quizzes,userId);
   renderQuizList();
 
