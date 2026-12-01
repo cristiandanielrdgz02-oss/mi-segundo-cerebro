@@ -86,6 +86,10 @@ const extendedSync = html.slice(html.indexOf("async function cloudSyncExtendedDa
 assert.ok(extendedSync.includes("const contextGeneration=msbAccountContextGeneration;"), "La sincronización extendida debe capturar el contexto de cuenta que la inició");
 assert.ok(extendedSync.includes("const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;"), "La sincronización extendida debe invalidarse al cambiar de cuenta aunque se vuelva a la cuenta anterior");
 assert.ok(extendedSync.includes("if(!isCurrent())return;"), "Las operaciones de Biblioteca deben detenerse después de respuestas obsoletas");
+assert.ok(extendedSync.includes("const quizSyncSnapshot=JSON.parse(JSON.stringify(localQuizzes));"), "La sincronización de exámenes debe comparar una copia base antes de combinar respuestas remotas");
+assert.ok(extendedSync.includes("msbMergeAcademicRecords(quizRemote,liveQuizzes,quizSyncSnapshot)"), "Las ediciones locales de exámenes durante la sincronización deben prevalecer");
+assert.ok(extendedSync.includes("const transcriptSyncSnapshot=JSON.parse(JSON.stringify(localTranscripts));"), "La sincronización de transcripciones debe conservar una copia base");
+assert.ok(extendedSync.includes("msbMergeAcademicRecords(transcriptRemote,currentLocalTranscripts,transcriptSyncSnapshot)"), "Las ediciones locales de transcripciones durante la sincronización deben prevalecer");
 assert.ok(extendedSync.includes("cached.owner!==userId"), "Un original local de otra cuenta nunca debe sustituir el archivo privado de la cuenta actual");
 assert.ok(extendedSync.includes("No se sobrescribió para proteger los datos"), "La recuperación no debe sobrescribir un original local con propietario distinto o no verificable");
 assert.ok(extendedSync.includes("blob.size!==Number(row.size_bytes)"), "La recuperación debe detectar originales incompletos antes de guardarlos");
