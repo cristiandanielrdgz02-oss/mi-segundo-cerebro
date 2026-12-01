@@ -1067,7 +1067,7 @@ async function cloudProcessDeletions(userId) {
       let q = cloudClient.from("tasks").delete().eq("user_id", userId);
       if (taskId) q = q.eq("id", taskId);
       else if (item.client_uid) q = q.eq("client_uid", item.client_uid);
-      else continue;
+      else throw new Error("La eliminación pendiente no tiene un identificador verificable; se conservará para revisión.");
       const { error } = await q;
       if (error) throw error;
       const localNow = readForUser('msb_tasks', [], userId).filter(t => !matchesDeletion(t, item));
@@ -1152,7 +1152,7 @@ async function cloudSyncAcademicData(userId){
       let q=cloudClient.from('class_schedule').delete().eq('user_id',userId);
       if(item.cloudId) q=q.eq('id',item.cloudId);
       else if(item.client_uid) q=q.eq('client_uid',item.client_uid);
-      else continue;
+      else throw new Error("La eliminación pendiente de horario no tiene un identificador verificable; se conservará para revisión.");
       const {error}=await q;if(!isCurrent())return;if(error)throw error;
       // Confirmar que Supabase ya no conserva la sesión antes de retirar el tombstone.
       let verify=cloudClient.from('class_schedule').select('id').eq('user_id',userId);
