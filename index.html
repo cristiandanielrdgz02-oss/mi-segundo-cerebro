@@ -1540,8 +1540,9 @@ async function cloudSyncExtendedData(userId){
     }else{doc.storage_path=row.storage_path;doc.owner=userId;}
     const cached=await getMSBOriginal(doc.id).catch(()=>null);
     if(!isCurrent())return;
-    // Un original local solo cuenta como recuperado si pertenece a esta cuenta.
-    if(!cached?.blob||cached.owner!==userId){
+    // Nunca sobrescribir un original local cuyo propietario no coincida.
+    if(cached?.blob&&cached.owner!==userId)throw new Error("El original "+(row.file_name||row.client_uid)+" ya existe localmente con un propietario distinto o no verificable. No se sobrescribió para proteger los datos.");
+    if(!cached?.blob){
       if(!row.storage_path)throw new Error("El archivo "+(row.file_name||row.client_uid)+" no tiene una ruta de almacenamiento recuperable.");
       const {data:signed,error:signedError}=await cloudClient.storage.from('msb-files').createSignedUrl(row.storage_path,3600);
       if(!isCurrent())return;
