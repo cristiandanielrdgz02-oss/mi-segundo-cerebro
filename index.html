@@ -877,15 +877,20 @@ function msbClearAccountTransientState() {
   scheduleRowsDraft = [];
   ocrSelectedFile = null;
   ocrEvidenceData = null;
+  scheduleImageFile = null;
   window.msbStudySourceText = "";
   window.msbCloudRecordingsCache = [];
   msb7AdminAuthorizedUserId = null;
 
-  for (const id of ["masterFiles","studyFiles","studyCamera","voiceTranscript","voiceTranscriptSearch","studyOutlineText","masterTitle","masterSubject","masterExtract"]) {
+  for (const id of ["masterFiles","studyFiles","studyCamera","voiceTranscript","voiceTranscriptSearch","studyOutlineText","masterTitle","masterSubject","masterExtract","ocrImage","ocrCamera","scheduleImage","scheduleCamera"]) {
     const el = document.getElementById(id);
     if (el && "value" in el) el.value = "";
   }
-  for (const id of ["masterReview","studyOutlineReview","scheduleReview"]) document.getElementById(id)?.classList.add("hidden");
+  for (const id of ["masterReview","studyOutlineReview","scheduleReview","ocrReview","ocrProgressWrap"]) document.getElementById(id)?.classList.add("hidden");
+  for (const id of ["ocrPreview","ocrTaskList","schedulePreview","scheduleRows","markers","recordings"]) {
+    const el = document.getElementById(id);
+    if (el) el.replaceChildren();
+  }
   const textDefaults = {
     masterFileInfo: "Aún no has seleccionado archivos.",
     studyFileInfo: "Ninguna imagen seleccionada.",
@@ -2508,14 +2513,15 @@ async function callMSBCloudAI({mode,instruction,imageData=null,imageDatas=null,s
   const endpoint=msbAIEndpoint(),userId=cloudUser?.id||null;
   if(!endpoint)throw new Error("El servicio de IA todavía no está configurado. Falta publicar el Worker de Cloudflare.");
   if(!userId)throw new Error("Inicia sesión en tu cuenta MSB antes de usar la IA.");
+  const accountGeneration=msbAccountContextGeneration;
   const token=await msbAuthToken(userId);
-  if(cloudUser?.id!==userId)throw new Error("La cuenta cambió antes de enviar el material a la IA.");
+  if(cloudUser?.id!==userId||msbAccountContextGeneration!==accountGeneration)throw new Error("La cuenta cambió antes de enviar el material a la IA.");
   const images=(imageDatas|| (imageData?[imageData]:[])).map(dataUrlParts);
   const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),70000);const startedAt=Date.now();
   let response;try{response=await fetch(endpoint+"/analyze",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({mode,instruction,images,sourceText}),signal:controller.signal});}
   catch(fetchError){void msb7SendTelemetry("api_error","error","ai_analyze",null,Date.now()-startedAt);if(fetchError.name==='AbortError')throw new Error('La solicitud tardó demasiado. Tu material sigue disponible; vuelve a intentarlo.');throw fetchError;}finally{clearTimeout(timeout);}
   let payload={};try{payload=await response.json();}catch{}
-  if(cloudUser?.id!==userId)throw new Error("La cuenta cambió durante el análisis. El resultado anterior se descartó.");
+  if(cloudUser?.id!==userId||msbAccountContextGeneration!==accountGeneration)throw new Error("La cuenta cambió durante el análisis. El resultado anterior se descartó.");
   if(!response.ok){
     void msb7SendTelemetry("api_error",response.status>=500?"error":"warning","ai_analyze",response.status,Date.now()-startedAt);
     if(payload.quota){
@@ -2534,16 +2540,16 @@ async function callMSBCloudAI({mode,instruction,imageData=null,imageDatas=null,s
   return payload.result;
 }
 async function transcribeMSBAudio(blob){
-  const userId=cloudUser?.id||null,token=await msbAuthToken(userId);
-  if(cloudUser?.id!==userId)throw new Error("La cuenta cambió antes de transcribir el audio.");
+  const userId=cloudUser?.id||null,accountGeneration=msbAccountContextGeneration,token=await msbAuthToken(userId);
+  if(cloudUser?.id!==userId||msbAccountContextGeneration!==accountGeneration)throw new Error("La cuenta cambió antes de transcribir el audio.");
   if(blob.size>20*1024*1024)throw new Error("La grabación supera 20 MB. Para transcribir clases largas, la dividiremos en fragmentos en una siguiente mejora.");
   const dataUrl=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(",")[1]||"");r.onerror=()=>reject(new Error("No se pudo preparar el audio."));r.readAsDataURL(blob);});
-  if(cloudUser?.id!==userId)throw new Error("La cuenta cambió durante la preparación del audio.");
+  if(cloudUser?.id!==userId||msbAccountContextGeneration!==accountGeneration)throw new Error("La cuenta cambió durante la preparación del audio.");
   const startedAt=Date.now();let response;
   try{response=await fetch(msbAIEndpoint()+"/transcribe",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({mimeType:blob.type||"audio/webm",data:dataUrl})});}
   catch(fetchError){void msb7SendTelemetry("api_error","error","audio_transcribe",null,Date.now()-startedAt);throw fetchError;}
   const payload=await response.json().catch(()=>({}));
-  if(cloudUser?.id!==userId)throw new Error("La cuenta cambió durante la transcripción. El resultado se descartó.");
+  if(cloudUser?.id!==userId||msbAccountContextGeneration!==accountGeneration)throw new Error("La cuenta cambió durante la transcripción. El resultado se descartó.");
   if(!response.ok){void msb7SendTelemetry("api_error",response.status>=500?"error":"warning","audio_transcribe",response.status,Date.now()-startedAt);throw new Error(payload.error||("Transcripción respondió HTTP "+response.status));}
   if(payload.usage){window.msbAIUsage=payload.usage;const usageMessage=$("aiMessage");if(usageMessage)usageMessage.textContent="Uso mensual de IA: "+payload.usage.used+"/"+payload.usage.limit+" análisis · "+payload.usage.remaining+" disponibles.";}
   return payload.text||"";
