@@ -49,3 +49,15 @@ Este documento conserva el historial de evaluaciones. Los porcentajes son **esti
 5. Completar Capacitor/Android, AAB firmado, política de privacidad, Data Safety, ficha de tienda y pruebas físicas.
 
 **Cambios de esta ejecución:** solo se amplió este registro acumulado en la rama del PR #22. No se modificó código de producción, Worker, secretos, credenciales ni Supabase; no se fusionó ni desplegó nada.
+
+
+## 2026-12-01 — auditoría de persistencia de órdenes de borrado (14:12, Honduras)
+
+- **Madurez del producto: 72/100.** Se conserva la evaluación: PR #22 ya está integrado en main y sus salvaguardas de respaldo/sincronización están en producción; aún faltan pruebas físicas en Android y entre dispositivos, revisión de Worker/CSP y pruebas ZIP adversariales.
+- **Preparación para Google Play: 18/100.** Sin cambio: no se ha demostrado un AAB Android firmado/reproducible, pruebas nativas, ficha Play Console, Data Safety ni política de privacidad.
+- **Hallazgo nuevo:** las colas de eliminación usaban `writeForUser()`, que absorbe excepciones de `localStorage`. Los flujos de tareas, horarios, exámenes y Biblioteca podían quitar el registro local aunque la tombstone no se hubiera guardado.
+- **Corrección propuesta en PR separado:** verificar la persistencia de todas las tombstones antes de quitar datos locales o eliminar el original de Biblioteca; abortar la acción si la cuenta cambia o el almacenamiento falla. Se añade prueba de cuota agotada, deduplicación y orden de operaciones.
+- **Producción:** `main` en `b1ea4a647875382df79d380a76824801e43cf49e`; CI [46734983552](https://github.com/cristiandanielrdgz02-oss/mi-segundo-cerebro/actions/runs/46734983552) exitoso.
+- **Pendientes:** ejecutar el nuevo CI, validar borrado en dos dispositivos, completar Android/Capacitor y revisar CSP/Worker por separado.
+
+**Regla de seguridad:** no fusionar ni desplegar automáticamente. No se modifican Worker, secretos, credenciales, políticas, tablas ni datos de Supabase.
