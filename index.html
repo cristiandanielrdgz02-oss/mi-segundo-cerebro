@@ -1498,6 +1498,9 @@ async function cloudSyncExtendedData(userId){
     doc.client_uid=doc.client_uid||doc.id||msbNewUid();
     const local=await getMSBOriginal(doc.id).catch(()=>null);
     if(!isCurrent())return;
+    if(!doc.storage_path && (!local?.blob || local.owner!==userId)){
+      throw new Error("El original "+(doc.name||doc.client_uid)+" no está disponible en este dispositivo ni tiene una copia registrada en la nube. Conserva el dispositivo o respaldo original.");
+    }
     if(!doc.storage_path && local?.blob && local.owner===userId){
       const cleanName=String(doc.name||'archivo').replace(/[^a-zA-Z0-9._-]+/g,'_').slice(0,100)||'archivo';
       const path=userId+'/'+doc.client_uid+'/'+cleanName;
