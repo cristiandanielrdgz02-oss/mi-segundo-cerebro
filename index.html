@@ -2388,7 +2388,6 @@ async function loadCloudRecordings(userId = cloudUser?.id){
   box.innerHTML="";
   const {data,error}=await cloudClient.from("voice_recordings").select("*").eq("user_id",userId).order("created_at",{ascending:false});
   if(!isCurrent())return;
-  if(!isCurrent())return;
   if(error){box.innerHTML='<p class="muted small">No se pudieron cargar las grabaciones: '+escapeHtml(error.message)+'</p>';return;}
   window.msbCloudRecordingsCache=data||[];renderVoiceRail();
   box.innerHTML="";
