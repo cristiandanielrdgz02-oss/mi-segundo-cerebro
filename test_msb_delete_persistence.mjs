@@ -39,4 +39,6 @@ for(const [label,marker,after] of [
   const start=html.indexOf(marker),end=html.indexOf(after,start);
   assert.ok(start>=0&&end>start,"La cola de "+label+" debe verificarse antes de quitar el registro local");
 }
+const accountGuards=[...html.matchAll(/if\\(\\(cloudUser\\?\\.id\\|\\|null\\)!==deletionUserId\\)/g)];
+assert.equal(accountGuards.length,4,"Los cuatro flujos deben abortar si la cuenta cambia mientras se confirma la eliminación");
 console.log("MSB deletion tombstone persistence checks: OK");
