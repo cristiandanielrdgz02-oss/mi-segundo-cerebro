@@ -3078,8 +3078,8 @@ $("msbExportBackup")?.addEventListener("click",()=>{
   const count=Object.values(data).reduce((sum,items)=>sum+items.length,0);
   const pendingOriginals=msbBackupPendingOriginalCount(data.msb_file_library);
   const fileWarning=pendingOriginals
-   ? " Atención: "+pendingOriginals+" archivo(s) original(es) aún no tienen copia confirmada en la nube. Conecta MSB y espera la sincronización; conserva este dispositivo hasta entonces."
-   : " Los originales de Biblioteca registrados tienen ruta privada en la nube y podrán recuperarse al sincronizar.";
+   ? " Atención: "+pendingOriginals+" archivo(s) original(es) aún no tienen una copia registrada en la nube. Conecta MSB y espera la sincronización; conserva este dispositivo hasta entonces."
+   : " Los originales de Biblioteca tienen una ruta privada registrada en la nube. La integridad se comprobará al recuperarlos mediante sincronización.";
   msbBackupStatus("Respaldo descargado. Incluye "+count+" registros de tu cuenta. Guarda una copia fuera de este dispositivo."+fileWarning);
  }catch(error){msbBackupStatus("No se pudo crear el respaldo: "+(error?.message||error),true);}
 });
