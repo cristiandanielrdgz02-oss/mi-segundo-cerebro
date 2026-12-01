@@ -15,7 +15,7 @@ const source = [
   declaration("msbValidateBackupPayload"),
   declaration("msbBackupPendingOriginalCount")
 ].join("\n");
-const api = vm.runInNewContext("(() => { " + source + "; return { msbMergeBackupRecords, msbValidateBackupPayload }; })()");
+const api = vm.runInNewContext("(() => { " + source + "; return { msbMergeBackupRecords, msbValidateBackupPayload, msbBackupPendingOriginalCount }; })()");
 const keys = ["msb_tasks", "msb_classes", "msb_topics", "msb_quizzes", "msb_voice_transcripts", "msb_file_library", "msb_task_deletions"];
 
 {
