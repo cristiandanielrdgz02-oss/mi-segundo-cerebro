@@ -135,6 +135,9 @@ assert.ok(html.includes("if(ext==='zip')"), "La captura debe extraer documentos 
 assert.ok(html.includes("entry.unsafeOriginalName||entry.name"), "El lector ZIP debe validar el nombre original de cada entrada");
 assert.ok(html.includes("expanded>150*1024*1024"), "La extracción de documentos ZIP debe limitar el tamaño expandido real");
 assert.ok(html.includes("filesProcessed:processed"), "El análisis debe informar cuántos documentos del ZIP se procesaron");
+assert.ok(html.includes("entry._data?.uncompressedSize"), "La extracción ZIP debe rechazar tamaños declarados excesivos antes de inflar archivos");
+assert.ok(html.includes("sin texto extraíble"), "El contador ZIP no debe incluir archivos sin texto extraíble");
+assert.ok(html.includes("if(!/\\.(pdf|docx|xlsx|xls|pptx|txt|md|csv|rtf)$/i.test(extName))"), "La extracción ZIP debe descartar extensiones no admitidas antes de descomprimirlas");
 assert.ok(html.includes('entry.name==="msb-package.json"'), "El ZIP debe exigir un manifiesto MSB único en la raíz");
 assert.ok(html.includes("entries.length>500"), "El lector ZIP debe limitar el número de archivos");
 assert.ok(html.includes("expanded>200*1024*1024"), "El lector ZIP debe limitar el tamaño expandido");
