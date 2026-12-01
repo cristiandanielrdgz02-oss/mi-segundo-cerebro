@@ -30,7 +30,24 @@ const keyForUser=(key,userId)=>key+"::"+userId;
 }
 assert.throws(()=>persist("msb_task_deletions",[{client_uid:"x"}],null,storage(),keyForUser),/Inicia sesión/);
 assert.throws(()=>persist("msb_task_deletions",[{client_uid:"x"}],"user-A",storage(),()=>{throw new Error("bad key")}),/bad key/);
-for(const [label,marker,after] of [
+
+{
+  const store=storage({"msb_task_deletions::user-A":"[null,{\"client_uid\":\"old\"}]"});
+  assert.equal(persist("msb_task_deletions",[{client_uid:"new"}],"user-A",store,keyForUser),true,
+    "Una entrada histórica nula no debe romper la deduplicación");
+  assert.deepEqual(JSON.parse(store.getItem("msb_task_deletions::user-A")).map(x=>x.client_uid||null),[null,"old","new"]);
+}
+assert.throws(()=>persist("msb_task_deletions",[{}],"user-A",storage(),keyForUser),/identificador verificable/,
+  "Debe rechazar tombstones sin identificador");
+{
+  const values=new Map();
+  const mismatch={getItem:()=>values.get("key")||null,setItem:(key,value)=>values.set(key,"[]")};
+  assert.throws(()=>persist("msb_task_deletions",[{client_uid:"new"}],"user-A",mismatch,()=> "key"),/no coincide/,
+    "Debe detectar escrituras que no persisten el valor completo");
+}
+assert.throws(()=>persist("msb_task_deletions",[{client_uid:"x"}],"user-A",storage({"msb_task_deletions::user-A":"{"}),keyForUser),/No se pudo leer/,
+  "Debe abortar ante una cola JSON corrupta sin sobrescribirla");
+\nfor(const [label,marker,after] of [
   ["tareas","msbPersistDeletionTombstones('msb_task_deletions'","tasks=tasks.filter"],
   ["horarios","msbPersistDeletionTombstones('msb_class_deletions'","classes=classes.filter"],
   ["exámenes",'msbPersistDeletionTombstones("msb_quiz_deletions"',"quizzes=quizzes.filter"],
