@@ -91,6 +91,9 @@ assert.ok(extendedSync.includes("msbMergeAcademicRecords(quizRemote,liveQuizzes,
 assert.ok(extendedSync.includes("const transcriptSyncSnapshot=JSON.parse(JSON.stringify(localTranscripts));"), "La sincronización de transcripciones debe conservar una copia base");
 assert.ok(extendedSync.includes("msbMergeAcademicRecords(transcriptRemote,currentLocalTranscripts,transcriptSyncSnapshot)"), "Las ediciones locales de transcripciones durante la sincronización deben prevalecer");
 assert.ok(extendedSync.includes("cached.owner!==userId"), "Un original local de otra cuenta nunca debe sustituir el archivo privado de la cuenta actual");
+assert.ok(extendedSync.includes("const librarySyncSnapshot=JSON.parse(JSON.stringify(localDocs));"), "La Biblioteca debe conservar una copia base antes de esperar operaciones de red");
+assert.ok(extendedSync.includes("msbMergeAcademicRecords(mergedDocs,latestLocalDocs,librarySyncSnapshot)"), "Los archivos añadidos o editados durante la sincronización deben preservarse");
+assert.ok(extendedSync.includes("const latestDeletedIds=new Set(latestFileDeletes.map(d=>d.client_uid));"), "Los archivos eliminados durante la sincronización no deben resucitar al combinar la respuesta remota");
 assert.ok(extendedSync.includes("No se sobrescribió para proteger los datos"), "La recuperación no debe sobrescribir un original local con propietario distinto o no verificable");
 assert.ok(extendedSync.includes("blob.size!==Number(row.size_bytes)"), "La recuperación debe detectar originales incompletos antes de guardarlos");
 assert.ok(extendedSync.includes("No se pudo descargar el original"), "La sincronización debe informar si falla la descarga de un original");
