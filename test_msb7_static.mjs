@@ -91,6 +91,9 @@ assert.ok(extendedSync.includes("No se pudo obtener acceso al original"), "La si
 const syncAll = html.slice(html.indexOf("async function cloudSyncAll()"), html.indexOf(String.fromCharCode(10)+"function scheduleCloudSync"));
 assert.ok(syncAll.includes("const contextGeneration=msbAccountContextGeneration;"), "La sincronización general debe capturar la generación de cuenta");
 assert.ok(syncAll.includes("const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;"), "La sincronización general debe descartar una ejecución de sesión anterior");
+const academicSync = html.slice(html.indexOf("async function cloudSyncAcademicData"), html.indexOf(String.fromCharCode(10)+"async function cloudUploadTaskEvidence"));
+assert.ok(academicSync.includes("const contextGeneration=msbAccountContextGeneration;"), "La sincronización académica debe capturar la generación de cuenta");
+assert.ok(academicSync.includes("if(!isCurrent())return;"), "Las operaciones académicas deben detenerse cuando cambia la generación de sesión");
 const recordingsLoader = html.slice(html.indexOf("async function loadCloudRecordings"), html.indexOf(String.fromCharCode(10)+'$("uploadExistingAudio")'));
 assert.ok(recordingsLoader.includes("const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;"), "Las grabaciones deben validar la generación de sesión, no solo el UUID de cuenta");
 console.log("MSB stability static checks: OK");
