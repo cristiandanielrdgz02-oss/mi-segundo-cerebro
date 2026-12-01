@@ -5,7 +5,7 @@ const html = fs.readFileSync(new URL("./index.html", import.meta.url), "utf8");
 const sw = fs.readFileSync(new URL("./sw.js", import.meta.url), "utf8");
 const manifest = JSON.parse(fs.readFileSync(new URL("./manifest.webmanifest", import.meta.url), "utf8"));
 
-assert.match(html, /manifest\.webmanifest\?v=7\.3\.3/, "HTML debe solicitar el manifiesto actualizado");
+assert.match(html, /manifest\.webmanifest\?v=7\.3\.4/, "HTML debe solicitar el manifiesto actualizado");
 assert.match(html, /register\('\/sw\.js'/, "La app debe registrar el service worker raíz");
 assert.match(sw, /msb-shell-v7-3-4/, "La caché debe cambiar en cada release");
 assert.match(sw, /fetch\(req, \{ cache: "no-store" \}\)/, "Navegación y código deben consultar red sin caché HTTP");
@@ -16,12 +16,12 @@ assert.equal(manifest.id, "/", "La identidad PWA de producción debe ser estable
 assert.equal(manifest.start_url, "/", "La PWA debe iniciar en raíz");
 assert.equal(manifest.scope, "/", "El alcance PWA debe ser raíz");
 for (const icon of manifest.icons) {
-  assert.match(icon.src, /v=7\.3\.3/, "Los iconos deben usar la versión actual");
+  assert.match(icon.src, /v=7\.3\.4/, "Los iconos deben usar la versión actual");
 }
 console.log("MSB production PWA update checks: OK");
 
 assert.ok(manifest.icons.every(icon => icon.type === "image/png"), "Android debe recibir iconos PNG compatibles desde el manifiesto");
-assert.match(html, /Mi Segundo Cerebro 7\.3\.3/, "La interfaz debe mostrar la versión actual");
+assert.match(html, /Mi Segundo Cerebro 7\.3\.4/, "La interfaz debe mostrar la versión actual");
 assert.ok(manifest.icons.some(icon => icon.src.includes("icon-192.png") && icon.sizes === "192x192"), "El manifiesto debe declarar el icono PNG de 192 px");
 assert.ok(manifest.icons.some(icon => icon.src.includes("icon-512.png") && icon.sizes === "512x512" && icon.purpose.includes("maskable")), "El manifiesto debe declarar el icono PNG maskable de 512 px");
 
