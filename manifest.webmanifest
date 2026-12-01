@@ -1,18 +1,13 @@
 {
   "id": "/",
-  "name": "Mi Segundo Cerebro · Preview",
+  "name": "Mi Segundo Cerebro Preview",
   "short_name": "MSB Preview",
-  "description": "Versión de prueba de Mi Segundo Cerebro.",
+  "description": "Versión de pruebas de Mi Segundo Cerebro.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "display_override": [
-    "standalone",
-    "minimal-ui"
-  ],
   "background_color": "#f4f6f8",
   "theme_color": "#20364d",
-  "orientation": "portrait-primary",
   "prefer_related_applications": false,
   "icons": [
     {
@@ -26,12 +21,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
-    },
-    {
-      "src": "/icons/preview-icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
     }
   ]
 }
