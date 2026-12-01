@@ -24,3 +24,6 @@ assert.ok(manifest.icons.every(icon => icon.type === "image/svg+xml"), "Android 
 assert.ok(manifest.icons.some(icon => icon.src.includes("icon-512.svg") && icon.purpose.includes("maskable")), "Debe existir icono SVG maskable");
 assert.match(html, /Mi Segundo Cerebro 7\.3\.2/, "La interfaz debe mostrar la versión actual");
 assert.doesNotMatch(manifest.icons.map(icon => icon.src).join(" "), /\.png/, "El manifiesto no debe referenciar iconos PNG antiguos");
+
+assert.doesNotMatch(html, /brand\s*\+\s*['"] 7\.0['"]/, "El encabezado no debe mostrar la versión obsoleta 7.0");
+assert.match(html, /brand\s*\+\s*['"] 7\.3\.2['"]/, "El encabezado debe mostrar la versión actual 7.3.2");
