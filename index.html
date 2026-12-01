@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#5B21B6">
-<meta name="description" content="Mi Segundo Cerebro: organiza tareas, horarios y estudio.">
+<meta name="description" content="Mi Segundo Cerebro: organiza tareas, horarios y estudio.">\n<script>window.MSB_APP_VERSION = "7.3.2";</script>
 <script>
 /* Elegir el manifiesto correcto antes de que Chrome procese el enlace PWA. */
 (function(){
@@ -24,7 +24,7 @@
   const isPreview=host!==pagesHost && host.endsWith('.'+pagesHost);
   document.addEventListener('DOMContentLoaded',()=>{
     const brand=isPreview?'MSB PRUEBA':'MSB';
-    document.title=brand+' · Mi Segundo Cerebro 7.3.2';
+    document.title=brand+' · Mi Segundo Cerebro '+window.MSB_APP_VERSION;
     const header=document.getElementById('msbHeaderBrand');
     const auth=document.getElementById('msbAuthBrandTitle');
     if(header)header.textContent='Tu organizador personal · '+brand+' 7.3.2';
@@ -1608,7 +1608,7 @@ function calendarRender(){
   if(calendarMode==='week')$('calendarDays').querySelectorAll('[data-date]').forEach(b=>b.onclick=()=>{calendarSelectedDate=new Date(b.dataset.date+'T00:00:00');calendarRender()});
   const dayName=calendarDayNames[calendarSelectedDate.getDay()],dayClasses=classes.filter(c=>c.day===dayName).sort((a,b)=>(a.start||'').localeCompare(b.start||'')),dayTasks=tasks.filter(t=>t.date===calendarISO(calendarSelectedDate)&&!t.done);
   let items=dayClasses.map(c=>({kind:calendarTypeClass(classKind(c)),time:(c.start||'--:--')+' – '+(c.end||'--:--'),name:c.name||'Actividad',meta:classKind(c)}));items.push(...dayTasks.map(t=>({kind:'due',time:'Por entregar',name:t.name,meta:[t.subject,t.type].filter(Boolean).join(' · ')})));items.sort((a,b)=>a.time.localeCompare(b.time));
-  $('calendarEvents').innerHTML=items.length?items.map(x=>`<div class="calendar-event ${x.kind}"><time>${x.time}</time><div><b>${escapeCalendarText(x.name)}</b><small>${escapeCalendarText(x.meta||'')}</small></div></div>`).join(''):'<div class="muted small" style="padding:12px">No tienes actividades registradas para este día.</div>';
+  $('calendarEvents').innerHTML=items.length?items.map(x=>`<div class="calendar-event ${x.kind}"><time>${escapeCalendarText(x.time)}</time><div><b>${escapeCalendarText(x.name)}</b><small>${escapeCalendarText(x.meta||'')}</small></div></div>`).join(''):'<div class="muted small" style="padding:12px">No tienes actividades registradas para este día.</div>';
   $('calendarEmptyHint').textContent=calendarMode==='day'?'Vista diaria: consulta las actividades de la fecha seleccionada.':'Selecciona un día para consultar sus clases y actividades.';
  }else{
   const year=calendarCursor.getFullYear(),month=calendarCursor.getMonth(),first=new Date(year,month,1),offset=(first.getDay()+6)%7,days=new Date(year,month+1,0).getDate();let cells=['L','M','X','J','V','S','D'].map(x=>`<div class="month-cell" style="min-height:auto;text-align:center;font-weight:700">${x}</div>`).join('');
@@ -2057,7 +2057,7 @@ async function msb7SendTelemetry(type, severity="error", module="app", status=nu
  }
  try{
   const {data}=await cloudClient.auth.getSession(); const token=data?.session?.access_token; if(!token)return;
-  await fetch(msbAIEndpoint()+"/telemetry",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({event_type:type,severity,module,route:msb7SafeRoute(),http_status:Number.isInteger(status)?status:null,duration_ms:Number.isFinite(duration)?Math.max(0,Math.min(120000,duration)):null,app_version:"7.0"})});
+  await fetch(msbAIEndpoint()+"/telemetry",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({event_type:type,severity,module,route:msb7SafeRoute(),http_status:Number.isInteger(status)?status:null,duration_ms:Number.isFinite(duration)?Math.max(0,Math.min(120000,duration)):null,app_version:window.MSB_APP_VERSION})});
  }catch(_){ /* La telemetría nunca debe interrumpir el uso de MSB. */ }
 }
 async function msb7RecordSession(){
