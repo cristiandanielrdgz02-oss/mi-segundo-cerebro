@@ -4,7 +4,8 @@ import vm from "node:vm";
 
 const html = fs.readFileSync(new URL("./index.html", import.meta.url), "utf8");
 const helperStart = html.indexOf("async function msbRunCloudSyncWhenIdle(");
-const helperEnd = html.indexOf("\n}\n$('saveOriginalFiles').onclick", helperStart);
+const helperEndMarker = html.indexOf("$('saveOriginalFiles').onclick", helperStart);
+const helperEnd = html.lastIndexOf("\n}", helperEndMarker);
 assert.ok(helperStart >= 0 && helperEnd > helperStart, "Debe existir el helper de espera de sincronización");
 const helperSource = html.slice(helperStart, helperEnd + 2);
 const runCloudSyncWhenIdle = vm.runInNewContext("(" + helperSource + ")");
