@@ -2746,12 +2746,15 @@ $('scheduleCamera').addEventListener('change',e=>{if(e.target.files?.[0])setSche
 $('scheduleImage').addEventListener('change',e=>setScheduleImage(e.target.files?.[0]));
 $('analyzeSchedule').addEventListener('click',async()=>{
   if(!scheduleImageFile)return;
+  const analysisGeneration=msbAccountContextGeneration,analysisOwner=cloudUser?.id||null,analysisFile=scheduleImageFile;
+  const sameScheduleContext=()=>analysisGeneration===msbAccountContextGeneration&&(cloudUser?.id||null)===analysisOwner;
   const button=$('analyzeSchedule');button.disabled=true;
   $('scheduleReview').classList.add('hidden');$('scheduleRows').innerHTML='';scheduleRowsDraft=[];
   $('scheduleProgress').textContent='Preparando imagen en alta resolución…';
   let visualError=null, ocrError=null, usedFallback=false;
   try{
-    const imageDatas=await makeScheduleEvidence(scheduleImageFile);
+    const imageDatas=await makeScheduleEvidence(analysisFile);
+    if(!sameScheduleContext())return;
     $('scheduleProgress').textContent='Preparé una vista general y 3 ampliaciones. Enviando las tablas a MSB Intelligence…';
     try{
       const ai=await callMSBCloudAI({mode:'schedule',imageDatas,instruction:`Actúa como extractor experto de comprobantes oficiales de matrícula de la UNAH. Interpreta TODAS las horas en formato de 24 horas (militar), tanto HH:MM como compacto de 3 o 4 dígitos: 0900=09:00, 1300=13:00, 1745=17:45, 0000=00:00. Devuelve start y end normalizados como HH:MM de 24 horas; nunca conviertas 13:00 a 1:00 ni confundas códigos/secciones con horas. Si una hora no es legible, déjala vacía y marca needs_review=true. Recibirás una vista general y tres recortes ampliados de la misma imagen; son la misma página, así que evita duplicados. DEBES revisar y extraer por separado las TRES secciones si aparecen: (1) 'Modalidad Presencial', (2) 'UNAH Virtual' y (3) 'Laboratorios'. No te detengas después de la primera tabla. Cada fila de 'UNAH Virtual' debe convertirse en una sesión con modality='Virtual', aunque sus celdas de día, sección u horas digan N/A; en ese caso conserva la materia y deja día/start/end vacíos, con needs_review=true. Cada fila de 'Laboratorios' debe convertirse en sesión modality='Laboratorio', usando exclusivamente sus propias columnas HI, HF y Días; no omitas laboratorios aunque la materia también aparezca en presencial. Para presencial usa modality='Presencial'. Devuelve objetos con {day,name,start,end,modality,kind,code,section,building,room,needs_review,source_table}. La tabla virtual suele tener columnas Cod., Asignatura, UV y Modalidad; extrae todas sus asignaturas. La tabla de laboratorios suele tener Cod., Asignatura, Sección, HI, HF, Días, Edificio y Aula; extrae cada fila. Los días pueden venir concatenados como LuMaMiJuVi o abreviados Lu, Ma, Mi, Ju, Vi, Sa, Do: expande cada día y crea una sesión independiente por día. Horas como 0900, 1000, 1300 son HH:MM de 24 horas. No confundas sección con hora. Si faltan días u horas no descartes la materia: conserva la fila con datos vacíos para revisión. No inventes información. Devuelve TODAS las filas legibles de las tres secciones.`});
@@ -2759,6 +2762,7 @@ $('analyzeSchedule').addEventListener('click',async()=>{
       if(!scheduleRowsDraft.length)throw new Error('La IA respondió, pero no pudo identificar sesiones con materia y día válidos.');
       $('scheduleProgress').textContent='Lectura visual completada. Revisa las sesiones antes de guardarlas.';
     }catch(err){
+      if(!sameScheduleContext())return;
       visualError=err;
       // No ocultar errores de autenticación/configuración: OCR no los corrige.
       const msg=String(err?.message||err);
@@ -2767,7 +2771,8 @@ $('analyzeSchedule').addEventListener('click',async()=>{
       usedFallback=true;
       $('scheduleProgress').textContent='La IA visual falló ('+msg+'). Activando OCR de respaldo…';
       try{
-        const result=await Tesseract.recognize(scheduleImageFile,'spa',{logger:m=>{if(m.status==='recognizing text')$('scheduleProgress').textContent='OCR de respaldo: leyendo texto…';}});
+        const result=await Tesseract.recognize(analysisFile,'spa',{logger:m=>{if(m.status==='recognizing text')$('scheduleProgress').textContent='OCR de respaldo: leyendo texto…';}});
+        if(!sameScheduleContext())return;
         const recognized=(result.data.text||'').trim();
         if(!recognized)throw new Error('El OCR no pudo reconocer texto legible.');
         $('scheduleProgress').textContent='OCR completado. Organizando el texto reconocido con IA…';
@@ -2797,7 +2802,7 @@ $('analyzeSchedule').addEventListener('click',async()=>{
     updateScheduleSelection();
     $('scheduleProgress').textContent=(usedFallback?'Se utilizó OCR de respaldo. ':'')+'Encontré '+scheduleRowsDraft.length+' sesión(es). Puedes seleccionar todas o elegir individualmente.';
     $('scheduleReview').classList.remove('hidden');
-  }catch(err){$('scheduleProgress').textContent='No se pudo leer el horario: '+(err.message||err);}
+  }catch(err){if(sameScheduleContext())$('scheduleProgress').textContent='No se pudo leer el horario: '+(err.message||err);}
   finally{button.disabled=false;}
 });
 $('saveScheduleRows').onclick=()=>{
@@ -2816,17 +2821,20 @@ $("studyCamera").addEventListener("change",e=>{if(e.target.files?.[0]){studySele
 $("studyFiles").addEventListener("change",e=>{studySelectedFiles=Array.from(e.target.files||[]);$("studyFileInfo").textContent=studySelectedFiles.length+" imagen(es) seleccionada(s).";$("analyzeStudyImages").disabled=!studySelectedFiles.length;});
 $("analyzeStudyImages").addEventListener("click",async()=>{
   if(!studySelectedFiles.length)return;
+  const analysisGeneration=msbAccountContextGeneration,analysisOwner=cloudUser?.id||null,filesToAnalyze=studySelectedFiles.slice();
+  const sameStudyContext=()=>analysisGeneration===msbAccountContextGeneration&&(cloudUser?.id||null)===analysisOwner;
   $("analyzeStudyImages").disabled=true;$("studyAIStatus").textContent="Analizando material de estudio…";
   try{
-    const images=[];for(const f of studySelectedFiles){if(!f.type.startsWith("image/"))continue;images.push(await makeOcrEvidence(f));}
+    const images=[];for(const f of filesToAnalyze){if(!f.type.startsWith("image/"))continue;const image=await makeOcrEvidence(f);if(!sameStudyContext())return;images.push(image);}
     if(!images.length)throw new Error("Selecciona imágenes JPG, PNG o WebP.");
+    if(!sameStudyContext())return;
     const ai=await callMSBCloudAI({mode:"study",imageDatas:images,instruction:"Organiza un temario académico usando exclusivamente el contenido visible en las imágenes. Conserva la terminología del material. No agregues conceptos externos. Devuelve title, outline (secciones con heading e items) y source_notes para partes ilegibles. Materia indicada: "+$("subject").value+". Título indicado: "+($("topic").value.trim()||"sin título")+"."});
     let lines=[];lines.push(ai.title||$("topic").value.trim()||"Temario de "+$("subject").value);
     (ai.outline||[]).forEach((section,i)=>{lines.push("\n"+(i+1)+". "+(section.heading||"Tema por revisar"));(section.items||[]).forEach((it,j)=>lines.push("   "+(i+1)+"."+(j+1)+" "+it));});
     if(ai.source_notes?.length){lines.push("\nNotas de revisión:");ai.source_notes.forEach(n=>lines.push("- "+n));}
     $("topic").value=ai.title||$("topic").value;$("studyOutlineText").value=lines.join("\n");$("studyOutlineReview").classList.remove("hidden");
     $("studyAIStatus").textContent="Temario preparado mediante lectura visual. Revísalo antes de guardarlo.";window.msbStudySourceText=ai.source_text||"Imágenes analizadas directamente por MSB Intelligence.";
-  }catch(err){$("studyAIStatus").textContent="No se pudo crear el temario: "+err.message;}
+  }catch(err){if(sameStudyContext())$("studyAIStatus").textContent="No se pudo crear el temario: "+err.message;}
   finally{$("analyzeStudyImages").disabled=false;}
 });
 $("saveAIStudyTopic").onclick=()=>{
