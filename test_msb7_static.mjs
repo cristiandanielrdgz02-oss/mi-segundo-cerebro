@@ -87,6 +87,7 @@ assert.ok(extendedSync.includes("const contextGeneration=msbAccountContextGenera
 assert.ok(extendedSync.includes("const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;"), "La sincronización extendida debe invalidarse al cambiar de cuenta aunque se vuelva a la cuenta anterior");
 assert.ok(extendedSync.includes("if(!isCurrent())return;"), "Las operaciones de Biblioteca deben detenerse después de respuestas obsoletas");
 assert.ok(extendedSync.includes("cached.owner!==userId"), "Un original local de otra cuenta nunca debe sustituir el archivo privado de la cuenta actual");
+assert.ok(extendedSync.includes("No se sobrescribió para proteger los datos"), "La recuperación no debe sobrescribir un original local con propietario distinto o no verificable");
 assert.ok(extendedSync.includes("blob.size!==Number(row.size_bytes)"), "La recuperación debe detectar originales incompletos antes de guardarlos");
 assert.ok(extendedSync.includes("No se pudo descargar el original"), "La sincronización debe informar si falla la descarga de un original");
 assert.ok(extendedSync.includes("No se pudo obtener acceso al original"), "La sincronización debe informar si falla la URL privada del original");
