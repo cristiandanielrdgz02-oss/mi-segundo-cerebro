@@ -2277,10 +2277,19 @@ async function msb7RecordSession(){
 window.addEventListener("error",()=>msb7SendTelemetry("js_error","error","frontend"));
 window.addEventListener("unhandledrejection",()=>msb7SendTelemetry("unhandled_rejection","error","frontend"));
 window.addEventListener("online",()=>msb7SendTelemetry("performance","info","connectivity"));
+let msb7AdminCheckGeneration = 0;
+let msb7AdminCheckInFlight = null;
+let msb7AdminCheckInFlightUserId = null;
 async function msb7CheckAdmin(){
  const nav=document.getElementById("msbAdminNav"),panel=document.getElementById("msbAdmin"),userId=cloudUser?.id||null;
+ // No iniciar consultas duplicadas para la misma cuenta: auth puede emitir
+ // varios eventos casi simultáneos al restaurar o renovar una sesión.
+ if(userId&&msb7AdminCheckInFlight&&msb7AdminCheckInFlightUserId===userId)return msb7AdminCheckInFlight;
+ const checkGeneration=++msb7AdminCheckGeneration;
+ const isCurrent=()=>checkGeneration===msb7AdminCheckGeneration&&cloudUser?.id===userId;
  if(!nav||!userId||!cloudClient||!msbAIEndpoint()){
-  msb7AdminAuthorizedUserId=null;nav?.classList.add("hidden");panel?.classList.add("hidden");
+  msb7AdminAuthorizedUserId=null;msb7AdminCheckInFlight=null;msb7AdminCheckInFlightUserId=null;
+  nav?.classList.add("hidden");panel?.classList.add("hidden");
   if(panel?.classList.contains("active"))showTab("home");
   return false;
  }
@@ -2288,36 +2297,46 @@ async function msb7CheckAdmin(){
  nav.classList.add("hidden");
  const wasActive=!!panel?.classList.contains("active");
  panel?.classList.add("hidden");
- try{
-  const {data,error}=await cloudClient.auth.getSession();
-  if(error)throw error;
-  if(cloudUser?.id!==userId||data.session?.user?.id!==userId)return false;
-  const token=data?.session?.access_token;if(!token)return false;
-  const r=await fetch(msbAIEndpoint()+"/admin/stats",{headers:{Authorization:"Bearer "+token}});
-  const d=await r.json();
-  // An administrator response belongs only to the identity that initiated it.
-  if(cloudUser?.id!==userId)return false;
-  if(!r.ok||!d.ok){nav.classList.add("hidden");panel?.classList.add("hidden");if(wasActive)showTab("home");return false;}
-  msb7AdminAuthorizedUserId=userId;
-  nav.classList.remove("hidden");
-  const put=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=String(v??"—");};
-  put("admUsers",d.metrics.registered_users);put("admActive",d.metrics.active_users_30d);put("admErrors",d.metrics.errors_30d);put("admCritical",d.metrics.critical_events_30d);
-  put("admAiTotal",d.metrics.ai_requests_30d);put("admAiCompleted",d.metrics.ai_completed_30d);put("admAiFailed",d.metrics.ai_failed_30d);put("admAiPending",d.metrics.ai_pending_30d);
-  put("admStatus","Datos actualizados: "+new Date(d.generated_at).toLocaleString()+" · Rol: "+(d.admin_role||"administrador"));
-  const svc=document.getElementById("admServices");if(svc)svc.textContent="Worker: conectado · Supabase: consultado · Watchdog: activo";
-  const renderBreakdown=(id,rows,key)=>{const box=document.getElementById(id);if(!box)return;box.replaceChildren();if(!Array.isArray(rows)||!rows.length){box.textContent="Sin solicitudes registradas.";return;}rows.forEach(item=>{const row=document.createElement("div");row.className="task";row.textContent=String(item[key]||"sin registrar")+" · "+String(item.requests??0)+" solicitudes";box.append(row);});};
-  renderBreakdown("admProviders",d.ai_by_provider,"provider");renderBreakdown("admModels",d.ai_by_model,"model");
-  const list=document.getElementById("admIncidents");if(list){list.replaceChildren();if(!d.recent_events?.length){list.textContent="No hay incidentes registrados.";}else d.recent_events.forEach(ev=>{const row=document.createElement("div");row.className="task";const t=document.createElement("strong");t.textContent=ev.event_type+" · "+ev.severity;const m=document.createElement("div");m.className="muted small";m.textContent=[ev.module,ev.route,ev.http_status?"HTTP "+ev.http_status:null,new Date(ev.created_at).toLocaleString()].filter(Boolean).join(" · ");row.append(t,m);list.append(row);});}
-  if(wasActive)panel?.classList.remove("hidden");
-  return true;
- }catch(_){
-  if(cloudUser?.id===userId){
-   msb7AdminAuthorizedUserId=null;nav.classList.add("hidden");panel?.classList.add("hidden");
-   const st=document.getElementById("admStatus");if(st)st.textContent="No se pudo consultar el panel. Comprueba la conexión del Worker.";
-   if(wasActive)showTab("home");
+ const run=async()=>{
+  try{
+   const {data,error}=await cloudClient.auth.getSession();
+   if(!isCurrent())return false;
+   if(error)throw error;
+   if(data.session?.user?.id!==userId)return false;
+   const token=data?.session?.access_token;if(!token)return false;
+   const r=await fetch(msbAIEndpoint()+"/admin/stats",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+   const d=await r.json().catch(()=>({}));
+   // Ignorar respuestas antiguas si cambió la cuenta o comenzó una consulta nueva.
+   if(!isCurrent())return false;
+   if(!r.ok||!d.ok){nav.classList.add("hidden");panel?.classList.add("hidden");if(wasActive)showTab("home");return false;}
+   if(!d.metrics||typeof d.metrics!=="object")throw new Error("El Worker devolvió métricas administrativas incompletas.");
+   msb7AdminAuthorizedUserId=userId;
+   nav.classList.remove("hidden");
+   const put=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=String(v??"—");};
+   put("admUsers",d.metrics.registered_users);put("admActive",d.metrics.active_users_30d);put("admErrors",d.metrics.errors_30d);put("admCritical",d.metrics.critical_events_30d);
+   put("admAiTotal",d.metrics.ai_requests_30d);put("admAiCompleted",d.metrics.ai_completed_30d);put("admAiFailed",d.metrics.ai_failed_30d);put("admAiPending",d.metrics.ai_pending_30d);
+   put("admStatus","Datos actualizados: "+new Date(d.generated_at).toLocaleString()+" · Rol: "+(d.admin_role||"administrador"));
+   const svc=document.getElementById("admServices");if(svc)svc.textContent="Worker: conectado · Supabase: consultado · Watchdog: activo";
+   const renderBreakdown=(id,rows,key)=>{const box=document.getElementById(id);if(!box)return;box.replaceChildren();if(!Array.isArray(rows)||!rows.length){box.textContent="Sin solicitudes registradas.";return;}rows.forEach(item=>{const row=document.createElement("div");row.className="task";row.textContent=String(item[key]||"sin registrar")+" · "+String(item.requests??0)+" solicitudes";box.append(row);});};
+   renderBreakdown("admProviders",d.ai_by_provider,"provider");renderBreakdown("admModels",d.ai_by_model,"model");
+   const list=document.getElementById("admIncidents");if(list){list.replaceChildren();if(!d.recent_events?.length){list.textContent="No hay incidentes registrados.";}else d.recent_events.forEach(ev=>{const row=document.createElement("div");row.className="task";const t=document.createElement("strong");t.textContent=ev.event_type+" · "+ev.severity;const m=document.createElement("div");m.className="muted small";m.textContent=[ev.module,ev.route,ev.http_status?"HTTP "+ev.http_status:null,new Date(ev.created_at).toLocaleString()].filter(Boolean).join(" · ");row.append(t,m);list.append(row);});}
+   if(wasActive)panel?.classList.remove("hidden");
+   return true;
+  }catch(_){
+   if(isCurrent()){
+    msb7AdminAuthorizedUserId=null;nav.classList.add("hidden");panel?.classList.add("hidden");
+    const st=document.getElementById("admStatus");if(st)st.textContent="No se pudo consultar el panel. Comprueba la conexión del Worker.";
+    if(wasActive)showTab("home");
+   }
+   return false;
   }
-  return false;
- }
+ };
+ const pending=run().finally(()=>{
+  if(msb7AdminCheckInFlight===pending){msb7AdminCheckInFlight=null;msb7AdminCheckInFlightUserId=null;}
+ });
+ msb7AdminCheckInFlight=pending;
+ msb7AdminCheckInFlightUserId=userId;
+ return pending;
 }
 document.getElementById("admRefresh")?.addEventListener("click",msb7CheckAdmin);
 

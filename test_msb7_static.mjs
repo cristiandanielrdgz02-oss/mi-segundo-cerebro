@@ -73,4 +73,8 @@ assert.ok(html.includes("navigator.storage.persist()"), "Debe permitir solicitar
 assert.ok(html.includes("function msbBackupPendingOriginalCount"), "Debe detectar originales que todavía no se han sincronizado a la nube");
 assert.ok(html.includes("conserva este dispositivo hasta entonces"), "Debe advertir que no se borren datos locales si hay originales sin sincronizar");
 assert.ok(html.includes("no tienen copia confirmada en la nube"), "La exportación debe advertir de archivos originales pendientes de sincronización");
+assert.ok(html.includes("let msb7AdminCheckGeneration = 0;"), "Las consultas administrativas deben tener una generación");
+assert.ok(html.includes("msb7AdminCheckInFlightUserId===userId"), "No debe duplicar consultas administrativas simultáneas para la misma cuenta");
+assert.ok(html.includes("if(!isCurrent())return false;"), "Las respuestas administrativas obsoletas deben descartarse");
+assert.ok(html.includes("El Worker devolvió métricas administrativas incompletas."), "El panel debe validar el contrato del Worker antes de pintar métricas");
 console.log("MSB stability static checks: OK");
