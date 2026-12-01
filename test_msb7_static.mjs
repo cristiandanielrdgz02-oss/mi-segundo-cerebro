@@ -31,4 +31,5 @@ assert.ok(html.includes("Hay una actualización de MSB lista"), "La actualizaci�
 assert.ok(html.includes("const timeRegex=/(\\d{3,4}|"), "El parser debe reconocer horas militares compactas");
 assert.ok(html.includes('event === "PASSWORD_RECOVERY"'), "Debe conservar la recuperación de contraseña");
 assert.ok(html.includes("cloudUploadTasks"), "Debe conservar la sincronización de tareas");
+assert.ok(html.includes('app_version:"7.3.5"'), "La telemetría debe reportar la versión publicada");
 console.log("MSB stability static checks: OK");
