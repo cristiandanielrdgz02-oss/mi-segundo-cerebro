@@ -1172,6 +1172,7 @@ async function cloudSyncAcademicData(userId){
     if(!c.name?.trim()) continue;
     const subjectId=await ensureCloudSubject(userId,c.name);
     if(!isCurrent())return;
+    if(isClassTombstoned(c,userId))continue;
     const row={user_id:userId,client_uid:c.client_uid,subject_id:subjectId,
       weekday:weekday===undefined?null:weekday,
       start_time:c.start||null,end_time:c.end||null,location:null,
@@ -1290,6 +1291,7 @@ async function cloudUploadTasks(userId, taskSnapshot) {
     const uid = getTaskUid(t);
     const subjectId = await ensureCloudSubject(userId, t.subject);
     if (!isCurrent()) return;
+    if (isTaskTombstoned(t,userId)) continue;
     const row = {
       user_id: userId,
       client_uid: uid,
@@ -1307,6 +1309,7 @@ async function cloudUploadTasks(userId, taskSnapshot) {
       legacy = row.due_at ? legacy.eq("due_at", row.due_at) : legacy.is("due_at", null);
       const { data: matches, error: legacyError } = await legacy.limit(1);
       if (!isCurrent()) return;
+      if (isTaskTombstoned(t,userId)) continue;
       if (legacyError) throw legacyError;
       if (matches?.length) {
         t.cloudId = matches[0].id;
@@ -1320,12 +1323,14 @@ async function cloudUploadTasks(userId, taskSnapshot) {
         .eq("user_id", userId).eq("id", t.cloudId);
       if (!isCurrent()) return;
       if (error) throw error;
+      if (isTaskTombstoned(t,userId)) continue;
     } else {
       const { data, error } = await cloudClient.from("tasks")
         .upsert(row, { onConflict: "user_id,client_uid" })
         .select("id").single();
       if (!isCurrent()) return;
       if (error) throw error;
+      if (isTaskTombstoned(t,userId)) continue;
       t.cloudId = data.id;
     }
     await cloudUploadTaskEvidence(userId,t);
