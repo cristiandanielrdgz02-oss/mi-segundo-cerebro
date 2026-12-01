@@ -1219,7 +1219,7 @@ async function cloudUploadTasks(userId, taskSnapshot) {
   }
 }
 
-async function cloudDownloadTasks(userId = cloudUser?.id) {
+async function cloudDownloadTasks(userId = cloudUser?.id, syncSnapshot = null) {
   if (!userId || cloudUser?.id !== userId) return;
   // No hacer embed de subjects: existen varias FK entre tasks y subjects,
   // por lo que PostgREST no puede elegir una relación automáticamente.
@@ -1245,6 +1245,19 @@ async function cloudDownloadTasks(userId = cloudUser?.id) {
       evidenceName: "", evidence: null
     };
   }).filter(t => !isTaskTombstoned(t, userId));
+  // Si una tarea cambió mientras esta sincronización estaba en curso, conservar
+  // su versión local y dejar que la siguiente vuelta suba ese cambio a la nube.
+  const snapshotByUid = new Map((syncSnapshot || []).map(item => [getTaskUid(item), item]));
+  const currentByUid = new Map(readForUser("msb_tasks", [], userId).map(item => [getTaskUid(item), item]));
+  const mergedRemote = remote.map(remoteTask => {
+    const uid = getTaskUid(remoteTask);
+    const localTask = currentByUid.get(uid);
+    if (!localTask) return remoteTask;
+    const snapshotTask = snapshotByUid.get(uid);
+    const changedDuringSync = !snapshotTask || JSON.stringify(localTask) !== JSON.stringify(snapshotTask);
+    return changedDuringSync ? { ...remoteTask, ...localTask, cloudId: remoteTask.cloudId } : remoteTask;
+  });
+  remote.splice(0, remote.length, ...mergedRemote);
   await cloudRestoreTaskEvidence(userId,remote);
   if(cloudUser?.id!==userId)return;
   const currentLocal = readForUser("msb_tasks", [], userId);
@@ -1403,7 +1416,7 @@ async function cloudSyncAll() {
     const safeTaskSnapshot = taskSnapshot.filter(t => !isTaskTombstoned(t, userId));
     await cloudUploadTasks(userId, safeTaskSnapshot);
     if (cloudUser?.id !== userId) return;
-    await cloudDownloadTasks(userId);
+    await cloudDownloadTasks(userId, safeTaskSnapshot);
     if (cloudUser?.id !== userId) return;
     await cloudSyncAcademicData(userId);
     if (cloudUser?.id !== userId) return;
