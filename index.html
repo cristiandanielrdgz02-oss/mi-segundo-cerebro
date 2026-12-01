@@ -2123,7 +2123,7 @@ async function loadCloudRecordings(userId = cloudUser?.id){
     const title=document.createElement("strong");title.textContent=rec.file_name||"Grabación";
     const meta=document.createElement("p");meta.className="muted small";meta.textContent=(rec.recording_mode||"Audio")+" · "+Math.ceil((rec.duration_seconds||0)/60)+" min · "+new Date(rec.created_at).toLocaleString();
     info.append(title,meta);
-    const {data:signed,error:sErr}=await cloudClient.storage.from("voice-recordings").createSignedUrl(rec.file_path,3600);
+    const {data:signed,error:sErr}=await cloudClient.storage.from("voice-recordings").createSignedUrl(rec.file_path,3600);\n     if(cloudUser?.id !== userId)return; // No pintar datos ni URLs firmadas de una cuenta anterior.
     if(!sErr&&signed?.signedUrl){const audio=document.createElement("audio");audio.controls=true;audio.src=signed.signedUrl;audio.style.width="100%";audio.style.marginTop="8px";info.append(audio);}
     const del=document.createElement("button");del.className="danger";del.textContent="Eliminar";del.onclick=async()=>{if(!await msbConfirm("¿Eliminar esta grabación de todos tus dispositivos?"))return;const {error:dbErr}=await cloudClient.from("voice_recordings").delete().eq("id",rec.id).eq("user_id",cloudUser.id);if(dbErr)return msbAlert(dbErr.message);const {error:stErr}=await cloudClient.storage.from("voice-recordings").remove([rec.file_path]);if(stErr)msbAlert("Se eliminó el registro, pero no el archivo: "+stErr.message);await loadCloudRecordings();};
     item.append(info,del);box.append(item);
