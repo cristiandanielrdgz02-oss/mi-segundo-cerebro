@@ -90,3 +90,22 @@ Este documento conserva el historial de evaluaciones. Los porcentajes son **esti
 5. Completar Capacitor/Android, AAB firmado reproducible, pruebas físicas, privacidad/Data Safety y ficha de tienda.
 
 **Control:** este seguimiento no fusiona ni despliega; solo actualiza el registro acumulado de este PR.
+
+
+## 2026-12-01 — auditoría de seguimiento (17:02, Honduras)
+
+- **Madurez del producto: 76/100.** Se conserva la evaluación razonada anterior. `main` permanece en `b1ea4a647875382df79d380a76824801e43cf49e`; no hay commits nuevos de producción desde la revisión previa. El CI de producción [46734983552](https://github.com/cristiandanielrdgz02-oss/mi-segundo-cerebro/actions/runs/46734983552) sigue aprobado y sus pasos de sintaxis, estabilidad, respaldo/restauración, PWA, iconos, aislamiento, merge de sincronización y tombstones terminaron correctamente. No sube la puntuación porque #28 y #29 siguen fuera de producción y faltan pruebas reales entre dos cuentas/dispositivos.
+- **Preparación para Google Play: 18/100.** Sin cambio: el árbol de `main` no contiene `package.json`, configuración de Capacitor ni proyecto Android/Gradle; tampoco se verificó APK/AAB firmado y reproducible, prueba física, ficha de Play Console, Data Safety ni política de privacidad final.
+- **Estado de PR funcionales:** #28 sigue abierto contra `main`, head `f6a4f16075af9734cbcba2670464ec4b9ee27d46`; CI [46738702399](https://github.com/cristiandanielrdgz02-oss/mi-segundo-cerebro/actions/runs/46738702399) aprobó también la prueba nueva de persistencia verificable de tombstones. #29 sigue en borrador contra `main`, head `45bb764489b19e4acd7ce150de6ea8378b8b3781`; CI [46738656955](https://github.com/cristiandanielrdgz02-oss/mi-segundo-cerebro/actions/runs/46738656955) aprobó la prueba de espera/confirmación de sincronización de originales. Ninguna corrección está integrada. #30 continúa abierto; su CI [46758884189](https://github.com/cristiandanielrdgz02-oss/mi-segundo-cerebro/actions/runs/46758884189) pasó la suite de calidad.
+- **Checks externos:** en los commits revisados de #28, #29 y #30, Cloudflare Pages terminó correctamente, Supabase Preview fue omitido y `Workers Builds: mi-segundo-cerebro` falló. No se investigó ni modificó el Worker. No se consultaron ni modificaron políticas, tablas o datos de Supabase.
+- **Iconos PWA:** los SVG de producción dibujan un cerebro con gradiente morado sobre páginas/libro, no el icono de lista/check. El test de producción fija SHA-256 para los PNG de 192 y 512 px y valida firma PNG, dimensiones, copias raíz y referencias de manifiesto/Service Worker; el paso correspondiente pasó en CI. Versión y caché permanecen en `7.3.7` / `msb-shell-v7-3-7`. La búsqueda de archivos de conversación no encontró adjuntos; en la Biblioteca solo apareció `Icono neón de cerebro y aprendizaje.png`, que inspeccioné y que muestra otro arte (birrete, calendario, checks, libro y texto MSB). No coincide con los SVG/PNG aprobados de producción, por lo que no se integró ni se usó como sustituto. La comparación píxel a píxel con el original aprobado sigue bloqueada.
+- **Seguridad:** `_headers` contiene protecciones básicas (nosniff, Referrer-Policy, X-Frame-Options y Permissions-Policy), pero no CSP. Tesseract.js y Supabase JS se cargan desde jsDelivr sin SRI y con referencias de versión mayor; fijar versiones y CSP requiere una prueba de compatibilidad antes de modificar el frontend. La API de ramas de GitHub devuelve `protected:false`, aunque la misma respuesta incluye `protection.enabled:true` y el contexto `pwa-update-checks`; la protección efectiva de rama queda ambigua y debe confirmarse en configuración.
+- **Cambios de esta ejecución:** no se encontró un defecto nuevo y claro de bajo riesgo en `main` que no esté ya cubierto por #28/#29. No se abrió un PR funcional duplicado ni se modificó código de aplicación, Worker, secretos, credenciales o Supabase. Esta entrada solo amplía el registro documental en el PR #30; no fusiona ni despliega.
+
+### Pendientes prioritarios
+
+1. Revisar manualmente #28/#29 y validar borrado, recuperación y sincronización con dos cuentas en dos dispositivos.
+2. Localizar el archivo original aprobado para poder hacer comparación visual exacta; mantener los activos actuales mientras tanto.
+3. Aclarar la protección efectiva de `main` y diagnosticar el check de Workers Builds sin tocar el Worker.
+4. Planificar CSP y versiones exactas/SRI con pruebas de regresión.
+5. Completar Capacitor/Android, AAB firmado reproducible, pruebas físicas y requisitos de Play Console.
