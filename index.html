@@ -549,13 +549,21 @@ Opción D"></textarea>
  <p class="muted">Panel privado. Los datos se consultan desde el Worker y nunca desde permisos administrativos del navegador.</p>
  <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">
   <div class="card"><small class="muted">Usuarios registrados</small><h2 id="admUsers">—</h2></div>
-  <div class="card"><small class="muted">Usuarios activos (30 días)</small><h2 id="admActive">—</h2></div>
-  <div class="card"><small class="muted">Errores registrados (30 días)</small><h2 id="admErrors">—</h2></div>
+  <div class="card"><small class="muted">Usuarios con sesión (30 días)</small><h2 id="admActive">—</h2></div>
+  <div class="card"><small class="muted">Errores (30 días)</small><h2 id="admErrors">—</h2></div>
   <div class="card"><small class="muted">Eventos críticos</small><h2 id="admCritical">—</h2></div>
+  <div class="card"><small class="muted">Solicitudes de IA (30 días)</small><h2 id="admAiTotal">—</h2></div>
+  <div class="card"><small class="muted">Análisis completados</small><h2 id="admAiCompleted">—</h2></div>
+  <div class="card"><small class="muted">Análisis fallidos</small><h2 id="admAiFailed">—</h2></div>
+  <div class="card"><small class="muted">Análisis pendientes</small><h2 id="admAiPending">—</h2></div>
  </div>
  <div class="card" style="margin-top:14px"><div class="row between"><h3>Estado del sistema</h3><button id="admRefresh" type="button" class="secondary">Actualizar</button></div><p id="admStatus" class="muted" aria-live="polite">Esperando consulta segura…</p><div id="admServices" class="filelist"></div></div>
- <div class="card" style="margin-top:14px"><h3>Incidentes recientes</h3><p class="muted small">Solo metadatos técnicos. No se guardan contraseñas, tokens, contenido de tareas, audios ni archivos.</p><div id="admIncidents" class="filelist">Sin consultar.</div></div>
- <p class="muted small">Los costos de proveedores y el consumo de IA aparecerán cuando se valide el esquema real de facturación/uso. No se muestran estimaciones inventadas.</p>
+ <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:14px">
+  <div class="card"><h3>Uso por proveedor</h3><div id="admProviders" class="filelist">Sin consultar.</div></div>
+  <div class="card"><h3>Uso por modelo</h3><div id="admModels" class="filelist">Sin consultar.</div></div>
+ </div>
+ <div class="card" style="margin-top:14px"><h3>Incidentes recientes</h3><p class="muted small">Solo metadatos técnicos. No se guardan contraseñas, tokens, mensajes, contenido de tareas, audios ni archivos.</p><div id="admIncidents" class="filelist">Sin consultar.</div></div>
+ <p class="muted small">El tablero muestra volumen de solicitudes, no costos monetarios. Para calcular costos reales faltan tarifas y datos de facturación de los proveedores.</p>
 </section>
 <section id="account" class="panel">
  <h2>Cuenta y sincronización</h2>
@@ -768,7 +776,7 @@ Opción D"></textarea>
  <div class="notice">La transcripción se procesa en la nube cuando termina la grabación. Puedes revisar el texto y detectar tareas mencionadas. Para grabar clases completas, obtén autorización del docente y respeta las normas de tu universidad. Las grabaciones extensas pueden necesitar dividirse en fragmentos.</div>
 </section>
 </main>
-<footer>Mi Segundo Cerebro · MSB 6.0 · Organizador académico inteligente.</footer>
+<footer>Mi Segundo Cerebro · MSB 7.0 Preview · Organizador académico inteligente.</footer>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -1361,6 +1369,7 @@ async function cloudSyncAll() {
     if (cloudUser?.id === userId) {
       cloudStatus("Pendiente de sincronizar");
       cloudMessage("No se pudo completar la sincronización: " + (e.message || String(e)) + ". Comprueba las políticas RLS y la estructura de Supabase.");
+      void msb7SendTelemetry("sync_error","error","cloud_sync");
     }
   } finally {
     cloudSyncBusy = false;
@@ -1435,7 +1444,7 @@ function renderTasks(){
  let c=document.createElement('input');c.type='checkbox';c.checked=!!t.done;c.setAttribute('aria-label',t.done?'Marcar como pendiente':'Marcar como completada');c.onchange=()=>{const next=c.checked;t.done=next;t.completedAt=next?new Date().toISOString():null;write('msb_tasks',tasks);renderTasks();if(cloudUser){cloudMessage('Guardando estado de la tarea…');scheduleCloudSync(350)}else cloudMessage('Cambio guardado en este dispositivo. Inicia sesión para compartirlo.');};
  let box=document.createElement('div');box.style.flex='1';let name=document.createElement('div');name.className='taskname';name.textContent=t.name;let meta=document.createElement('div');meta.className='muted small';meta.textContent=[t.subject,t.type,t.date].filter(Boolean).join(' · ');box.append(name,meta);
  if(t.evidenceName){let ev=document.createElement('div');ev.className='muted small';ev.textContent='📎 '+t.evidenceName;box.append(ev)}
- if(t.evidence){let view=document.createElement('button');view.className='secondary';view.textContent='Ver captura';view.style.marginTop='6px';view.onclick=()=>{let w=window.open();if(w){w.document.write('<img style="max-width:100%;height:auto" src="'+t.evidence+'">');w.document.title='Evidencia de tarea'}};box.append(view)}
+ if(t.evidence){let view=document.createElement('button');view.className='secondary';view.textContent='Ver captura';view.style.marginTop='6px';view.onclick=()=>{if(!/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(String(t.evidence)))return msbAlert('La evidencia guardada no es una imagen válida.');let w=window.open('','_blank','noopener');if(w){const img=w.document.createElement('img');img.style.cssText='max-width:100%;height:auto';img.src=t.evidence;w.document.body.append(img);w.document.title='Evidencia de tarea'}};box.append(view)}
  let del=document.createElement('button');del.className='danger';del.textContent='Eliminar';del.title='Eliminar tarea';del.onclick=async()=>{if(!await msbConfirm('¿Eliminar definitivamente esta tarea de todos tus dispositivos?'))return;const tombstones=readDeletionQueue();if(t.cloudId||t.client_uid)tombstones.push({cloudId:t.cloudId||null,client_uid:t.client_uid||null});writeDeletionQueue(tombstones);tasks=tasks.filter(x=>x.id!==t.id);selectedTaskIds.delete(String(t.id));write('msb_tasks',tasks);renderTasks();if(cloudUser){await cloudSyncAll();}else cloudMessage('Tarea eliminada de este dispositivo. Se borrará de la nube al volver a conectarte.')};d.append(pick,c,box,del);$('taskList').append(d)});
  const rail=$("railTaskList");if(rail){rail.innerHTML='';const pending=tasks.filter(t=>!t.done).slice(0,8);if(!pending.length)rail.innerHTML='<p class="muted small">No tienes pendientes abiertos. ¡Buen trabajo!</p>';else pending.forEach(t=>{const item=document.createElement('div');item.className='rail-task';const title=document.createElement('b');title.textContent=t.name;const meta=document.createElement('small');meta.textContent=[t.subject,t.date].filter(Boolean).join(' · ')||'Sin fecha límite';item.append(title,meta);rail.append(item)})}
  updateTaskSelectionUI();
@@ -1902,7 +1911,8 @@ $("confirmDeleteAccount")?.addEventListener("click", async () => {
     if (sessionError) throw sessionError;
     const token = sessionData?.session?.access_token;
     if (!token) throw new Error("Tu sesión expiró. Inicia sesión nuevamente antes de eliminar la cuenta.");
-    const endpoint = (localStorage.getItem(MSB_AI_ENDPOINT_KEY) || "https://msb-ai-api.cristiandanielrdgz02.workers.dev").trim().replace(/\/+$/, "");
+    const endpoint = msbAIEndpoint();
+    if (!endpoint) throw new Error("El servicio de MSB no está configurado en esta versión Preview.");
     let endpointUrl;
     try { endpointUrl = new URL(endpoint); } catch { throw new Error("La dirección de la API de MSB no es válida. Revisa la conexión del servicio de MSB."); }
     if (endpointUrl.protocol !== "https:") throw new Error("La API de MSB debe usar una dirección HTTPS segura.");
@@ -1968,31 +1978,50 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) sche
 // Respaldo automático si el navegador mantuvo cambios pendientes en segundo plano.
 window.setInterval(() => { if (cloudUser && !document.hidden) scheduleCloudSync(0); }, 30000);
 // MSB 7.0: telemetría mínima y panel administrativo servido por el Worker.
-const MSB7_AI_ENDPOINT = "https://msb-ai-api.cristiandanielrdgz02.workers.dev";
-let msb7TelemetryQueue = [];
+const MSB7_AI_ENDPOINT = ""; // Configurar con la URL del Worker Preview aislado antes de probar IA.
 let msb7LastTelemetryAt = 0;
+let msb7SessionRecordedFor = null;
+let msb7TelemetrySent = [];
 function msb7SafeRoute(){ return location.pathname.slice(0,120) || "/"; }
 async function msb7SendTelemetry(type, severity="error", module="app", status=null, duration=null){
- if(!cloudClient || !cloudUser) return;
- const now=Date.now(); if(now-msb7LastTelemetryAt<1200) return; msb7LastTelemetryAt=now;
+ if(!cloudClient || !cloudUser || !msbAIEndpoint()) return;
+ const now=Date.now();
+ if(type==="performance" && now-msb7LastTelemetryAt<1200) return;
+ if(type==="performance") msb7LastTelemetryAt=now;
+ if(type!=="session_start"){
+  msb7TelemetrySent=msb7TelemetrySent.filter(x=>now-x.at<60000);
+  if(msb7TelemetrySent.length>=5) return;
+  if(msb7TelemetrySent.some(x=>x.key===type+"|"+module&&now-x.at<30000)) return;
+  msb7TelemetrySent.push({at:now,key:type+"|"+module});
+ }
  try{
   const {data}=await cloudClient.auth.getSession(); const token=data?.session?.access_token; if(!token)return;
-  await fetch(MSB7_AI_ENDPOINT+"/telemetry",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({event_type:type,severity,module,route:msb7SafeRoute(),http_status:Number.isInteger(status)?status:null,duration_ms:Number.isFinite(duration)?Math.max(0,Math.min(120000,duration)):null,app_version:"7.0-preview"})});
+  await fetch(msbAIEndpoint()+"/telemetry",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({event_type:type,severity,module,route:msb7SafeRoute(),http_status:Number.isInteger(status)?status:null,duration_ms:Number.isFinite(duration)?Math.max(0,Math.min(120000,duration)):null,app_version:"7.0-preview"})});
  }catch(_){ /* La telemetría nunca debe interrumpir el uso de MSB. */ }
+}
+async function msb7RecordSession(){
+ const userId=cloudUser?.id||null;
+ if(!userId){msb7SessionRecordedFor=null;return;}
+ if(msb7SessionRecordedFor===userId)return;
+ msb7SessionRecordedFor=userId;
+ await msb7SendTelemetry("session_start","info","app");
 }
 window.addEventListener("error",()=>msb7SendTelemetry("js_error","error","frontend"));
 window.addEventListener("unhandledrejection",()=>msb7SendTelemetry("unhandled_rejection","error","frontend"));
 window.addEventListener("online",()=>msb7SendTelemetry("performance","info","connectivity"));
 async function msb7CheckAdmin(){
- const nav=document.getElementById("msbAdminNav"); if(!nav||!cloudUser||!cloudClient){nav?.classList.add("hidden");return false;}
+ const nav=document.getElementById("msbAdminNav"); if(!nav||!cloudUser||!cloudClient||!msbAIEndpoint()){nav?.classList.add("hidden");return false;}
  try{const {data}=await cloudClient.auth.getSession();const token=data?.session?.access_token;if(!token)return false;
-  const r=await fetch(MSB7_AI_ENDPOINT+"/admin/stats",{headers:{Authorization:"Bearer "+token}});const d=await r.json();
+  const r=await fetch(msbAIEndpoint()+"/admin/stats",{headers:{Authorization:"Bearer "+token}});const d=await r.json();
   if(!r.ok||!d.ok){nav.classList.add("hidden");return false;}
   nav.classList.remove("hidden");
   const put=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=String(v??"—");};
   put("admUsers",d.metrics.registered_users);put("admActive",d.metrics.active_users_30d);put("admErrors",d.metrics.errors_30d);put("admCritical",d.metrics.critical_events_30d);
-  put("admStatus","Datos actualizados: "+new Date(d.generated_at).toLocaleString());
-  const svc=document.getElementById("admServices");if(svc)svc.textContent="Worker: conectado · Supabase: consultado · Telemetría: activa";
+  put("admAiTotal",d.metrics.ai_requests_30d);put("admAiCompleted",d.metrics.ai_completed_30d);put("admAiFailed",d.metrics.ai_failed_30d);put("admAiPending",d.metrics.ai_pending_30d);
+  put("admStatus","Datos actualizados: "+new Date(d.generated_at).toLocaleString()+" · Rol: "+(d.admin_role||"administrador"));
+  const svc=document.getElementById("admServices");if(svc)svc.textContent="Worker: conectado · Supabase: consultado · Watchdog: activo";
+  const renderBreakdown=(id,rows,key)=>{const box=document.getElementById(id);if(!box)return;box.replaceChildren();if(!Array.isArray(rows)||!rows.length){box.textContent="Sin solicitudes registradas.";return;}rows.forEach(item=>{const row=document.createElement("div");row.className="task";row.textContent=String(item[key]||"sin registrar")+" · "+String(item.requests??0)+" solicitudes";box.append(row);});};
+  renderBreakdown("admProviders",d.ai_by_provider,"provider");renderBreakdown("admModels",d.ai_by_model,"model");
   const list=document.getElementById("admIncidents");if(list){list.replaceChildren();if(!d.recent_events?.length){list.textContent="No hay incidentes registrados.";}else d.recent_events.forEach(ev=>{const row=document.createElement("div");row.className="task";const t=document.createElement("strong");t.textContent=ev.event_type+" · "+ev.severity;const m=document.createElement("div");m.className="muted small";m.textContent=[ev.module,ev.route,ev.http_status?"HTTP "+ev.http_status:null,new Date(ev.created_at).toLocaleString()].filter(Boolean).join(" · ");row.append(t,m);list.append(row);});}
   return true;
  }catch(_){nav.classList.add("hidden");const st=document.getElementById("admStatus");if(st)st.textContent="No se pudo consultar el panel. Comprueba la conexión del Worker.";return false;}
@@ -2005,6 +2034,7 @@ if (cloudClient) cloudClient.auth.onAuthStateChange((event, session) => {
   // los datos locales de la sesión anterior.
   setTimeout(async()=>{
     await cloudRefreshSession();
+    await msb7RecordSession();
     await msb7CheckAdmin();
     if (cloudUser?.id === session?.user?.id && event === "SIGNED_IN") {
       setupTaskRealtime();
@@ -2166,7 +2196,7 @@ function msbNormalizeScheduleRows(classes,source){
 }
 // MSB Intelligence Cloud: todas las llamadas pasan por Cloudflare Worker.
 const MSB_AI_ENDPOINT_KEY="msb_ai_endpoint_v1";
-function msbAIEndpoint(){return (localStorage.getItem(MSB_AI_ENDPOINT_KEY)||$("aiEndpoint")?.value||"https://msb-ai-api.cristiandanielrdgz02.workers.dev").trim().replace(/\/$/,"");}
+function msbAIEndpoint(){return String(MSB7_AI_ENDPOINT||"").trim().replace(/\/+$/,"");}
 function setMSBAIStatus(label,ok=false){const b=$("aiStatus"),m=$("aiMessage");if(b){b.textContent=label;b.className=ok?"pill":"pill amber";}if(m)m.textContent=ok?"Servicio de IA disponible. El procesamiento se realiza en la nube.":label;}
 async function msbAuthToken(){
   if(!cloudClient)throw new Error("No se pudo inicializar Supabase.");
@@ -2186,11 +2216,12 @@ async function callMSBCloudAI({mode,instruction,imageData=null,imageDatas=null,s
   if(!endpoint)throw new Error("El servicio de IA todavía no está configurado. Falta publicar el Worker de Cloudflare.");
   const token=await msbAuthToken();
   const images=(imageDatas|| (imageData?[imageData]:[])).map(dataUrlParts);
-  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),70000);
+  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),70000);const startedAt=Date.now();
   let response;try{response=await fetch(endpoint+"/analyze",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({mode,instruction,images,sourceText}),signal:controller.signal});}
-  catch(fetchError){if(fetchError.name==='AbortError')throw new Error('La solicitud tardó demasiado. Tu material sigue disponible; vuelve a intentarlo.');throw fetchError;}finally{clearTimeout(timeout);}
+  catch(fetchError){void msb7SendTelemetry("api_error","error","ai_analyze",null,Date.now()-startedAt);if(fetchError.name==='AbortError')throw new Error('La solicitud tardó demasiado. Tu material sigue disponible; vuelve a intentarlo.');throw fetchError;}finally{clearTimeout(timeout);}
   let payload={};try{payload=await response.json();}catch{}
   if(!response.ok){
+    void msb7SendTelemetry("api_error",response.status>=500?"error":"warning","ai_analyze",response.status,Date.now()-startedAt);
     if(payload.quota){
       window.msbAIUsage=payload.quota;
       const usageMessage=$("aiMessage");
@@ -2210,8 +2241,12 @@ async function transcribeMSBAudio(blob){
   const token=await msbAuthToken();
   if(blob.size>20*1024*1024)throw new Error("La grabación supera 20 MB. Para transcribir clases largas, la dividiremos en fragmentos en una siguiente mejora.");
   const dataUrl=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(",")[1]||"");r.onerror=()=>reject(new Error("No se pudo preparar el audio."));r.readAsDataURL(blob);});
-  const response=await fetch(msbAIEndpoint()+"/transcribe",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({mimeType:blob.type||"audio/webm",data:dataUrl})});
-  const payload=await response.json().catch(()=>({}));if(!response.ok)throw new Error(payload.error||("Transcripción respondió HTTP "+response.status));return payload.text||"";
+  const startedAt=Date.now();let response;
+  try{response=await fetch(msbAIEndpoint()+"/transcribe",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({mimeType:blob.type||"audio/webm",data:dataUrl})});}
+  catch(fetchError){void msb7SendTelemetry("api_error","error","audio_transcribe",null,Date.now()-startedAt);throw fetchError;}
+  const payload=await response.json().catch(()=>({}));
+  if(!response.ok){void msb7SendTelemetry("api_error",response.status>=500?"error":"warning","audio_transcribe",response.status,Date.now()-startedAt);throw new Error(payload.error||("Transcripción respondió HTTP "+response.status));}
+  return payload.text||"";
 }
 function renderVoiceTaskReview(tasksFound){
  const host=$("voiceTaskReview");host.innerHTML="";if(!tasksFound.length){host.textContent="No encontré compromisos claros en la transcripción.";return;}
@@ -2239,14 +2274,7 @@ async function checkMSBAI(showAlert=false){
 }
 // La dirección del Worker es configuración interna; no depende de controles visibles al usuario.
 // Las herramientas de diagnóstico administrativas se omiten en la interfaz pública.
-const msbAIEndpointInput = $("aiEndpoint");
-if (msbAIEndpointInput) {
-  msbAIEndpointInput.value = localStorage.getItem(MSB_AI_ENDPOINT_KEY) || "https://msb-ai-api.cristiandanielrdgz02.workers.dev";
-  msbAIEndpointInput.addEventListener("change", () => {
-    localStorage.setItem(MSB_AI_ENDPOINT_KEY, msbAIEndpointInput.value.trim());
-    checkMSBAI(false);
-  });
-}
+// El endpoint del Worker es fijo (MSB7_AI_ENDPOINT); ya no se acepta desde localStorage.
 const msbTestAIButton = $("testAI");
 if (msbTestAIButton) msbTestAIButton.onclick = () => checkMSBAI(true);
 
@@ -2659,7 +2687,7 @@ $('saveMasterContent').onclick=async()=>{
 renderMSBLibrary();
 
 renderTasks();renderClasses();renderTopics();showTimer();calendarRender();
-(async()=>{ await cloudRefreshSession(); if(cloudUser){ setupTaskRealtime(); await cloudSyncAll().catch(e=>console.warn("No se pudo completar la sincronización inicial:",e)); checkMSBAI(false); } })();
+(async()=>{ await cloudRefreshSession(); await msb7RecordSession(); await msb7CheckAdmin(); if(cloudUser){ setupTaskRealtime(); await cloudSyncAll().catch(e=>console.warn("No se pudo completar la sincronización inicial:",e)); checkMSBAI(false); } })();
 </script>
 
 <style>
