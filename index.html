@@ -3103,13 +3103,13 @@ async function extractMSBFile(file){
    const innerFile=new File([bytes],normalized.split('/').pop(),{type:''});
    try{
     const extracted=await extractMSBFile(innerFile);
-    if(extracted.text)parts.push('\\n### ARCHIVO ZIP: '+normalized+' ('+extracted.kind+')\\n'+extracted.text+(extracted.partial?'\\n[Lectura parcial del documento.]':''));
+    if(extracted.text)parts.push('\n### ARCHIVO ZIP: '+normalized+' ('+extracted.kind+')\n'+extracted.text+(extracted.partial?'\n[Lectura parcial del documento.]':''));
     processed++;
    }catch(error){skipped.push(normalized+' ('+(error?.message||'error de lectura')+')');}
   }
   if(!processed||!parts.length)throw new Error('No se pudo extraer texto de los documentos del ZIP. Formatos omitidos: '+(skipped.join(', ')||'ninguno'));
-  const warning=skipped.length?'\\n\\n[ARCHIVOS NO PROCESADOS: '+skipped.join('; ').slice(0,2500)+']':'';
-  return {text:(parts.join('\\n').slice(0,88000))+warning,kind:'ZIP ('+processed+' documentos)',partial:skipped.length>0||parts.join('\\n').length>88000,filesProcessed:processed,filesSkipped:skipped.length};
+  const warning=skipped.length?'\n\n[ARCHIVOS NO PROCESADOS: '+skipped.join('; ').slice(0,2500)+']':'';
+  return {text:(parts.join('\n').slice(0,88000))+warning,kind:'ZIP ('+processed+' documentos)',partial:skipped.length>0||parts.join('\n').length>88000,filesProcessed:processed,filesSkipped:skipped.length};
  }
  throw new Error('Formato no compatible todavía: .'+ext+'. Puedes guardar el archivo original en la biblioteca, pero no analizarlo automáticamente.');
 }
