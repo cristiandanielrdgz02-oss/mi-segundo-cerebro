@@ -2304,7 +2304,11 @@ async function msb7CheckAdmin(){
    if(error)throw error;
    if(data.session?.user?.id!==userId)return false;
    const token=data?.session?.access_token;if(!token)return false;
-   const r=await fetch(msbAIEndpoint()+"/admin/stats",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+   const controller=new AbortController();
+   const timeout=setTimeout(()=>controller.abort(),15000);
+   let r;
+   try{r=await fetch(msbAIEndpoint()+"/admin/stats",{headers:{Authorization:"Bearer "+token},cache:"no-store",signal:controller.signal});}
+   finally{clearTimeout(timeout);}
    const d=await r.json().catch(()=>({}));
    // Ignorar respuestas antiguas si cambió la cuenta o comenzó una consulta nueva.
    if(!isCurrent())return false;
