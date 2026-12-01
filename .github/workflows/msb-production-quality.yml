@@ -14,6 +14,8 @@ jobs:
           node-version: 22
       - name: Check service worker syntax
         run: node --check sw.js
+      - name: Check inline application JavaScript syntax
+        run: node test_msb_inline_syntax.mjs
       - name: Check production PWA update contract
         run: node test_msb_pwa_update.mjs
       - name: Check MSB stability safeguards
