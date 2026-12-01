@@ -1453,6 +1453,8 @@ const write=(k,v)=>writeForUser(k,v,cloudUser?.id);
 let tasks=[], classes=[], topics=[];
 function showTab(id){
  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===id));
+ // El panel solo se muestra después de que el Worker autorizó el acceso administrativo.
+ if(id==='msbAdmin') document.getElementById('msbAdmin')?.classList.remove('hidden');
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));
  const dashboard=document.getElementById('headerDashboard');
  if(dashboard) dashboard.classList.toggle('hidden',id!=='home');
