@@ -150,4 +150,12 @@ assert.ok(html.includes("enlace simbólico no permitido"), "El lector de respald
 assert.ok(html.includes('parts.some(part=>!part||part==="."||part==="..")'), "El lector ZIP debe rechazar rutas vacías, relativas y de ascenso");
 assert.ok(html.includes('await msbReadBackupPackage(file)'), "La restauración debe pasar por el lector seguro JSON/ZIP");
 assert.ok(html.includes("no incluye los archivos binarios originales"), "El paquete debe advertir que no contiene los binarios originales de Biblioteca");
+const librarySave = html.slice(html.indexOf("$('saveMasterContent').onclick"), html.indexOf("\\n};\\nrenderMSBLibrary();", html.indexOf("$('saveMasterContent').onclick")));
+assert.ok(html.includes("async function msbSyncAndVerifyLibrary(userId, isCurrent, expectedIds)"), "El guardado debe esperar a que la sincronización de Biblioteca termine");
+assert.ok(html.includes("while(cloudSyncBusy)"), "El guardado debe esperar una sincronización en curso en vez de aceptar su retorno temprano");
+assert.ok(html.includes("const ok=await cloudSyncAll();"), "La verificación debe exigir el resultado real de la sincronización");
+assert.ok(html.includes("if(!ok)throw new Error"), "Un fallo de sincronización debe mostrarse como fallo, no como guardado exitoso");
+assert.ok(html.includes("!byId.get(String(id))?.storage_path"), "La Biblioteca solo debe confirmar la nube cuando cada original tenga ruta privada");
+assert.ok(html.includes("return true;") && html.includes("return false;"), "La sincronización debe informar explícitamente éxito o fallo");
+assert.ok(librarySave.includes("await msbSyncAndVerifyLibrary(saveOwner,sameSaveContext,expectedIds)"), "El botón Guardar debe esperar y verificar los archivos que acaba de registrar");
 console.log("MSB stability static checks: OK");
