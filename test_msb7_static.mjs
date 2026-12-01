@@ -70,6 +70,11 @@ assert.ok(html.includes("msbMergeBackupRecords(current,validation.data[key])"), 
 assert.ok(html.includes("msb_task_deletions"), "El respaldo debe conservar las colas de borrado para evitar resucitar registros");
 assert.ok(html.includes("navigator.storage.persist()"), "Debe permitir solicitar almacenamiento persistente");
 
+assert.ok(html.includes("async function msbAssertRemoteDeletion(query)"), "Debe existir una verificación de lectura posterior a cada borrado remoto");
+assert.ok(html.includes("await msbAssertRemoteDeletion(verify.limit(1))"), "Las eliminaciones de tareas deben confirmarse leyendo la fila remota");
+assert.ok(html.includes("await msbAssertRemoteDeletion(verify)"), "Las eliminaciones de exámenes y archivos deben confirmarse leyendo la fila remota");
+assert.ok(html.includes("function msbWriteBackupAtomically"), "La restauración debe escribir las listas como una operación verificable con reversión");
+assert.ok(html.includes("msbWriteBackupAtomically(restored,userId,[...accountScopedKeys],localStorage,localStorageKeyForUser)"), "La restauración debe evitar writeForUser silencioso y verificar todas las escrituras");
 assert.ok(html.includes("function msbBackupPendingOriginalCount"), "Debe detectar originales que todavía no se han sincronizado a la nube");
 assert.ok(html.includes("conserva este dispositivo hasta entonces"), "Debe advertir que no se borren datos locales si hay originales sin sincronizar");
 assert.ok(html.includes("no tienen una copia registrada en la nube"), "La exportación debe advertir de archivos originales pendientes de sincronización");

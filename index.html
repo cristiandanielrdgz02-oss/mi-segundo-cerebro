@@ -1045,34 +1045,57 @@ const matchesDeletion = (record, item) => Boolean(
 const isTaskTombstoned = (record, userId) => readDeletionQueue(userId).some(item => matchesDeletion(record, item));
 const isClassTombstoned = (record, userId) => readForUser("msb_class_deletions", [], userId).some(item => matchesDeletion(record, item));
 
+async function msbAssertRemoteDeletion(query) {
+  const {data,error}=await query;
+  if(error)throw error;
+  if(!Array.isArray(data))throw new Error("No se pudo verificar que el registro haya desaparecido de la nube.");
+  if(data.length)throw new Error("El registro todavía existe en la nube; la eliminación seguirá pendiente.");
+  return true;
+}
+
 async function cloudProcessDeletions(userId) {
-  let queue = readDeletionQueue(userId);
+  const contextGeneration=msbAccountContextGeneration;
+  const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;
+  if(!isCurrent())return;
+  const queue = readDeletionQueue(userId);
   const remaining = [];
   for (const item of queue) {
-    if (cloudUser?.id !== userId) return;
+    if (!isCurrent()) return;
     try {
       let taskId=item.cloudId||null;
       if(!taskId && item.client_uid){
         const {data:taskRow,error:taskLookupError}=await cloudClient.from("tasks").select("id").eq("user_id",userId).eq("client_uid",item.client_uid).maybeSingle();
+        if(!isCurrent())return;
         if(taskLookupError)throw taskLookupError;
         taskId=taskRow?.id||null;
       }
       if(taskId){
         const {data:attachments,error:attachmentError}=await cloudClient.from("attachments").select("storage_path").eq("user_id",userId).eq("task_id",taskId);
+        if(!isCurrent())return;
         if(attachmentError)throw attachmentError;
         const paths=(attachments||[]).map(a=>a.storage_path).filter(Boolean);
-        if(paths.length){const {error:storageError}=await cloudClient.storage.from("msb-files").remove(paths);if(storageError)throw storageError;}
+        if(paths.length){
+          const {error:storageError}=await cloudClient.storage.from("msb-files").remove(paths);
+          if(!isCurrent())return;
+          if(storageError)throw storageError;
+        }
       }
       let q = cloudClient.from("tasks").delete().eq("user_id", userId);
       if (taskId) q = q.eq("id", taskId);
       else if (item.client_uid) q = q.eq("client_uid", item.client_uid);
-      else continue;
+      else throw new Error("La eliminación pendiente no tiene un identificador verificable.");
       const { error } = await q;
+      if(!isCurrent())return;
       if (error) throw error;
+      let verify=cloudClient.from("tasks").select("id").eq("user_id",userId);
+      verify=taskId?verify.eq("id",taskId):verify.eq("client_uid",item.client_uid);
+      await msbAssertRemoteDeletion(verify.limit(1));
+      if(!isCurrent())return;
       const localNow = readForUser('msb_tasks', [], userId).filter(t => !matchesDeletion(t, item));
       writeForUser('msb_tasks', localNow, userId);
-    } catch (e) { remaining.push(item); }
+    } catch (e) { if(!isCurrent())return; remaining.push(item); }
   }
+  if(!isCurrent())return;
   writeDeletionQueue(remaining, userId);
   if(remaining.length)throw new Error('Quedaron '+remaining.length+' eliminación(es) de tareas pendientes de confirmar en la nube.');
 }
@@ -1431,9 +1454,13 @@ async function cloudSyncExtendedData(userId){
   const quizDeletes=readForUser('msb_quiz_deletions',[],userId),pendingQuizDeletes=[];
   for(const item of quizDeletes){
     try{
+      if(!item?.client_uid)throw new Error("La eliminación pendiente de examen no tiene un identificador verificable.");
       const {error}=await cloudClient.from('msb_quizzes').delete().eq('user_id',userId).eq('client_uid',item.client_uid);
       if(!isCurrent())return;
       if(error)throw error;
+      const verify=cloudClient.from('msb_quizzes').select('client_uid').eq('user_id',userId).eq('client_uid',item.client_uid).limit(1);
+      await msbAssertRemoteDeletion(verify);
+      if(!isCurrent())return;
     }catch(e){if(!isCurrent())return;pendingQuizDeletes.push(item)}
   }
   writeForUser('msb_quiz_deletions',pendingQuizDeletes,userId);
@@ -1450,9 +1477,13 @@ async function cloudSyncExtendedData(userId){
         storagePath=remoteFile?.storage_path||null;
       }
       if(storagePath){const {error:removeError}=await cloudClient.storage.from('msb-files').remove([storagePath]);if(!isCurrent())return;if(removeError)throw removeError;}
+      if(!item?.client_uid)throw new Error("La eliminación pendiente de archivo no tiene un identificador verificable.");
       const {error}=await cloudClient.from('msb_files').delete().eq('user_id',userId).eq('client_uid',item.client_uid);
       if(!isCurrent())return;
       if(error)throw error;
+      const verify=cloudClient.from('msb_files').select('client_uid').eq('user_id',userId).eq('client_uid',item.client_uid).limit(1);
+      await msbAssertRemoteDeletion(verify);
+      if(!isCurrent())return;
     }catch(e){if(!isCurrent())return;pendingFileDeletes.push(item)}
   }
   writeForUser('msb_file_deletions',pendingFileDeletes,userId);
@@ -3108,6 +3139,38 @@ function msbValidateBackupPayload(payload,userId,allowedKeys) {
  }
  return {ok:true,data};
 }
+function msbWriteBackupAtomically(restored,userId,allowedKeys,storage,keyForUser) {
+  if(!userId)throw new Error("No hay una cuenta identificada para restaurar el respaldo.");
+  if(!Array.isArray(allowedKeys)||!allowedKeys.length)throw new Error("El respaldo no contiene listas restaurables.");
+  if(!storage||typeof storage.getItem!=="function"||typeof storage.setItem!=="function"||typeof storage.removeItem!=="function")throw new Error("El almacenamiento local no está disponible.");
+  const resolveKey=typeof keyForUser==="function"?keyForUser:(key,id)=>key+"::"+id;
+  const writes=allowedKeys.map(key=>{
+    if(!Array.isArray(restored?.[key]))throw new Error("La lista "+key+" no es válida para restauración.");
+    const storageKey=resolveKey(key,userId);
+    return {storageKey,value:JSON.stringify(restored[key]),previous:storage.getItem(storageKey)};
+  });
+  const committed=[];
+  try{
+    for(const entry of writes){
+      storage.setItem(entry.storageKey,entry.value);
+      committed.push(entry);
+      if(storage.getItem(entry.storageKey)!==entry.value)throw new Error("La escritura local no pudo verificarse.");
+    }
+  }catch(error){
+    let rollbackFailed=false;
+    for(let i=committed.length-1;i>=0;i--){
+      const entry=committed[i];
+      try{
+        if(entry.previous===null)storage.removeItem(entry.storageKey);
+        else storage.setItem(entry.storageKey,entry.previous);
+        if(storage.getItem(entry.storageKey)!==entry.previous)rollbackFailed=true;
+      }catch{rollbackFailed=true;}
+    }
+    if(rollbackFailed)throw new Error("La restauración se interrumpió y el navegador no pudo verificar la reversión completa. Revisa los datos locales antes de volver a intentarlo.");
+    throw new Error("La restauración se canceló porque el navegador no pudo guardar todos los datos. Los cambios aplicados se revirtieron y no se confirmó la restauración.");
+  }
+  return true;
+}
 function msbBackupPendingOriginalCount(fileDocs) { return (Array.isArray(fileDocs)?fileDocs:[]).filter(doc=>!doc?.storage_path).length; }
 function msbBackupStatus(message,isError=false) {
  const el=$("msbBackupStatus");
@@ -3159,8 +3222,9 @@ $("msbBackupFile")?.addEventListener("change",async event=>{
    const current=readForUser(key,[],userId);
    restored[key]=msbMergeBackupRecords(current,validation.data[key]);
    addedCount+=restored[key].length-current.length;
-   writeForUser(key,restored[key],userId);
   }
+  if(!sameAccount())throw new Error("La sesión cambió. Inicia sesión nuevamente y repite la restauración.");
+  msbWriteBackupAtomically(restored,userId,[...accountScopedKeys],localStorage,localStorageKeyForUser);
   if(!sameAccount())return;
   tasks=restored.msb_tasks;classes=restored.msb_classes;topics=restored.msb_topics;quizzes=restored.msb_quizzes;
   renderTasks();renderClasses();renderTopics();renderQuizList();renderMSBLibrary();

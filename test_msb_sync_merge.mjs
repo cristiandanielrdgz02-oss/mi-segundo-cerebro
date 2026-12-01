@@ -50,4 +50,28 @@ const mergeAcademicRecords = vm.runInNewContext("(" + declaration + ")");
   assert.equal(merged[1].name, "Registro local antiguo");
 }
 
+const deletionDeclaration=html.match(/async function msbAssertRemoteDeletion\(query\) \{[\s\S]*?\n\}/)?.[0];
+assert.ok(deletionDeclaration,"Debe existir la verificación de ausencia remota de eliminaciones");
+const assertRemoteDeletion=vm.runInNewContext("("+deletionDeclaration+")");
+
+{
+  assert.equal(await assertRemoteDeletion(Promise.resolve({data:[],error:null})),true,"Debe confirmar cuando el registro ya no existe");
+  await assert.rejects(
+    assertRemoteDeletion(Promise.resolve({data:[{id:"still-present"}],error:null})),
+    /todavía existe/,
+    "Un DELETE sin error pero con fila todavía presente debe mantener la tombstone"
+  );
+  await assert.rejects(
+    assertRemoteDeletion(Promise.resolve({data:null,error:null})),
+    /No se pudo verificar/,
+    "Una respuesta sin filas verificables no debe borrar la tombstone"
+  );
+  const rlsError=new Error("RLS denied");
+  await assert.rejects(
+    assertRemoteDeletion(Promise.resolve({data:null,error:rlsError})),
+    error=>error===rlsError,
+    "Un error de lectura/verificación debe conservar la eliminación pendiente"
+  );
+}
+
 console.log("MSB account isolation and academic sync merge checks: OK");
