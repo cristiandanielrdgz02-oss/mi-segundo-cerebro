@@ -86,6 +86,7 @@ function msbClearAccountTransientState() {
   studySelectedFiles = [];
   scheduleRowsDraft = [];
   ocrSelectedFile = null;
+  if(typeof ocrEvidenceSelectionGeneration!=="undefined")ocrEvidenceSelectionGeneration++;
   if(typeof ocrPreviewUrl!=="undefined"&&ocrPreviewUrl){URL.revokeObjectURL(ocrPreviewUrl);ocrPreviewUrl=null;}
   ocrEvidenceData = null;
   scheduleImageFile = null;
@@ -1838,7 +1839,7 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":
 
 // LECTOR OCR DE IMÁGENES: extrae texto y propone campos editables.
 let ocrSelectedFile = null;
-let ocrEvidenceData = null,ocrPreviewUrl=null;
+let ocrEvidenceData = null,ocrPreviewUrl=null,ocrEvidenceSelectionGeneration=0;
 const ocrDateFromText = (text) => {
   const iso = text.match(/\b(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\b/);
   if (iso) return `${iso[1]}-${String(iso[2]).padStart(2,'0')}-${String(iso[3]).padStart(2,'0')}`;
@@ -2082,6 +2083,7 @@ $("ocrCamera").addEventListener("change", e=>{
   }
 });
 $("ocrImage").addEventListener("change", async (e)=>{
+  const selectionGeneration=++ocrEvidenceSelectionGeneration;
   msbOcrReviewContext=null;$("ocrTaskList").replaceChildren();$("ocrReview").classList.add("hidden");
   if(ocrPreviewUrl){URL.revokeObjectURL(ocrPreviewUrl);ocrPreviewUrl=null;}
   ocrSelectedFile=e.target.files?.[0]||null;
@@ -2101,11 +2103,11 @@ $("ocrImage").addEventListener("change", async (e)=>{
   const evidenceGeneration=msbAccountContextGeneration,evidenceOwner=cloudUser?.id||null,evidenceFile=ocrSelectedFile;
   try {
     const evidence=await makeOcrEvidence(evidenceFile);
-    if(evidenceGeneration!==msbAccountContextGeneration||(cloudUser?.id||null)!==evidenceOwner)return;
+    if(selectionGeneration!==ocrEvidenceSelectionGeneration||evidenceFile!==ocrSelectedFile||evidenceGeneration!==msbAccountContextGeneration||(cloudUser?.id||null)!==evidenceOwner)return;
     ocrEvidenceData=evidence;
     $("analyzeImage").disabled=false;
   } catch(e) {
-    if(evidenceGeneration===msbAccountContextGeneration&&(cloudUser?.id||null)===evidenceOwner){$("ocrPreview").textContent=e.message+" Puedes continuar con el OCR de respaldo.";$("analyzeImage").disabled=false;}
+    if(selectionGeneration===ocrEvidenceSelectionGeneration&&evidenceFile===ocrSelectedFile&&evidenceGeneration===msbAccountContextGeneration&&(cloudUser?.id||null)===evidenceOwner){$("ocrPreview").textContent=e.message+" Puedes continuar con el OCR de respaldo.";$("analyzeImage").disabled=false;}
   }
 });
 $("analyzeImage").addEventListener("click", async ()=>{
