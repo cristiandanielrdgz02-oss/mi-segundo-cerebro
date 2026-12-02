@@ -739,6 +739,7 @@ async function cloudSyncExtendedData(userId){
       const verify=cloudClient.from('msb_files').select('client_uid').eq('user_id',userId).eq('client_uid',item.client_uid).limit(1);
       await msbAssertRemoteDeletion(verify);
       if(!isCurrent())return;
+      if(item.local_id){await deleteMSBOriginal(item.local_id);if(!isCurrent())return;}
     }catch(e){if(!isCurrent())return;pendingFileDeletes.push(item)}
   }
   persistExtendedSyncState('msb_file_deletions',pendingFileDeletes,userId);
@@ -2481,7 +2482,7 @@ function renderMSBLibrary(){const host=$('masterLibrary'),libraryOwnerId=cloudUs
  const currentDocs=readForUser('msb_file_library',[],libraryOwnerId);
  if(!currentDocs.some(item=>item.id===doc.id))return;
  const previousQueue=readForUser('msb_file_deletions',[],libraryOwnerId),nextQueue=previousQueue.slice();
- nextQueue.push({client_uid:doc.client_uid||doc.id,storage_path:doc.storage_path||null});
+ nextQueue.push({client_uid:doc.client_uid||doc.id,storage_path:doc.storage_path||null,local_id:doc.id});
  if(!writeForUser('msb_file_deletions',nextQueue,libraryOwnerId))return;
  const remaining=currentDocs.filter(item=>item.id!==doc.id);
  if(!writeForUser('msb_file_library',remaining,libraryOwnerId)){writeForUser('msb_file_deletions',previousQueue,libraryOwnerId);return;}
