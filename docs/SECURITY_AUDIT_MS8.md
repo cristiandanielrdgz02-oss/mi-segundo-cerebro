@@ -45,8 +45,14 @@ La rama tiene un despliegue **Preview** de Cloudflare Pages cuya etapa de despli
 ### Advertencias que requieren criterio
 
 1. **Protección de contraseñas filtradas desactivada.** Supabase informa que esta función está disponible en planes Pro y superiores. La organización del proyecto está en plan Free; no se puede activar desde el código SQL ni desde este conjunto de herramientas. Requiere cambiar el plan o aceptar esta limitación y habilitarla desde Auth settings cuando el plan lo permita.
-2. **Dos funciones SECURITY DEFINER ejecutables por authenticated:** `msb_reserve_ai_usage` y `msb_finish_ai_usage`. El Worker las invoca con el JWT del usuario. Ambas exigen identidad, restringen la acción y filtran por el UID propietario; no se concedió EXECUTE a `anon`. Revocar EXECUTE a authenticated rompería el control de cuota. Se conservan, sujetas a pruebas de abuso y revisión futura.
+2. **Dos funciones SECURITY DEFINER ejecutables por authenticated:** `msb_reserve_ai_usage` y `msb_finish_ai_usage`. El Worker las invoca con el JWT del usuario. Ambas son propiedad de `postgres`, fijan `search_path=public, pg_temp`, exigen `auth.uid()` y filtran las actualizaciones/consultas por el UID propietario. Una consulta SQL de solo lectura volvió a verificar que `anon` no tiene EXECUTE y que `authenticated` y `service_role` sí lo tienen. No se concedió acceso a `anon`.
+   
+   El permiso de `authenticated` es necesario para que el Worker invoque las RPC usando el JWT del usuario; revocarlo rompería la reserva y finalización de cuotas. Las tablas se referencian con esquema explícito. Se conservan sin cambios en producción. Como endurecimiento futuro, conviene rechazar explícitamente parámetros NULL con `IS DISTINCT FROM` y evaluar un `search_path` vacío en una migración probada; no se aplicó porque supondría modificar funciones de producción sin un entorno aislado para validar el flujo de IA.
 3. **Telemetría sin políticas RLS.** RLS está habilitado y no hay políticas de cliente. El Worker inserta mediante la clave de servicio después de autenticar al usuario, limita el esquema del evento y comprueba una cuota por usuario. Esto parece intencional; no se debe abrir una política genérica para resolver el aviso del linter.
+
+### Revalidación SQL de solo lectura
+
+El 2 de diciembre de 2026 se consultaron `pg_proc`, privilegios efectivos y `pg_get_functiondef` para las dos RPC. Se confirmó owner `postgres`, `SECURITY DEFINER`, configuración de búsqueda fija, validación de identidad y filtro `user_id = auth.uid()`. La consulta no modificó datos, permisos ni definiciones.
 
 ## Worker y Cloudflare
 
