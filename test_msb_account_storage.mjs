@@ -178,4 +178,15 @@ assert.ok(app.includes("if(!writeForUser('msb_file_library',docs,saveOwner))"), 
  assert.ok(app.includes("msbScheduleReviewContext={ownerId:analysisOwner,generation:analysisGeneration}"));
  assert.ok(app.includes("OCR + IA (respaldo)');msbScheduleReviewContext={ownerId:analysisOwner,generation:analysisGeneration}"));
 
+
+ // Voice extraction must preserve the detected date, time and details and remain session-bound.
+ assert.ok(app.includes('const time=document.createElement("input");time.type="time"'));
+ assert.ok(app.includes('const description=document.createElement("input");description.placeholder="Detalle o instrucciones"'));
+ assert.ok(app.includes('due_time:f.time.value||""'));
+ assert.ok(app.includes('description:f.description.value.trim()'));
+ assert.ok(app.includes("requestGeneration!==msbAccountContextGeneration"));
+ // Cloud task type labels and evidence preview must work across browsers.
+ assert.ok(app.includes('({tarea:"Tarea",examen:"Examen",trabajo:"Trabajo",lectura:"Lectura",personal:"Personal"})'));
+ assert.ok(app.includes("w.opener=null"));
+
 console.log("MSB account-scoped storage and session-boundary checks: OK");
