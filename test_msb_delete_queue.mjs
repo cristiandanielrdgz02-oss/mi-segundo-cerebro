@@ -1,7 +1,15 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
 
-const html = fs.readFileSync(new URL("./index.html", import.meta.url), "utf8");
+const html = [
+  "index.html",
+  "js/msb-manifest.js",
+  "js/msb-brand.js",
+  "js/msb-app.js",
+  "js/msb-pwa.js",
+  "js/msb-responsive.js",
+  "js/msb-security-ui.js"
+].map(path => fs.readFileSync(new URL("./" + path, import.meta.url), "utf8")).join("\\n");
 function section(startMarker, endMarker, label) {
   const start = html.indexOf(startMarker);
   const end = html.indexOf(endMarker, start);
