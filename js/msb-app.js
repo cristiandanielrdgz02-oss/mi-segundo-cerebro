@@ -2371,7 +2371,7 @@ function renderMSBLibrary(){const host=$('masterLibrary'),libraryOwnerId=cloudUs
  await deleteMSBOriginal(doc.id).catch(error=>console.warn('No se pudo quitar el original local:',error));
  if(libraryGeneration!==msbAccountContextGeneration||cloudUser?.id!==libraryOwnerId)return;
  renderMSBLibrary();scheduleCloudSync(100);
-}row.append(icon,meta,del);host.append(row);});}
+};row.append(icon,meta,del);host.append(row);});}
 
 function msbBackupRecordKey(record) {
  if(!record||typeof record!=="object")return "";
