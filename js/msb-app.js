@@ -2705,8 +2705,8 @@ $('msbCaptureFiles').addEventListener('click',()=>{const picker=$('masterFiles')
 
 
 $('analyzeMasterFiles').onclick=async()=>{
- const analysisGeneration=msbAccountContextGeneration,analysisOwner=cloudUser?.id||null,filesToAnalyze=masterSelectedFiles.slice();
- const sameCaptureContext=()=>analysisGeneration===msbAccountContextGeneration&&(cloudUser?.id||null)===analysisOwner;
+ const analysisGeneration=msbAccountContextGeneration,analysisOwner=cloudUser?.id||null,filesToAnalyze=masterSelectedFiles.slice(),selectionGeneration=masterSelectionGeneration;
+ const sameCaptureContext=()=>analysisGeneration===msbAccountContextGeneration&&(cloudUser?.id||null)===analysisOwner&&selectionGeneration===masterSelectionGeneration;
  const btn=$('analyzeMasterFiles');btn.disabled=true;showTab('capture');$('masterStatus').textContent='Leyendo archivos y preparando el análisis…';let textParts=[],images=[],fileMeta=[];
  try{
   for(const file of filesToAnalyze){const extracted=await extractMSBFile(file);if(!sameCaptureContext())return;const partialNotice=extracted.partial?'\n[AVISO: el archivo es más extenso de lo que se procesó; la lectura quedó parcial. No infieras el contenido omitido.]':'',ocrNotice=extracted.ocr?'\n[AVISO: se aplicó OCR de respaldo a páginas escaneadas; revisa nombres, fechas y horas antes de guardar.]':'';textParts.push('\n### ARCHIVO: '+file.name+' ('+extracted.kind+')\n'+(extracted.text||'[Imagen adjunta para análisis visual]')+partialNotice+ocrNotice);if(extracted.image)images.push(extracted.image);fileMeta.push({file,extracted,id:(crypto.randomUUID?crypto.randomUUID():'msbfile-'+Date.now()+'-'+Math.random())});}
