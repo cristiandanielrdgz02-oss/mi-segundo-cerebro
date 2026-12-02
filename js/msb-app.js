@@ -640,7 +640,8 @@ async function cloudDownloadTasks(userId = cloudUser?.id, syncSnapshot = null) {
   const remote = (data || []).map(r => {
     const descriptionLines=String(r.description||"").split(/\r?\n/);
     const readMeta=label=>{const line=descriptionLines.find(value=>value.startsWith(label+": "));return line?line.slice(label.length+2).trim():"";};
-    const dueTime=readMeta("Hora límite"),detail=readMeta("Detalle");
+    const dueTime=readMeta("Hora límite"),detailStart=descriptionLines.findIndex(value=>value.startsWith("Detalle: "));
+    const detail=detailStart<0?"":descriptionLines.slice(detailStart).filter((value,index)=>index===0||!value.startsWith("Archivo adjunto local: ")).join("\n").replace(/^Detalle: /,"");
     return {
       id: "cloud-" + r.id, cloudId: r.id, client_uid: r.client_uid,
       name: r.title, subject: subjectNames.get(String(r.subject_id)) || readMeta("Materia"),
