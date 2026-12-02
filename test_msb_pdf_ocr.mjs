@@ -14,7 +14,7 @@ function makePdf(pageCount,textPages=new Map(),ocrText="Texto reconocido"){
     numPages:pageCount,
     async getPage(number){
       return {
-        async getTextContent(){return {items:(textPages.get(number)||"").split(" ").filter(Boolean).map(str=>({str}));}},
+        async getTextContent(){return {items:(textPages.get(number)||"").split(" ").filter(Boolean).map(str=>({str}))};},
         getViewport({scale}){return {width:100*scale,height:140*scale};},
         render(){return {promise:Promise.resolve()};}
       };
