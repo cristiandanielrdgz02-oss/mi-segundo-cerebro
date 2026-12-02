@@ -2445,7 +2445,7 @@ async function extractMSBFile(file){
   const MAX_FILE_BYTES=25*1024*1024,MAX_TEXT_CHARS=90000;
   if(file.size>MAX_FILE_BYTES)throw new Error('El archivo '+file.name+' supera el límite de 25 MB por archivo.');
   const ext=(file.name.split('.').pop()||'').toLowerCase();
-  const result=(text,kind,extra={})=>({text:String(text||'').slice(0,MAX_TEXT_CHARS),kind,partial:!!extra.partial||String(text||'').length>MAX_TEXT_CHARS,...extra});
+  const result=(text,kind,extra={})=>({...extra,text:String(text||'').slice(0,MAX_TEXT_CHARS),kind,partial:!!extra.partial||String(text||'').length>MAX_TEXT_CHARS});
   if(file.type.startsWith('image/')){
    const data=await new Promise((resolve,reject)=>{
     const url=URL.createObjectURL(file),img=new Image();
