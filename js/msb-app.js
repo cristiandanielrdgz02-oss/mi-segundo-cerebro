@@ -80,6 +80,7 @@ function msbClearAccountTransientState() {
   if(typeof ocrPreviewUrl!=="undefined"&&ocrPreviewUrl){URL.revokeObjectURL(ocrPreviewUrl);ocrPreviewUrl=null;}
   ocrEvidenceData = null;
   scheduleImageFile = null;
+  if(typeof schedulePreviewUrl!=="undefined"&&schedulePreviewUrl){URL.revokeObjectURL(schedulePreviewUrl);schedulePreviewUrl=null;}
   window.msbStudySourceText = "";
   window.msbCloudRecordingsCache = [];
   msb7AdminAuthorizedUserId = null;
@@ -2114,7 +2115,7 @@ $("saveOcrTask").addEventListener("click", ()=>{
   });
   if(!newTasks.length)return msbAlert("Añade un nombre a por lo menos una actividad.");
   const previousTasks=tasks.slice();tasks.unshift(...newTasks);if(!write("msb_tasks",tasks)){tasks=previousTasks;renderTasks();return;}renderTasks();scheduleCloudSync(100);
-  $("ocrImage").value=""; $("ocrPreview").textContent="Imagen procesada. Puedes subir otra captura.";
+  $("ocrImage").value="";if(ocrPreviewUrl){URL.revokeObjectURL(ocrPreviewUrl);ocrPreviewUrl=null;} $("ocrPreview").textContent="Imagen procesada. Puedes subir otra captura.";
   $("ocrReview").classList.add("hidden"); msbOcrReviewContext=null;ocrSelectedFile=null; ocrEvidenceData=null;
   msbAlert(newTasks.length+" actividad(es) guardada(s) en tus pendientes. Se sincronizarán automáticamente cuando tengas conexión.");
 });
@@ -2165,15 +2166,15 @@ function parseScheduleText(raw){
   }
   return out;
 }
-let scheduleImageFile=null, scheduleRowsDraft=[],msbScheduleReviewContext=null;
+let scheduleImageFile=null, schedulePreviewUrl=null,scheduleRowsDraft=[],msbScheduleReviewContext=null;
 function setScheduleImage(file){
-  scheduleImageFile=file||null;msbScheduleReviewContext=null;
+  scheduleImageFile=file||null;msbScheduleReviewContext=null;if(schedulePreviewUrl){URL.revokeObjectURL(schedulePreviewUrl);schedulePreviewUrl=null;}
   $('scheduleReview').classList.add('hidden');
   $('analyzeSchedule').disabled=!file || !file.type.startsWith('image/');
   $('schedulePreview').innerHTML='';
   if(!file)return;
   if(!file.type.startsWith('image/')){$('schedulePreview').textContent='Selecciona una imagen JPG, PNG o WebP.';return;}
-  const im=document.createElement('img'); im.src=URL.createObjectURL(file);
+  const im=document.createElement('img'); schedulePreviewUrl=URL.createObjectURL(file);im.src=schedulePreviewUrl;
   im.style='display:block;max-width:100%;max-height:230px;border-radius:10px;margin-top:8px';
   $('schedulePreview').append(im);
   const label=document.createElement('div');label.className='muted small';label.textContent=file.name;$('schedulePreview').append(label);
