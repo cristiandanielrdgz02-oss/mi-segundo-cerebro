@@ -1339,7 +1339,7 @@ $('recordStart').onclick=async()=>{
    try{
     const transcript=await transcribeMSBAudio(blob);
     if(!isCurrentRecording())return;
-    $('voiceTranscript').value=transcript;
+    $('voiceTranscript').value=transcript;msbVoiceReviewContext=null;$("voiceTaskReview").replaceChildren();
     $('recordStatus').textContent=transcript?'Transcripción lista. Revísala y detecta tareas si corresponde.':'No se detectó voz clara en la grabación.';
    }catch(txErr){
     if(!isCurrentRecording())return;
@@ -2019,6 +2019,7 @@ async function transcribeMSBAudio(blob){
   return payload.text||"";
 }
 let msbVoiceReviewContext=null;
+$("voiceTranscript").addEventListener("input",()=>{msbVoiceReviewContext=null;$("voiceTaskReview").replaceChildren();});
 function renderVoiceTaskReview(tasksFound,sourceText){
  msbVoiceReviewContext={ownerId:cloudUser?.id||null,generation:msbAccountContextGeneration,sourceText:String(sourceText||"").trim()};
  const host=$("voiceTaskReview");host.replaceChildren();
