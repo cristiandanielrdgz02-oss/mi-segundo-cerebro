@@ -147,7 +147,7 @@ assert.ok(app.includes("if(!writeForUser('msb_file_library',mergedDocs,saveOwner
 
  // Review drafts are session-bound: an account switch must invalidate them before saving.
  assert.ok(app.includes("msbOcrReviewContext={ownerId:cloudUser?.id||null,generation:msbAccountContextGeneration}"));
- assert.ok(app.includes("msbVoiceReviewContext={ownerId:cloudUser?.id||null,generation:msbAccountContextGeneration}"));
+ assert.ok(app.includes("msbVoiceReviewContext={ownerId:cloudUser?.id||null,generation:msbAccountContextGeneration,sourceText:"));
  assert.ok(app.includes("msbScheduleReviewContext={ownerId:analysisOwner,generation:analysisGeneration}"));
  assert.ok(app.includes("msbStudyReviewContext={ownerId:analysisOwner,generation:analysisGeneration}"));
  assert.ok(app.includes("Vuelve a detectar los compromisos para guardarlos en la cuenta correcta"));
