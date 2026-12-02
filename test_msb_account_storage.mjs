@@ -377,4 +377,12 @@ assert.ok(app.includes("if(!writeForUser('msb_file_library',mergedDocs,saveOwner
  assert.ok(app.includes("analysisSelectionGeneration===ocrEvidenceSelectionGeneration&&analysisFile===ocrSelectedFile"));
  assert.ok(app.includes('if(sameAnalysisContext())$("analyzeImage").disabled=false'));
 
+
+ // Universal capture drafts are invalidated whenever the selected file set changes.
+ assert.ok(app.includes("masterSelectionGeneration=0"));
+ assert.ok(app.includes("masterSelectionGeneration++;masterAnalysis=null"));
+ assert.ok(app.includes("selectionGeneration===masterSelectionGeneration"));
+ assert.ok(app.includes("if(typeof masterSelectionGeneration!==\"undefined\")masterSelectionGeneration++"));
+ assert.ok(app.includes("finally{if(sameCaptureContext())btn.disabled=false;}"));
+
 console.log("MSB account-scoped storage and session-boundary checks: OK");
