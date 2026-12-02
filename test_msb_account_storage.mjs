@@ -391,4 +391,15 @@ assert.ok(app.includes("if(!writeForUser('msb_file_library',mergedDocs,saveOwner
  assert.ok(app.includes("failed to fetch"));
  assert.ok(app.includes("timed out"));
 
+
+ // Schedule and study analyses are invalidated if their source file selection changes mid-request.
+ assert.ok(app.includes("scheduleSelectionGeneration=0"));
+ assert.ok(app.includes("scheduleSelectionGeneration++;scheduleImageFile=file||null"));
+ assert.ok(app.includes("selectionGeneration===scheduleSelectionGeneration&&analysisFile===scheduleImageFile"));
+ assert.ok(app.includes('finally{if(sameScheduleContext())button.disabled=false;}'));
+ assert.ok(app.includes("let studySelectionGeneration=0"));
+ assert.ok(app.includes("studySelectionGeneration++;msbStudyReviewContext=null"));
+ assert.ok(app.includes("selectionGeneration===studySelectionGeneration"));
+ assert.ok(app.includes('finally{if(sameStudyContext())$("analyzeStudyImages").disabled=false;}'));
+
 console.log("MSB account-scoped storage and session-boundary checks: OK");
