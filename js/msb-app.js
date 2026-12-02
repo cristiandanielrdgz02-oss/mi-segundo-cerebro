@@ -77,6 +77,7 @@ function msbClearAccountTransientState() {
   studySelectedFiles = [];
   scheduleRowsDraft = [];
   ocrSelectedFile = null;
+  if(typeof ocrPreviewUrl!=="undefined"&&ocrPreviewUrl){URL.revokeObjectURL(ocrPreviewUrl);ocrPreviewUrl=null;}
   ocrEvidenceData = null;
   scheduleImageFile = null;
   window.msbStudySourceText = "";
@@ -1779,7 +1780,7 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":
 
 // LECTOR OCR DE IMÁGENES: extrae texto y propone campos editables.
 let ocrSelectedFile = null;
-let ocrEvidenceData = null;
+let ocrEvidenceData = null,ocrPreviewUrl=null;
 const ocrDateFromText = (text) => {
   const iso = text.match(/\b(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\b/);
   if (iso) return `${iso[1]}-${String(iso[2]).padStart(2,'0')}-${String(iso[3]).padStart(2,'0')}`;
@@ -1812,13 +1813,15 @@ const ocrGuessTitle = (text) => {
   return (candidate || fallback || "").slice(0,150);
 };
 const makeOcrEvidence = async (file) => new Promise((resolve,reject)=>{
-  const url=URL.createObjectURL(file), img=new Image();
+  const url=URL.createObjectURL(file),img=new Image();
   img.onload=()=>{
-    const scale=Math.min(1,1400/Math.max(img.width,img.height));
-    const canvas=document.createElement("canvas");
-    canvas.width=Math.max(1,Math.round(img.width*scale)); canvas.height=Math.max(1,Math.round(img.height*scale));
-    canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
-    URL.revokeObjectURL(url); resolve(canvas.toDataURL("image/jpeg",.72));
+    try{
+      const scale=Math.min(1,1400/Math.max(img.width,img.height)),canvas=document.createElement("canvas");
+      canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+      const ctx=canvas.getContext("2d");if(!ctx)throw new Error("El navegador no pudo preparar la imagen para la IA.");
+      ctx.drawImage(img,0,0,canvas.width,canvas.height);
+      const data=canvas.toDataURL("image/jpeg",.72);URL.revokeObjectURL(url);resolve(data);
+    }catch(error){URL.revokeObjectURL(url);reject(error);}
   };
   img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("No se pudo leer la imagen."));};
   img.src=url;
@@ -2023,8 +2026,9 @@ $("ocrCamera").addEventListener("change", e=>{
   }
 });
 $("ocrImage").addEventListener("change", async (e)=>{
+  if(ocrPreviewUrl){URL.revokeObjectURL(ocrPreviewUrl);ocrPreviewUrl=null;}
   ocrSelectedFile=e.target.files?.[0]||null;
-  $("analyzeImage").disabled=!ocrSelectedFile;
+  $("analyzeImage").disabled=true;
   $("ocrReview").classList.add("hidden");
   $("ocrPreview").innerHTML="";
   ocrEvidenceData=null;
@@ -2034,7 +2038,7 @@ $("ocrImage").addEventListener("change", async (e)=>{
     $("analyzeImage").disabled=true; return;
   }
   const img=document.createElement("img");
-  img.src=URL.createObjectURL(ocrSelectedFile);
+  ocrPreviewUrl=URL.createObjectURL(ocrSelectedFile);img.src=ocrPreviewUrl;
   img.style="display:block;max-width:100%;max-height:220px;border-radius:10px;margin-top:8px";
   $("ocrPreview").append(img);
   const evidenceGeneration=msbAccountContextGeneration,evidenceOwner=cloudUser?.id||null,evidenceFile=ocrSelectedFile;
@@ -2042,8 +2046,9 @@ $("ocrImage").addEventListener("change", async (e)=>{
     const evidence=await makeOcrEvidence(evidenceFile);
     if(evidenceGeneration!==msbAccountContextGeneration||(cloudUser?.id||null)!==evidenceOwner)return;
     ocrEvidenceData=evidence;
+    $("analyzeImage").disabled=false;
   } catch(e) {
-    if(evidenceGeneration===msbAccountContextGeneration&&(cloudUser?.id||null)===evidenceOwner)$("ocrPreview").textContent=e.message;
+    if(evidenceGeneration===msbAccountContextGeneration&&(cloudUser?.id||null)===evidenceOwner){$("ocrPreview").textContent=e.message+" Puedes continuar con el OCR de respaldo.";$("analyzeImage").disabled=false;}
   }
 });
 $("analyzeImage").addEventListener("click", async ()=>{
