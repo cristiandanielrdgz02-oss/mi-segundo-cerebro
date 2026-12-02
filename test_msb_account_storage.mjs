@@ -62,4 +62,25 @@ assert.ok(refresh.includes("msbClearAccountTransientState()"), "El cambio de cue
 assert.ok(refresh.includes("tasks = [];"), "Al cerrar sesión, la lista privada en memoria debe vaciarse");
 assert.ok(refresh.includes("clearTimeout(cloudSyncTimer)"), "El cambio de usuario debe cancelar la sincronización programada");
 
+
+for (const [name, endMarker] of [
+  ["cloudUploadTasks", "async function cloudDownloadTasks"],
+  ["cloudDownloadTasks", "async function cloudSyncExtendedData"],
+  ["cloudSyncAcademicData", "async function cloudUploadTaskEvidence"],
+  ["cloudSyncExtendedData", "async function cloudSyncAll"],
+  ["cloudSyncAll", "function scheduleCloudSync"],
+  ["cloudRestoreTaskEvidence", "async function cloudUploadTasks"],
+  ["loadCloudRecordings", '$("uploadExistingAudio")']
+]) {
+  const start = app.indexOf("async function " + name);
+  const end = app.indexOf(endMarker, start + 1);
+  assert.ok(start >= 0 && end > start, "Debe existir el bloque " + name);
+  const block = app.slice(start, end);
+  assert.ok(block.includes("const contextGeneration=msbAccountContextGeneration;"), name + " debe capturar la generación de sesión");
+  assert.ok(block.includes("cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration"), name + " debe invalidar respuestas de una sesión anterior");
+}
+assert.ok(app.includes('cloudClient.from("tasks").select("id,client_uid")') && app.includes('.eq("user_id", userId)'), "La búsqueda de tareas heredadas debe estar limitada al propietario autenticado");
+assert.ok(app.includes('.eq("user_id",userId).order("created_at"'), "La descarga de tareas debe filtrar por user_id");
+assert.ok(app.includes('filter: "user_id=eq." + subscribedUserId'), "Realtime debe suscribirse solo a cambios del usuario activo");
+
 console.log("MSB account-scoped storage and session-boundary checks: OK");
