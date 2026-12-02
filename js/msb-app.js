@@ -990,12 +990,6 @@ $('taskEvidence').onchange=async()=>{const file=$('taskEvidence').files[0];evide
 $('addTask').onclick=()=>{let name=$('taskName').value.trim();if(!name)return msbAlert('Escribe el nombre del pendiente.');const task={id:Date.now(),client_uid:crypto.randomUUID?crypto.randomUUID():('msb-'+Date.now()),name,subject:$('taskSubject').value.trim(),date:$('taskDate').value,type:$('taskType').value,done:false,evidence:evidenceData,evidenceName};tasks.unshift(task);if(!write('msb_tasks',tasks)){tasks=tasks.filter(x=>x!==task);renderTasks();return;}scheduleCloudSync();$('taskName').value='';$('taskSubject').value='';$('taskDate').value='';$('taskEvidence').value='';$('evidencePreview').textContent='Puedes subir una captura de la plataforma virtual, WhatsApp, una pizarra o un documento.';evidenceData=null;evidenceName='';renderTasks()};
 const classDayOrder=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
 function classKind(c){return c.type||c.modality||'Por confirmar'}
-function queueClassDeletion(c,userId=cloudUser?.id){
- if(!c.cloudId&&!c.client_uid)return true;
- const q=readForUser('msb_class_deletions',[],userId);
- q.push({cloudId:c.cloudId||null,client_uid:c.client_uid||null});
- return writeForUser('msb_class_deletions',q,userId);
-}
 function renderClasses(){
  if(typeof calendarRender==='function')calendarRender();
  const root=$('classList');root.innerHTML='';$('classCount').textContent=classes.length+' sesiones';
