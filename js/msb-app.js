@@ -2512,8 +2512,11 @@ function msbValidateBackupPayload(payload,userId,allowedKeys) {
  if(!payload.data||typeof payload.data!=="object"||Array.isArray(payload.data))return {ok:false,error:"El respaldo está incompleto o dañado."};
  const data={};
  for(const key of allowedKeys){
-  if(!Array.isArray(payload.data[key]))return {ok:false,error:"El respaldo no contiene una lista válida para "+key+"."};
-  data[key]=payload.data[key];
+  const records=payload.data[key];
+  if(!Array.isArray(records))return {ok:false,error:"El respaldo no contiene una lista válida para "+key+"."};
+  if(records.length>50000)return {ok:false,error:"La lista "+key+" supera el límite de registros admitido."};
+  if(records.some(record=>!record||typeof record!=="object"||Array.isArray(record)))return {ok:false,error:"La lista "+key+" contiene registros dañados o incompatibles."};
+  data[key]=records;
  }
  return {ok:true,data};
 }
