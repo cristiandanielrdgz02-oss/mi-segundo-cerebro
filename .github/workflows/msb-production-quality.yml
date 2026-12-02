@@ -1,7 +1,7 @@
 name: MSB production quality
 on:
   push:
-    branches: [main, "fix/production-pwa-updates-2026-12-01"]
+    branches: [main, "fix/production-pwa-updates-2026-12-01", "security/msb-web-hardening-2026-12-02"]
   pull_request:
     branches: [main]
 jobs:
