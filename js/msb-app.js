@@ -2718,7 +2718,7 @@ $('analyzeMasterFiles').onclick=async()=>{
   if(!sameCaptureContext())return;
   masterAnalysis={result,source,fileMeta};$('masterSummary').textContent=result.summary||'Clasificación preparada. Revisa el destino y el contenido antes de guardar.';$('masterDestination').value=['tasks','study','agenda','library'].includes(result.destination)?result.destination:'library';$('masterTitle').value=result.title||fileMeta[0].file.name;$('masterSubject').value=result.subject||'';$('masterExtract').value=result.extracted_text||source;$('masterRouteHint').textContent='Destino sugerido por MSB: '+$('masterDestination').selectedOptions[0].text+'. '+(result.tasks?.length||0)+' tarea(s) y '+(result.schedule?.length||0)+' sesión(es) detectada(s).';$('masterReview').classList.remove('hidden');$('masterStatus').textContent='Análisis terminado. Revisa la propuesta antes de guardar.';
  }catch(err){if(sameCaptureContext())$('masterStatus').textContent='No se pudo analizar: '+err.message+'. Puedes volver a intentarlo o guardar los originales en la Biblioteca.';}
- finally{btn.disabled=false;}
+ finally{if(sameCaptureContext())btn.disabled=false;}
 };
 
 $('saveOriginalFiles').onclick=async()=>{
