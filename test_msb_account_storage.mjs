@@ -260,4 +260,11 @@ assert.ok(app.includes("if(!writeForUser('msb_file_library',docs,saveOwner))"), 
  for (const id of ["masterSummary","masterRouteHint","quizAIStatus","studyAIStatus","ocrStatus","scheduleProgress"]) {
    assert.ok(app.includes(id+':'), "El cambio de cuenta debe limpiar el estado "+id);
  }
+
+ // Original-file saves must not leave IndexedDB blobs without a matching library index.
+ assert.ok(app.includes("const savedOriginalIds=[];let libraryIndexSaved=false;"));
+ assert.ok(app.includes("const cleanupOrphans=async()=>{await Promise.all(savedOriginalIds.map(id=>deleteMSBOriginal(id)"));
+ assert.ok(app.includes("docs=docs.filter(existing=>String(existing.client_uid||existing.id)!==String(item.id))"));
+ assert.ok(app.includes("const saveButton=$('saveMasterContent');if(saveButton.disabled)return;saveButton.disabled=true;"));
+ assert.ok(app.includes('for(const id of ["addTask","saveOriginalFiles","saveMasterContent"])'));
 console.log("MSB account-scoped storage and session-boundary checks: OK");
