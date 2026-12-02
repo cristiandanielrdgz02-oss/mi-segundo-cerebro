@@ -44,6 +44,8 @@ assert.ok(html.includes("Hay una actualización de MSB lista"), "La actualizaci�
 assert.ok(html.includes("const timeRegex=/(\\d{3,4}|"), "El parser debe reconocer horas militares compactas");
 assert.ok(html.includes('event === "PASSWORD_RECOVERY"'), "Debe conservar la recuperación de contraseña");
 assert.ok(html.includes("cloudUploadTasks"), "Debe conservar la sincronización de tareas");
+assert.ok(html.includes('window.addEventListener("offline", () => {'), "Debe avisar inmediatamente cuando el navegador pierde conexión");
+assert.ok(html.includes('cloudStatus("Sin conexión · cambios pendientes")'), "Debe mostrar que hay cambios pendientes cuando se pierde internet");
 assert.ok(html.includes('app_version:"7.3.7"'), "La telemetría debe reportar la versión publicada");
 assert.ok(html.includes("<time>${escapeCalendarText(x.time)}</time>"), "El calendario debe escapar las horas antes de insertarlas en HTML");
 assert.doesNotMatch(html, /<time>\$\{x\.time\}<\/time>/, "No debe insertar horas sincronizadas sin escapar");
