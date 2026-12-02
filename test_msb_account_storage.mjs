@@ -168,4 +168,14 @@ assert.ok(app.includes("if(!writeForUser('msb_file_library',docs,saveOwner))"), 
  assert.ok(app.includes('description: detail'));
  assert.ok(app.includes("msbScheduleReviewContext={ownerId:analysisOwner,generation:analysisGeneration}"));
 
+
+ // Academic and task deletion synchronization must never ignore local write failures.
+ assert.ok(app.includes("persistSyncState('msb_classes',classSnapshot,userId)"));
+ assert.ok(app.includes("persistSyncState('msb_topics',topicSnapshot,userId)"));
+ assert.ok(app.includes("persistSyncState('msb_class_deletions',remaining,userId)"));
+ assert.ok(app.includes("persistSyncState('msb_tasks', localNow, userId)"));
+ assert.ok(app.includes("No se pudo guardar la cola local de eliminaciones de tareas"));
+ assert.ok(app.includes("msbScheduleReviewContext={ownerId:analysisOwner,generation:analysisGeneration}"));
+ assert.ok(app.includes("OCR + IA (respaldo)');msbScheduleReviewContext={ownerId:analysisOwner,generation:analysisGeneration}"));
+
 console.log("MSB account-scoped storage and session-boundary checks: OK");
