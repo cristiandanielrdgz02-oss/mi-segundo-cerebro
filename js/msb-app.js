@@ -212,6 +212,7 @@ const getTaskUid = (task) => {
   if (!task.client_uid) task.client_uid = (crypto.randomUUID ? crypto.randomUUID() : "msb-" + Date.now() + "-" + Math.random().toString(16).slice(2));
   return task.client_uid;
 };
+const msbLocalStorageFailedKeys = new Set();
 let msbLocalStorageWriteFailed = false;
 const accountScopedKeys = new Set(["msb_tasks","msb_classes","msb_topics","msb_task_deletions","msb_class_deletions","msb_voice_transcripts","msb_quizzes","msb_file_library","msb_quiz_deletions","msb_file_deletions"]);
 const localStorageKeyForUser = (key, userId) => accountScopedKeys.has(key) && userId
@@ -224,10 +225,14 @@ const readForUser = (key, fallback, userId) => {
 };
 const writeForUser = (key, value, userId) => {
   if (accountScopedKeys.has(key) && !userId) return false;
+  const storageKey = localStorageKeyForUser(key, userId);
   try {
-    localStorage.setItem(localStorageKeyForUser(key, userId), JSON.stringify(value));
+    localStorage.setItem(storageKey, JSON.stringify(value));
+    msbLocalStorageFailedKeys.delete(storageKey);
+    msbLocalStorageWriteFailed = msbLocalStorageFailedKeys.size > 0;
     return true;
   } catch (e) {
+    msbLocalStorageFailedKeys.add(storageKey);
     msbLocalStorageWriteFailed = true;
     console.warn("No se pudo guardar el almacenamiento local de MSB:", e);
     cloudStatus("Error de guardado local");
