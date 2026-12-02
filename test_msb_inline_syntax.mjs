@@ -3,21 +3,26 @@ import vm from "node:vm";
 import assert from "node:assert/strict";
 
 const html = fs.readFileSync(new URL("./index.html", import.meta.url), "utf8");
-const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
-let checked = 0;
+const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+let inline = 0;
 for (const match of scripts) {
   const attributes = match[1] || "";
-  if (/\bsrc\s*=/.test(attributes)) continue;
-  const type = attributes.match(/\btype\s*=\s*["']([^"']+)["']/i)?.[1]?.toLowerCase();
+  if (/\\bsrc\\s*=/.test(attributes)) continue;
+  const type = attributes.match(/\\btype\\s*=\\s*["']([^"']+)["']/i)?.[1]?.toLowerCase();
   if (type && type !== "text/javascript" && type !== "application/javascript") continue;
-  const source = match[2] || "";
-  if (!source.trim()) continue;
+  if ((match[2] || "").trim()) inline++;
+}
+assert.equal(inline, 0, "La aplicación no debe conservar scripts JavaScript inline");
+
+const jsDir = new URL("./js/", import.meta.url);
+const files = fs.readdirSync(jsDir).filter(name => name.endsWith(".js")).sort();
+assert.ok(files.length >= 6, "Deben existir los módulos JavaScript externos de MSB");
+for (const name of files) {
+  const source = fs.readFileSync(new URL(name, jsDir), "utf8");
   try {
-    new vm.Script(source, { filename: "index.html:inline-script-" + (checked + 1) });
-    checked++;
+    new vm.Script(source, { filename: "js/" + name });
   } catch (error) {
-    throw new Error("Error de sintaxis en un script integrado de index.html: " + error.message, { cause: error });
+    throw new Error("Error de sintaxis en js/" + name + ": " + error.message, { cause: error });
   }
 }
-assert.ok(checked > 0, "Debe comprobar al menos un script integrado");
-console.log("MSB inline JavaScript syntax checks: OK (" + checked + " scripts)");
+console.log("MSB external JavaScript syntax checks: OK (" + files.length + " files; 0 inline scripts)");
