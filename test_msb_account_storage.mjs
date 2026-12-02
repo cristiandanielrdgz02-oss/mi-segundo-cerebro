@@ -1,0 +1,86 @@
+import fs from "node:fs";
+import vm from "node:vm";
+import assert from "node:assert/strict";
+
+const app = fs.readFileSync(new URL("./js/msb-app.js", import.meta.url), "utf8");
+const start = app.indexOf("const accountScopedKeys = new Set(");
+const endMarker = "const readDeletionQueue";
+const end = app.indexOf(endMarker, start);
+assert.ok(start >= 0 && end > start, "Deben existir los helpers de almacenamiento aislado por cuenta");
+const helpers = app.slice(start, end);
+const wrapperStart = app.indexOf("const localStorageKey = (key) =>");
+const wrapperEnd = app.indexOf("// No cargar datos académicos globales antes de identificar la cuenta.", wrapperStart);
+assert.ok(wrapperStart >= 0 && wrapperEnd > wrapperStart, "Los accesores generales deben delegar en el almacenamiento aislado");
+const wrappers = app.slice(wrapperStart, wrapperEnd);
+
+function makeStorage(initial = {}) {
+  const values = new Map(Object.entries(initial));
+  return {
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) { values.set(key, String(value)); },
+    snapshot() { return Object.fromEntries(values); }
+  };
+}
+
+const storage = makeStorage();
+const api = vm.runInNewContext(`(() => {
+  const localStorage = storage;
+  ${helpers}
+  let cloudUser = { id: "user-A" };
+  ${wrappers}
+  return { accountScopedKeys, localStorageKeyForUser, readForUser, writeForUser, read, write, setUser(userId) { cloudUser = userId ? { id: userId } : null; } };
+})()`, { storage });
+
+assert.equal(api.localStorageKeyForUser("msb_tasks", "user-A"), "msb_tasks::user-A");
+assert.equal(api.localStorageKeyForUser("msb_tasks", "user-B"), "msb_tasks::user-B");
+assert.equal(api.localStorageKeyForUser("msb_theme", "user-A"), "msb_theme", "Las preferencias globales no deben cambiar de clave");
+
+api.write("msb_tasks", [{ client_uid: "task-A", title: "Cuenta A" }]);
+api.setUser("user-B");
+api.write("msb_tasks", [{ client_uid: "task-B", title: "Cuenta B" }]);
+assert.equal(api.read("msb_tasks", [])[0].client_uid, "task-B");
+api.setUser("user-A");
+assert.equal(api.read("msb_tasks", [])[0].client_uid, "task-A");
+api.setUser("user-B");
+assert.equal(api.read("msb_tasks", [])[0].client_uid, "task-B");
+api.setUser(null);
+assert.deepEqual(Array.from(api.read("msb_tasks", [])), [], "Una sesión cerrada no debe leer tareas privadas");
+api.write("msb_tasks", [{ client_uid: "anonymous" }]);
+api.setUser("user-A");
+assert.deepEqual(Array.from(api.read("msb_tasks", []), x => x.client_uid), ["task-A"], "Una escritura sin sesión no debe contaminar la cuenta A");
+api.setUser("user-B");
+assert.deepEqual(Array.from(api.read("msb_tasks", []), x => x.client_uid), ["task-B"], "Una escritura sin sesión no debe contaminar la cuenta B");
+
+const snapshot = storage.snapshot();
+assert.ok(snapshot["msb_tasks::user-A"]);
+assert.ok(snapshot["msb_tasks::user-B"]);
+assert.equal(snapshot.msb_tasks, undefined, "No debe existir una lista compartida de tareas para cuentas autenticadas");
+
+const refresh = app.slice(app.indexOf("async function cloudRefreshSession()"), app.indexOf("// SINCRONIZACIÓN SEGURA POR CUENTA."));
+assert.ok(refresh.includes("msbAccountContextGeneration++"), "Cada cambio de cuenta debe invalidar operaciones asíncronas previas");
+assert.ok(refresh.includes("msbClearAccountTransientState()"), "El cambio de cuenta debe limpiar estado transitorio visible");
+assert.ok(refresh.includes("tasks = [];"), "Al cerrar sesión, la lista privada en memoria debe vaciarse");
+assert.ok(refresh.includes("clearTimeout(cloudSyncTimer)"), "El cambio de usuario debe cancelar la sincronización programada");
+
+
+for (const [name, endMarker] of [
+  ["cloudUploadTasks", "async function cloudDownloadTasks"],
+  ["cloudDownloadTasks", "async function cloudSyncExtendedData"],
+  ["cloudSyncAcademicData", "async function cloudUploadTaskEvidence"],
+  ["cloudSyncExtendedData", "async function cloudSyncAll"],
+  ["cloudSyncAll", "function scheduleCloudSync"],
+  ["cloudRestoreTaskEvidence", "async function cloudUploadTasks"],
+  ["loadCloudRecordings", '$("uploadExistingAudio")']
+]) {
+  const start = app.indexOf("async function " + name);
+  const end = app.indexOf(endMarker, start + 1);
+  assert.ok(start >= 0 && end > start, "Debe existir el bloque " + name);
+  const block = app.slice(start, end);
+  assert.ok(block.includes("const contextGeneration=msbAccountContextGeneration;"), name + " debe capturar la generación de sesión");
+  assert.ok(block.includes("cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration"), name + " debe invalidar respuestas de una sesión anterior");
+}
+assert.ok(app.includes('cloudClient.from("tasks").select("id,client_uid")') && app.includes('.eq("user_id", userId)'), "La búsqueda de tareas heredadas debe estar limitada al propietario autenticado");
+assert.ok(app.includes('.eq("user_id", userId)\n    .order("created_at"'), "La descarga de tareas debe filtrar por user_id");
+assert.ok(app.includes('filter: "user_id=eq." + subscribedUserId'), "Realtime debe suscribirse solo a cambios del usuario activo");
+
+console.log("MSB account-scoped storage and session-boundary checks: OK");
