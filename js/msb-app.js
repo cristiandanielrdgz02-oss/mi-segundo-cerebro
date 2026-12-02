@@ -240,6 +240,14 @@ let taskRealtimeChannel = null;
 let applyingCloudChanges = false;
 let cloudSyncOwnerId = null;
 
+function msbNormalizeTaskType(value){
+  const type=String(value||"").trim().toLocaleLowerCase("es");
+  if(/examen|exam|quiz|parcial/.test(type))return "Examen";
+  if(/trabajo|project|proyecto|exposici|ensayo|informe/.test(type))return "Trabajo";
+  if(/lectura|reading/.test(type))return "Lectura";
+  if(/personal/.test(type))return "Personal";
+  return "Tarea";
+}
 const getTaskUid = (task) => {
   if (!task.client_uid) task.client_uid = (crypto.randomUUID ? crypto.randomUUID() : "msb-" + Date.now() + "-" + Math.random().toString(16).slice(2));
   return task.client_uid;
@@ -654,7 +662,7 @@ async function cloudDownloadTasks(userId = cloudUser?.id, syncSnapshot = null) {
       date: r.due_at ? r.due_at.slice(0,10) : "",
       due_time: /^([01]\d|2[0-3]):[0-5]\d$/.test(dueTime)?dueTime:"",
       description: detail,
-      type: ({tarea:"Tarea",examen:"Examen",trabajo:"Trabajo",lectura:"Lectura",personal:"Personal"})[String(r.task_type||"tarea").toLocaleLowerCase("es")] || r.task_type || "Tarea", done: r.status === "completada",
+      type: msbNormalizeTaskType(r.task_type), done: r.status === "completada",
       evidenceName: "", evidence: null
     };
   }).filter(t => !isTaskTombstoned(t, userId));
@@ -2021,7 +2029,7 @@ function renderVoiceTaskReview(tasksFound){
   const previousTasks=tasks.slice();let added=0;
   host.querySelectorAll("[data-voice-task]").forEach(row=>{
    const f=row._fields;if(!f.check.checked||!f.name.value.trim())return;
-   const t=row._task;tasks.unshift({id:Date.now()+Math.random(),client_uid:msbNewUid(),name:f.name.value.trim(),subject:f.subject.value.trim(),date:f.date.value||"",due_time:f.time.value||"",description:f.description.value.trim(),type:t.task_type||"Tarea",done:false});added++;
+   const t=row._task;tasks.unshift({id:Date.now()+Math.random(),client_uid:msbNewUid(),name:f.name.value.trim(),subject:f.subject.value.trim(),date:f.date.value||"",due_time:f.time.value||"",description:f.description.value.trim(),type:msbNormalizeTaskType(t.task_type),done:false});added++;
   });
   if(!added)return msbAlert("Selecciona al menos una tarea válida.");
   if(!write("msb_tasks",tasks)){tasks=previousTasks;renderTasks();return;}
@@ -2128,7 +2136,7 @@ $("analyzeImage").addEventListener("click", async ()=>{
     }
     $("ocrConfidence").textContent=usedVision?"Lectura visual con IA: se analizó la imagen directamente. Revisa los campos marcados como dudosos.":"Lectura mediante OCR de respaldo y estructuración en la nube.";
     $("ocrRawText").value=text||"La IA visual interpretó la imagen directamente; no se generó una transcripción OCR independiente.";
-    detected=detected.filter(t=>String(t.title||t.description||"").trim()).map(t=>({title:String(t.title||t.description||"Actividad sin título"),subject:String(t.subject||""),due_date:/^\d{4}-\d{2}-\d{2}$/.test(t.due_date||"")?t.due_date:"",task_type:["Tarea","Examen","Trabajo","Lectura","Personal"].includes(t.task_type)?t.task_type:"Tarea",description:String(t.description||""),due_time:/^([01]\d|2[0-3]):[0-5]\d$/.test(t.due_time||"")?t.due_time:"",needs_review:!!t.needs_review}));
+    detected=detected.filter(t=>String(t.title||t.description||"").trim()).map(t=>({title:String(t.title||t.description||"Actividad sin título"),subject:String(t.subject||""),due_date:/^\d{4}-\d{2}-\d{2}$/.test(t.due_date||"")?t.due_date:"",task_type:msbNormalizeTaskType(t.task_type),description:String(t.description||""),due_time:/^([01]\d|2[0-3]):[0-5]\d$/.test(t.due_time||"")?t.due_time:"",needs_review:!!t.needs_review}));
     renderOcrTaskReview(detected);
     $("ocrReview").classList.remove("hidden");
     $("ocrProgress").style.width="100%"; $("ocrPercent").textContent="100%";
@@ -2734,7 +2742,7 @@ $('saveMasterContent').onclick=async()=>{
     const found=Array.isArray(result.tasks)?result.tasks:[];
     if(found.length){
      const previousTasks=tasks.slice();
-     found.forEach(t=>tasks.unshift({id:Date.now()+Math.random(),client_uid:crypto.randomUUID?crypto.randomUUID():'msb-'+Date.now()+'-'+Math.random(),name:String(t.title||t.name||title),subject:String(t.subject||subject),date:/^\d{4}-\d{2}-\d{2}$/.test(t.due_date||'')?t.due_date:'',due_time:/^([01]\d|2[0-3]):[0-5]\d$/.test(t.due_time||'')?t.due_time:'',type:t.task_type||'Tarea',done:false,description:String(t.description||'')}));
+     found.forEach(t=>tasks.unshift({id:Date.now()+Math.random(),client_uid:crypto.randomUUID?crypto.randomUUID():'msb-'+Date.now()+'-'+Math.random(),name:String(t.title||t.name||title),subject:String(t.subject||subject),date:/^\d{4}-\d{2}-\d{2}$/.test(t.due_date||'')?t.due_date:'',due_time:/^([01]\d|2[0-3]):[0-5]\d$/.test(t.due_time||'')?t.due_time:'',type:msbNormalizeTaskType(t.task_type),done:false,description:String(t.description||'')}));
      if(!write('msb_tasks',tasks)){tasks=previousTasks;throw new Error('No se pudieron guardar las tareas detectadas. Los originales siguen en Biblioteca.');}
      renderTasks();scheduleCloudSync(100);
     }else{
