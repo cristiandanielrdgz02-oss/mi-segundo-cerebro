@@ -2734,8 +2734,8 @@ $('analyzeMasterFiles').onclick=async()=>{
 };
 
 $('saveOriginalFiles').onclick=async()=>{
-  const filesToSave=masterSelectedFiles.slice(),ownerId=cloudUser?.id||null,contextGeneration=msbAccountContextGeneration;
-  const sameAccount=()=>contextGeneration===msbAccountContextGeneration&&(cloudUser?.id||null)===ownerId;
+  const filesToSave=masterSelectedFiles.slice(),ownerId=cloudUser?.id||null,contextGeneration=msbAccountContextGeneration,selectionGeneration=masterSelectionGeneration;
+  const sameAccount=()=>contextGeneration===msbAccountContextGeneration&&(cloudUser?.id||null)===ownerId&&selectionGeneration===masterSelectionGeneration;
   if(!filesToSave.length)return;
   const btn=$('saveOriginalFiles');btn.disabled=true;let saved=0;const newDocs=[];
   const savedOriginalIds=[];let libraryIndexSaved=false;
