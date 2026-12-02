@@ -2082,6 +2082,7 @@ $("ocrCamera").addEventListener("change", e=>{
   }
 });
 $("ocrImage").addEventListener("change", async (e)=>{
+  msbOcrReviewContext=null;$("ocrTaskList").replaceChildren();$("ocrReview").classList.add("hidden");
   if(ocrPreviewUrl){URL.revokeObjectURL(ocrPreviewUrl);ocrPreviewUrl=null;}
   ocrSelectedFile=e.target.files?.[0]||null;
   $("analyzeImage").disabled=true;
@@ -2317,8 +2318,12 @@ $('saveScheduleRows').onclick=()=>{
 let studySelectedFiles=[],msbStudyReviewContext=null;
 $("chooseStudyImages").onclick=()=>$("studyFiles").click();
 $("takeStudyPhoto").onclick=()=>$("studyCamera").click();
-$("studyCamera").addEventListener("change",e=>{if(e.target.files?.[0]){studySelectedFiles=[e.target.files[0]];$("studyFileInfo").textContent="1 fotografía seleccionada: "+e.target.files[0].name;$("analyzeStudyImages").disabled=false;}});
-$("studyFiles").addEventListener("change",e=>{studySelectedFiles=Array.from(e.target.files||[]);$("studyFileInfo").textContent=studySelectedFiles.length+" imagen(es) seleccionada(s).";$("analyzeStudyImages").disabled=!studySelectedFiles.length;});
+function setStudyFiles(files){
+  msbStudyReviewContext=null;window.msbStudySourceText="";$("studyOutlineReview").classList.add("hidden");$("studyOutlineText").value="";$("topic").value="";
+  studySelectedFiles=Array.from(files||[]);$("studyFileInfo").textContent=studySelectedFiles.length+" imagen(es) seleccionada(s).";$("analyzeStudyImages").disabled=!studySelectedFiles.length;
+}
+$("studyCamera").addEventListener("change",e=>{if(e.target.files?.[0])setStudyFiles([e.target.files[0]]);});
+$("studyFiles").addEventListener("change",e=>setStudyFiles(e.target.files||[]));
 $("analyzeStudyImages").addEventListener("click",async()=>{
   if(!studySelectedFiles.length)return;
   const analysisGeneration=msbAccountContextGeneration,analysisOwner=cloudUser?.id||null,filesToAnalyze=studySelectedFiles.slice();
