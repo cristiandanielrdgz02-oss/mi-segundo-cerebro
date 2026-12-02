@@ -13,10 +13,11 @@ const source = [
   declaration("msbBackupRecordKey"),
   declaration("msbMergeBackupRecords"),
   declaration("msbValidateBackupPayload"),
-  declaration("msbBackupPendingOriginalCount")
+  declaration("msbBackupPendingOriginalCount"),
+  declaration("msbWriteBackupAtomically")
 ].join("\n");
-const api = vm.runInNewContext("(() => { " + source + "; return { msbMergeBackupRecords, msbValidateBackupPayload, msbBackupPendingOriginalCount }; })()");
-const keys = ["msb_tasks", "msb_classes", "msb_topics", "msb_quizzes", "msb_voice_transcripts", "msb_file_library", "msb_task_deletions"];
+const api = vm.runInNewContext("(() => { " + source + "; return { msbMergeBackupRecords, msbValidateBackupPayload, msbBackupPendingOriginalCount, msbWriteBackupAtomically }; })()");
+const keys = ["msb_tasks", "msb_classes", "msb_topics", "msb_task_deletions", "msb_class_deletions", "msb_voice_transcripts", "msb_quizzes", "msb_file_library", "msb_quiz_deletions", "msb_file_deletions"];
 
 {
   const current = [
@@ -69,4 +70,44 @@ const keys = ["msb_tasks", "msb_classes", "msb_topics", "msb_quizzes", "msb_voic
   assert.equal(pending, 2, "Debe identificar originales que aún no tienen una ruta de almacenamiento remoto");
   assert.equal(api.msbBackupPendingOriginalCount([]), 0, "Una biblioteca vacía no debe advertir archivos pendientes");
 }
+function makeStorage(initial={},failKey=null){
+  const values=new Map(Object.entries(initial));
+  let shouldFail=Boolean(failKey);
+  return {
+    getItem(key){return values.has(key)?values.get(key):null;},
+    setItem(key,value){
+      if(shouldFail&&key===failKey){shouldFail=false;throw new Error("QuotaExceededError");}
+      values.set(key,String(value));
+    },
+    removeItem(key){values.delete(key);},
+    snapshot(){return Object.fromEntries(values);}
+  };
+}
+
+{
+  const restored={
+    msb_tasks:[{client_uid:"task-1",name:"Tarea actual"},{client_uid:"task-2",name:"Tarea recuperada"}],
+    msb_classes:[{client_uid:"class-1",name:"Clase recuperada"}]
+  };
+  const storage=makeStorage({"msb_tasks::user-A":JSON.stringify([{client_uid:"task-1",name:"Tarea actual"}])});
+  assert.equal(api.msbWriteBackupAtomically(restored,"user-A",["msb_tasks","msb_classes"],storage,(key,id)=>key+"::"+id),true);
+  assert.deepEqual(JSON.parse(storage.getItem("msb_tasks::user-A")),restored.msb_tasks,"Debe escribir y verificar la lista fusionada");
+  assert.deepEqual(JSON.parse(storage.getItem("msb_classes::user-A")),restored.msb_classes,"Debe guardar todas las listas de la cuenta");
+}
+
+{
+  const initial={
+    "msb_tasks::user-A":JSON.stringify([{client_uid:"task-old"}]),
+    "msb_classes::user-A":JSON.stringify([{client_uid:"class-old"}])
+  };
+  const storage=makeStorage(initial,"msb_classes::user-A");
+  const restored={msb_tasks:[{client_uid:"task-new"}],msb_classes:[{client_uid:"class-new"}]};
+  assert.throws(
+    ()=>api.msbWriteBackupAtomically(restored,"user-A",["msb_tasks","msb_classes"],storage,(key,id)=>key+"::"+id),
+    /restauración se canceló/,
+    "Una cuota agotada no debe presentarse como restauración exitosa"
+  );
+  assert.deepEqual(storage.snapshot(),initial,"Si falla una escritura, debe revertir las anteriores y conservar los datos previos");
+}
+
 console.log("MSB backup and restore behavior checks: OK");
