@@ -1008,7 +1008,7 @@ $('taskEvidence').onchange=async()=>{
  evidenceData=null;evidenceName=file?.name||'';$('evidencePreview').replaceChildren();
  if(!file){$('addTask').disabled=false;return;}
  const info=document.createElement('div');info.textContent='Archivo seleccionado: '+file.name;$('evidencePreview').append(info);
- if(!file.type.startsWith('image/'))return;
+ if(!file.type.startsWith('image/')){$('addTask').disabled=false;return;}
  $('addTask').disabled=true;
  const url=URL.createObjectURL(file);
  try{
