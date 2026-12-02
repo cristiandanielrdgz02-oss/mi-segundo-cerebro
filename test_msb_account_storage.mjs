@@ -423,4 +423,8 @@ assert.ok(app.includes("if(!writeForUser('msb_file_library',mergedDocs,saveOwner
  assert.ok(app.includes('$("voiceTranscript").addEventListener("input",()=>{msbVoiceReviewContext=null;$("voiceTaskReview").replaceChildren();})'));
  assert.ok(app.includes("msbVoiceReviewContext=null;$(\"voiceTaskReview\").replaceChildren()"));
 
+
+ assert.ok(app.includes("contextGeneration=msbAccountContextGeneration,selectionGeneration=masterSelectionGeneration"));
+ assert.ok(app.includes("selectionGeneration===masterSelectionGeneration;"));
+
 console.log("MSB account-scoped storage and session-boundary checks: OK");
