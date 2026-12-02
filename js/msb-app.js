@@ -2358,7 +2358,20 @@ async function extractMSBFile(file){
  }
  throw new Error('Formato no compatible todavía: .'+ext+'. Puedes guardar el archivo original en la biblioteca, pero no analizarlo automáticamente.');
 }
-function renderMSBLibrary(){const host=$('masterLibrary');const docs=read('msb_file_library',[]);$('masterLibraryCount').textContent=docs.length+' archivos';host.innerHTML='';if(!docs.length){host.textContent='Todavía no has guardado archivos.';return;}docs.forEach(doc=>{const row=document.createElement('div');row.className='library-item';const icon=document.createElement('div');icon.textContent=doc.kind==='PDF'?'📕':doc.kind==='Imagen'?'🖼️':doc.kind==='Word'?'📝':doc.kind==='PowerPoint'?'📊':doc.kind==='Excel'?'📗':'📄';const meta=document.createElement('div');meta.className='library-meta';const name=document.createElement('b');name.textContent=doc.name;const sub=document.createElement('div');sub.className='muted small';sub.textContent=[doc.kind,Math.max(1,Math.round(doc.size/1024))+' KB',doc.destinationLabel||'Biblioteca',new Date(doc.createdAt).toLocaleDateString('es-HN')].join(' · ');meta.append(name,sub);const del=document.createElement('button');del.className='danger';del.type='button';del.textContent='Quitar';del.onclick=async()=>{if(!await msbConfirm('¿Quitar este archivo de todos tus dispositivos?'))return;const queue=readForUser('msb_file_deletions',[],cloudUser?.id);queue.push({client_uid:doc.client_uid||doc.id,storage_path:doc.storage_path||null});writeForUser('msb_file_deletions',queue,cloudUser?.id);await deleteMSBOriginal(doc.id).catch(()=>{});write('msb_file_library',docs.filter(x=>x.id!==doc.id));renderMSBLibrary();scheduleCloudSync(100);};row.append(icon,meta,del);host.append(row);});}
+function renderMSBLibrary(){const host=$('masterLibrary'),libraryOwnerId=cloudUser?.id||null,libraryGeneration=msbAccountContextGeneration;const docs=read('msb_file_library',[]);$('masterLibraryCount').textContent=docs.length+' archivos';host.innerHTML='';if(!docs.length){host.textContent='Todavía no has guardado archivos.';return;}docs.forEach(doc=>{const row=document.createElement('div');row.className='library-item';const icon=document.createElement('div');icon.textContent=doc.kind==='PDF'?'📕':doc.kind==='Imagen'?'🖼️':doc.kind==='Word'?'📝':doc.kind==='PowerPoint'?'📊':doc.kind==='Excel'?'📗':'📄';const meta=document.createElement('div');meta.className='library-meta';const name=document.createElement('b');name.textContent=doc.name;const sub=document.createElement('div');sub.className='muted small';sub.textContent=[doc.kind,Math.max(1,Math.round(doc.size/1024))+' KB',doc.destinationLabel||'Biblioteca',new Date(doc.createdAt).toLocaleDateString('es-HN')].join(' · ');meta.append(name,sub);const del=document.createElement('button');del.className='danger';del.type='button';del.textContent='Quitar';del.onclick=async()=>{
+ if(!await msbConfirm('¿Quitar este archivo de todos tus dispositivos?'))return;
+ if(!libraryOwnerId||libraryGeneration!==msbAccountContextGeneration||cloudUser?.id!==libraryOwnerId)return;
+ const currentDocs=readForUser('msb_file_library',[],libraryOwnerId);
+ if(!currentDocs.some(item=>item.id===doc.id))return;
+ const previousQueue=readForUser('msb_file_deletions',[],libraryOwnerId),nextQueue=previousQueue.slice();
+ nextQueue.push({client_uid:doc.client_uid||doc.id,storage_path:doc.storage_path||null});
+ if(!writeForUser('msb_file_deletions',nextQueue,libraryOwnerId))return;
+ const remaining=currentDocs.filter(item=>item.id!==doc.id);
+ if(!writeForUser('msb_file_library',remaining,libraryOwnerId)){writeForUser('msb_file_deletions',previousQueue,libraryOwnerId);return;}
+ await deleteMSBOriginal(doc.id).catch(error=>console.warn('No se pudo quitar el original local:',error));
+ if(libraryGeneration!==msbAccountContextGeneration||cloudUser?.id!==libraryOwnerId)return;
+ renderMSBLibrary();scheduleCloudSync(100);
+}row.append(icon,meta,del);host.append(row);});}
 
 function msbBackupRecordKey(record) {
  if(!record||typeof record!=="object")return "";
