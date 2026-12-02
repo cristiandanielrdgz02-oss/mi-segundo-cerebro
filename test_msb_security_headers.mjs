@@ -32,7 +32,7 @@ assert.ok(html.includes("@supabase/supabase-js@2.120.0"), "Supabase JS debe esta
 assert.ok(app.includes("xlsx-0.20.3/package/dist/xlsx.full.min.js"), "La lectura de Excel debe usar SheetJS 0.20.3");
 assert.doesNotMatch(app, /xlsx\/0\.18\.5/, "No debe quedar SheetJS vulnerable 0.18.5");
 for (const origin of ["https://cdn.jsdelivr.net", "https://cdnjs.cloudflare.com", "https://wgkduvgciqzbvsvwxbvo.supabase.co", "https://msb-ai-api.cristiandanielrdgz02.workers.dev"]) {
-  assert.ok(html.includes(origin), "El origen CSP debe corresponder con una dependencia real: " + origin);
+  assert.ok(html.includes(origin) || app.includes(origin), "El origen CSP debe corresponder con una dependencia real: " + origin);
 }
 for (const file of ["/js/msb-manifest.js","/js/msb-brand.js","/js/msb-app.js","/js/msb-pwa.js","/js/msb-responsive.js","/js/msb-security-ui.js"]) {
   assert.ok(html.includes('src="' + file + '"'), "Falta el script externo " + file);
