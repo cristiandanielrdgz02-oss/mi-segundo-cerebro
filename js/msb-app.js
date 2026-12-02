@@ -1310,7 +1310,8 @@ let msbRecordingGeneration=0,msbRecordingObjectUrls=new Set();
 $('shortMode').onclick=()=>{if(recorder?.state==='recording')return;recordMode='fragmento';$('recordMode').textContent='Modo seleccionado: fragmento.'};
 $('fullMode').onclick=()=>{if(recorder?.state==='recording')return;recordMode='clase completa';$('recordMode').textContent='Modo seleccionado: clase completa.'};
 $('recordStart').onclick=async()=>{
- const ownerId=cloudUser?.id||null,recordingGeneration=++msbRecordingGeneration;
+ const ownerId=cloudUser?.id||null,recordingGeneration=msbRecordingGeneration;
+ $('recordStart').disabled=true;
  let openedStream=null;
  try{
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw new Error('Este navegador no permite grabar audio desde esta página. Prueba en Chrome y abre el archivo desde un contexto compatible.');
@@ -1323,6 +1324,7 @@ $('recordStart').onclick=async()=>{
   activeRecorder.ondataavailable=e=>{if(e.data.size&&isCurrentRecording())chunks.push(e.data);};
   activeRecorder.onstop=async()=>{
    if(!isCurrentRecording()){openedStream.getTracks().forEach(track=>track.stop());return;}
+   try{
    const blob=new Blob(chunks,{type:activeRecorder.mimeType||'audio/webm'});
    const recordingMarks=marks.slice(),duration=Math.max(0,Math.round((Date.now()-startedAt)/1000));
    const classLabel=String($('voiceClassName')?.value||'').trim();
@@ -1356,16 +1358,17 @@ $('recordStart').onclick=async()=>{
      await loadCloudRecordings(ownerId);
     }catch(err){if(isCurrentRecording())$('recordStatus').textContent='No se pudo guardar en la nube: '+err.message+' Puedes descargar el audio como respaldo.';}
    }
+   }finally{if(isCurrentRecording())$('recordStart').disabled=false;}
   };
   startedAt=Date.now();activeRecorder.start();
   $('recordStart').disabled=true;$('recordStop').disabled=false;$('markImportant').disabled=false;
   $('recordStatus').innerHTML='<span class="recording">● Grabando: '+modeAtStart+'</span>';
  }catch(e){
   openedStream?.getTracks().forEach(track=>track.stop());
-  if(recordingGeneration===msbRecordingGeneration&&(cloudUser?.id||null)===ownerId)msbAlert(e.message);
+  if(recordingGeneration===msbRecordingGeneration&&(cloudUser?.id||null)===ownerId){$('recordStart').disabled=false;msbAlert(e.message);}
  }
 };
-$('recordStop').onclick=()=>{if(recorder&&recorder.state==='recording'){recorder.stop();$('recordStart').disabled=false;$('recordStop').disabled=true;$('markImportant').disabled=true;}};
+$('recordStop').onclick=()=>{if(recorder&&recorder.state==='recording'){recorder.stop();$('recordStop').disabled=true;$('markImportant').disabled=true;}};
 $('markImportant').onclick=()=>{if(!recorder||recorder.state!=='recording')return;let sec=Math.floor((Date.now()-startedAt)/1000);let m=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');marks.push(m);let p=document.createElement('p');p.textContent='⭐ Momento importante · '+m;$('markers').append(p)};
 function showAuthNotice(title,message,kind='error'){
  const modal=$("authNotice");if(!modal)return;
