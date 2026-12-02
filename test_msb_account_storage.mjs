@@ -321,4 +321,9 @@ assert.ok(app.includes("if(!writeForUser('msb_file_library',docs,saveOwner))"), 
  assert.ok(resetElements.get("masterLibrary").textContent.includes("Inicia sesión"));
  assert.ok(resetElements.get("savedVoiceTranscripts").textContent.includes("Inicia sesión"));
 
+
+ // Cancelling/replacing a capture review must stop its in-flight save from routing old files.
+ assert.ok(app.includes("&&masterAnalysis===analysisSnapshot"));
+ assert.ok(app.includes("$('cancelMasterReview').onclick=()=>{$('masterReview').classList.add('hidden');masterAnalysis=null;$('saveMasterContent').disabled=false;}"));
+ assert.ok(app.includes("finally{if(saveGeneration===msbAccountContextGeneration&&(cloudUser?.id||null)===saveOwner)saveButton.disabled=false;}"));
 console.log("MSB account-scoped storage and session-boundary checks: OK");
