@@ -94,12 +94,21 @@ function msbClearAccountTransientState() {
   window.msbCloudRecordingsCache = [];
   msb7AdminAuthorizedUserId = null;
 
-  for (const id of ["masterFiles","masterDestination","studyFiles","studyCamera","voiceTranscript","voiceClassName","voiceTranscriptSearch","studyOutlineText","subject","topic","masterTitle","masterSubject","masterExtract","ocrImage","ocrCamera","ocrRawText","scheduleImage","scheduleCamera","existingAudio","cloudFullName","cloudPassword","cloudPasswordConfirm","recoveryPassword","recoveryPasswordConfirm","profileFullName","taskName","taskSubject","taskDate","taskDueTime","taskType","taskEvidence","taskCamera","className","classType","classStart","classEnd","quizTitle","quizSubject","manualQuestion","manualOptions","manualCorrect","manualExplanation","msbBackupFile"]) {
+  for (const id of ["masterFiles","masterDestination","studyFiles","studyCamera","voiceTranscript","voiceClassName","voiceTranscriptSearch","studyOutlineText","subject","topic","masterTitle","masterSubject","masterExtract","ocrImage","ocrCamera","ocrRawText","scheduleImage","scheduleCamera","existingAudio","cloudFullName","cloudEmail","cloudPassword","cloudPasswordConfirm","recoveryPassword","recoveryPasswordConfirm","profileFullName","taskName","taskSubject","taskDate","taskDueTime","taskType","taskEvidence","taskCamera","className","classType","classStart","classEnd","quizTitle","quizSubject","manualQuestion","manualOptions","manualCorrect","manualExplanation","msbBackupFile"]) {
     const el = document.getElementById(id);
     if (el && "value" in el) el.value = "";
   }
   for (const id of ["masterReview","studyOutlineReview","scheduleReview","ocrReview","ocrProgressWrap"]) document.getElementById(id)?.classList.add("hidden");
   document.getElementById("voiceTaskReview")?.replaceChildren();
+  const masterLibrary=document.getElementById("masterLibrary");if(masterLibrary){masterLibrary.replaceChildren();masterLibrary.textContent="Inicia sesión para ver tus archivos guardados.";}
+  const libraryCount=document.getElementById("masterLibraryCount");if(libraryCount)libraryCount.textContent="0 archivos";
+  const savedTranscripts=document.getElementById("savedVoiceTranscripts");if(savedTranscripts){savedTranscripts.replaceChildren();savedTranscripts.textContent="Inicia sesión para ver tus transcripciones guardadas.";}
+  const cloudUserLabel=document.getElementById("cloudUser");if(cloudUserLabel)cloudUserLabel.textContent="";
+  const profileSaved=document.getElementById("profileNameSaved");if(profileSaved)profileSaved.classList.add("hidden");
+  const profileEditor=document.getElementById("profileNameEditor");if(profileEditor)profileEditor.classList.remove("hidden");
+  const profileLabel=document.getElementById("profileNameLabel");if(profileLabel)profileLabel.textContent="";
+  const profileAvatar=document.getElementById("profileAvatar");if(profileAvatar)profileAvatar.textContent="MS";
+  const profileStatus=document.getElementById("profileStatus");if(profileStatus)profileStatus.textContent="";
   document.querySelectorAll('#classDaysGroup input[name="classDays"]').forEach(input=>{input.checked=false;});
   for (const id of ["evidencePreview","ocrPreview","ocrTaskList","ocrConfidence","schedulePreview","scheduleRows","markers","recordings"]) {
     const el = document.getElementById(id);
