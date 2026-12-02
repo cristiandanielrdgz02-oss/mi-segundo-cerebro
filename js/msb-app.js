@@ -2285,7 +2285,6 @@ function openMSBFileDB(){
   req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(MSB_FILE_STORE))db.createObjectStore(MSB_FILE_STORE,{keyPath:'id'});};
   req.onsuccess=()=>resolve(req.result);
   req.onerror=()=>reject(req.error||new Error('No se pudo abrir la biblioteca local.'));
-  req.onblocked=()=>reject(new Error('La biblioteca local está ocupada por otra pestaña. Cierra las otras pestañas de MSB e inténtalo de nuevo.'));
  });
 }
 function runMSBFileTransaction(mode,operation){
