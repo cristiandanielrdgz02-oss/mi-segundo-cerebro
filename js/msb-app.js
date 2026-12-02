@@ -77,6 +77,9 @@ function msbClearAccountTransientState() {
   if (markImportantButton) markImportantButton.disabled = true;
   quizzes = [];
   quizDraftQuestions = [];
+  msbQuizGenerationContext=null;
+  if(document.getElementById("generateQuizAI"))document.getElementById("generateQuizAI").disabled=false;
+  document.getElementById("quizProgressPanel")?.classList.add("hidden");
   masterSelectedFiles = [];
   masterAnalysis = null;
   studySelectedFiles = [];
@@ -2308,7 +2311,7 @@ $("saveAIStudyTopic").onclick=()=>{
 };
 
 // Centro de exámenes: almacenamiento local inmediato y sincronización cloud por cuenta.
-let quizDraftQuestions=[];
+let quizDraftQuestions=[],msbQuizGenerationContext=null;
 let quizzes=read("msb_quizzes",[]);
 function renderQuizDraft(){
  const host=$("quizDraftList");host.innerHTML="";
@@ -2329,6 +2332,9 @@ $("addManualQuestion").onclick=()=>{
  $("manualQuestion").value="";$("manualOptions").value="";$("manualCorrect").value="";$("manualExplanation").value="";renderQuizDraft();
 };
 $("generateQuizAI").onclick=async()=>{
+ const requestOwner=cloudUser?.id||null,requestGeneration=msbAccountContextGeneration;
+ const sameQuizContext=()=>requestOwner===(cloudUser?.id||null)&&requestGeneration===msbAccountContextGeneration;
+ msbQuizGenerationContext={ownerId:requestOwner,generation:requestGeneration};
  const status=$("quizAIStatus");let source="";
  if($("quizSource").value==="current") source=$("studyOutlineText").value.trim();
  else {const topic=topics.find(t=>t.outline);source=topic?.outline||"";if(topic&&!$("quizSubject").value)$("quizSubject").value=topic.subject||"";}
@@ -2342,12 +2348,13 @@ $("generateQuizAI").onclick=async()=>{
  try{
   const count=Number($("quizCount").value);const difficulty=$("quizDifficulty").value;
   const result=await callMSBCloudAI({mode:"quiz",sourceText:source,instruction:"Crea un examen académico basado EXCLUSIVAMENTE en el material fuente. No uses conocimientos externos ni inventes. Devuelve un objeto JSON con title y questions; cada pregunta debe incluir question (texto), options (array de 4 opciones), answer (texto idéntico a una opción) y explanation (explicación basada en el material). Genera exactamente "+count+" preguntas de dificultad "+difficulty+". Varía los conceptos y evita duplicados. Si el material no permite crear suficientes preguntas válidas, devuelve solo las que sí estén sustentadas y explica la limitación en source_notes."});
+  if(!sameQuizContext()||msbQuizGenerationContext?.generation!==requestGeneration||msbQuizGenerationContext?.ownerId!==requestOwner)return;
   const incoming=Array.isArray(result.questions)?result.questions:[];
   const valid=incoming.filter(q=>q&&typeof q.question==="string"&&Array.isArray(q.options)&&q.options.length>=2&&q.options.includes(q.answer)).map(q=>({question:q.question.trim(),options:q.options.map(String),answer:String(q.answer),explanation:String(q.explanation||"")}));
   if(!valid.length)throw new Error("La IA no devolvió preguntas con opciones y respuestas válidas. Intenta de nuevo o crea preguntas manualmente.");
   const duration=Math.max(1,Math.round((Date.now()-started)/1000));try{let history=JSON.parse(localStorage.getItem('msb_quiz_generation_seconds')||'[]');history.push(duration);localStorage.setItem('msb_quiz_generation_seconds',JSON.stringify(history.slice(-10)));}catch{};quizDraftQuestions.push(...valid);if(!$("quizTitle").value.trim())$("quizTitle").value=result.title||"Examen de estudio";status.textContent="Se prepararon "+valid.length+" preguntas. Revísalas y elimina las que no correspondan antes de guardar."+(result.source_notes?.length?" Observaciones: "+result.source_notes.join("; "):"");renderQuizDraft();
- }catch(err){status.textContent="No se pudo generar el examen: "+err.message;}
- finally{clearInterval(elapsedTimer);generateButton.disabled=false;progressBar.parentElement.classList.add('done');$("quizProgressLabel").textContent='Proceso finalizado';$("quizProgressStep").textContent='Puedes revisar las preguntas generadas';$("quizEstimate").textContent='Completado';setTimeout(()=>{progressPanel.classList.add('hidden');progressBar.parentElement.classList.remove('done')},5500);}
+ }catch(err){if(sameQuizContext())status.textContent="No se pudo generar el examen: "+err.message;}
+ finally{clearInterval(elapsedTimer);if(sameQuizContext()){generateButton.disabled=false;progressBar.parentElement.classList.add('done');$("quizProgressLabel").textContent='Proceso finalizado';$("quizProgressStep").textContent='Puedes revisar las preguntas generadas';$("quizEstimate").textContent='Completado';setTimeout(()=>{if(sameQuizContext()){progressPanel.classList.add('hidden');progressBar.parentElement.classList.remove('done')}},5500);}}
 };
 $("saveQuiz").onclick=()=>{
  if(!quizDraftQuestions.length)return;const title=$("quizTitle").value.trim()||"Examen sin título";
