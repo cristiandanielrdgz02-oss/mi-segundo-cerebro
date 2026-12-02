@@ -23,13 +23,14 @@ function makeStorage(initial = {}) {
 }
 
 const storage = makeStorage();
+const storageWarnings = [];
 const api = vm.runInNewContext(`(() => {
   const localStorage = storage;
   ${helpers}
   let cloudUser = { id: "user-A" };
   ${wrappers}
   return { accountScopedKeys, localStorageKeyForUser, readForUser, writeForUser, read, write, setUser(userId) { cloudUser = userId ? { id: userId } : null; } };
-})()`, { storage });
+})()`, { storage, cloudStatus: value => storageWarnings.push(value), cloudMessage: value => storageWarnings.push(value), console });
 
 assert.equal(api.localStorageKeyForUser("msb_tasks", "user-A"), "msb_tasks::user-A");
 assert.equal(api.localStorageKeyForUser("msb_tasks", "user-B"), "msb_tasks::user-B");
@@ -55,6 +56,14 @@ api.setUser("user-A");
 assert.deepEqual(Array.from(api.read("msb_tasks", []), x => x.client_uid), ["task-A"], "Una escritura sin sesión no debe contaminar la cuenta A");
 api.setUser("user-B");
 assert.deepEqual(Array.from(api.read("msb_tasks", []), x => x.client_uid), ["task-B"], "Una escritura sin sesión no debe contaminar la cuenta B");
+
+{
+  const failingStorage = { getItem() { return null; }, setItem() { throw new Error("QuotaExceededError"); } };
+  const result = api.writeForUser("msb_tasks", [{ client_uid: "task-no-save" }], "user-A");
+  assert.equal(result, false, "Debe informar que el guardado local falló");
+  assert.ok(storageWarnings.includes("Error de guardado local"), "Debe mostrar el estado de error de almacenamiento");
+  assert.ok(storageWarnings.some(value => String(value).includes("No se pudo guardar un cambio")), "Debe explicar al usuario que el cambio no quedó guardado");
+}
 
 const snapshot = storage.snapshot();
 assert.ok(snapshot["msb_tasks::user-A"]);
