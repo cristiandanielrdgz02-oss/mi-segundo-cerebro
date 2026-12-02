@@ -10,6 +10,9 @@ const html = [
   "js/msb-responsive.js",
   "js/msb-security-ui.js"
 ].map(path => fs.readFileSync(new URL("./" + path, import.meta.url), "utf8")).join("\\n");
+const indexHtml = fs.readFileSync(new URL("./index.html", import.meta.url), "utf8");
+assert.doesNotMatch(indexHtml, /tesseract\\.js/i, "OCR no debe bloquear la carga inicial si no se utiliza");
+assert.ok(html.includes("loadExternalScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'"), "Tesseract debe cargarse bajo demanda cuando se necesita el respaldo OCR");
 const sw = fs.readFileSync(new URL("./sw.js", import.meta.url), "utf8");
 const manifest = JSON.parse(fs.readFileSync(new URL("./manifest.webmanifest", import.meta.url), "utf8"));
 const testManifest = JSON.parse(fs.readFileSync(new URL("./manifest-test.webmanifest", import.meta.url), "utf8"));
