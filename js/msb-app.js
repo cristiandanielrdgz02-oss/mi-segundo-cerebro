@@ -999,11 +999,29 @@ function setSelectedTasksDone(done){const selected=tasks.filter(t=>selectedTaskI
 $('selectAllTasks')?.addEventListener('change',e=>{selectedTaskIds.clear();if(e.target.checked)tasks.forEach(t=>selectedTaskIds.add(String(t.id)));renderTasks()});
 $('completeSelectedTasks')?.addEventListener('click',()=>setSelectedTasksDone(true));$('reopenSelectedTasks')?.addEventListener('click',()=>setSelectedTasksDone(false));$('clearTaskSelection')?.addEventListener('click',()=>{selectedTaskIds.clear();renderTasks()});
 
-let evidenceData=null,evidenceName='';
+let evidenceData=null,evidenceName='',evidenceSelectionGeneration=0;
 $('chooseTaskFile').onclick=()=>$('taskEvidence').click();
 $('takeTaskPhoto').onclick=()=>$('taskCamera').click();
 $('taskCamera').onchange=()=>{if($('taskCamera').files?.[0]){const transfer=new DataTransfer();transfer.items.add($('taskCamera').files[0]);$('taskEvidence').files=transfer.files;$('taskEvidence').dispatchEvent(new Event('change'));}};
-$('taskEvidence').onchange=async()=>{const file=$('taskEvidence').files[0];evidenceData=null;evidenceName=file?.name||'';$('evidencePreview').innerHTML='';if(!file)return;let info=document.createElement('div');info.textContent='Archivo seleccionado: '+file.name;$('evidencePreview').append(info);if(file.type.startsWith('image/')){try{const data=await new Promise((resolve,reject)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const scale=Math.min(1,1400/Math.max(img.width,img.height));const canvas=document.createElement('canvas');canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);URL.revokeObjectURL(url);resolve(canvas.toDataURL('image/jpeg',.72))};img.onerror=reject;img.src=url});evidenceData=data;let preview=document.createElement('img');preview.src=data;preview.style='display:block;max-width:100%;max-height:190px;border-radius:10px;margin-top:8px';$('evidencePreview').append(preview)}catch(e){info.textContent+=' · No se pudo mostrar la vista previa.'}}};
+$('taskEvidence').onchange=async()=>{
+ const selection=++evidenceSelectionGeneration,file=$('taskEvidence').files[0];
+ evidenceData=null;evidenceName=file?.name||'';$('evidencePreview').replaceChildren();
+ if(!file){$('addTask').disabled=false;return;}
+ const info=document.createElement('div');info.textContent='Archivo seleccionado: '+file.name;$('evidencePreview').append(info);
+ if(!file.type.startsWith('image/'))return;
+ $('addTask').disabled=true;
+ const url=URL.createObjectURL(file);
+ try{
+  const data=await new Promise((resolve,reject)=>{
+   const img=new Image();
+   img.onload=()=>{try{const scale=Math.min(1,1400/Math.max(img.width,img.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));const ctx=canvas.getContext('2d');if(!ctx)throw new Error('El navegador no pudo preparar la evidencia.');ctx.drawImage(img,0,0,canvas.width,canvas.height);const result=canvas.toDataURL('image/jpeg',.72);URL.revokeObjectURL(url);resolve(result);}catch(error){URL.revokeObjectURL(url);reject(error);}};
+   img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('No se pudo leer la imagen.'));};img.src=url;
+  });
+  if(selection!==evidenceSelectionGeneration||$('taskEvidence').files[0]!==file)return;
+  evidenceData=data;const preview=document.createElement('img');preview.src=data;preview.style='display:block;max-width:100%;max-height:190px;border-radius:10px;margin-top:8px';$('evidencePreview').append(preview);
+ }catch(error){if(selection===evidenceSelectionGeneration){info.textContent+=' · '+error.message;}}
+ finally{if(selection===evidenceSelectionGeneration)$('addTask').disabled=false;}
+};
 $('addTask').onclick=()=>{let name=$('taskName').value.trim();if(!name)return msbAlert('Escribe el nombre del pendiente.');const task={id:Date.now(),client_uid:crypto.randomUUID?crypto.randomUUID():('msb-'+Date.now()),name,subject:$('taskSubject').value.trim(),date:$('taskDate').value,type:$('taskType').value,done:false,evidence:evidenceData,evidenceName};tasks.unshift(task);if(!write('msb_tasks',tasks)){tasks=tasks.filter(x=>x!==task);renderTasks();return;}scheduleCloudSync();$('taskName').value='';$('taskSubject').value='';$('taskDate').value='';$('taskEvidence').value='';$('evidencePreview').textContent='Puedes subir una captura de la plataforma virtual, WhatsApp, una pizarra o un documento.';evidenceData=null;evidenceName='';renderTasks()};
 const classDayOrder=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
 function classKind(c){return c.type||c.modality||'Por confirmar'}
