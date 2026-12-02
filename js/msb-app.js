@@ -2022,11 +2022,9 @@ async function checkMSBAI(showAlert=false){
     const token=await msbAuthToken();
     const r=await fetch(endpoint+"/health",{headers:{Authorization:"Bearer "+token}});
     const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||"El servicio no respondió correctamente.");
-    if(!d.aiConfigured)throw new Error("El Worker responde, pero falta configurar GEMINI_API_KEY u OPENAI_API_KEY en Cloudflare.");
-    const primary=d.primaryProvider|| (d.geminiConfigured?"gemini":(d.openaiConfigured?"openai":"unknown"));
-    const label=(primary==="gemini"?"Gemini":primary==="openai"?"OpenAI":"Proveedor no identificado")+(d.openaiFallbackConfigured?" + respaldo OpenAI":"");
-    setMSBAIStatus("Conectada · "+label,true);
-    if(showAlert)msbAlert("MSB Intelligence está conectada. Proveedor principal: "+label+". Transcripción: "+(d.transcriptionConfigured?"disponible":"no configurada")+".");
+    // /health devuelve deliberadamente solo estado mínimo; no expone nombres ni configuración de proveedores.
+    setMSBAIStatus("Worker en línea · IA se valida al analizar",true);
+    if(showAlert)msbAlert("El servicio de MSB responde correctamente. La configuración del proveedor de IA se comprobará al realizar un análisis.");
     return true;
   }catch(e){setMSBAIStatus(e.message);if(showAlert)msbAlert("No se pudo conectar MSB Intelligence: "+e.message);return false;}
 }
