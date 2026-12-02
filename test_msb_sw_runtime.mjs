@@ -25,8 +25,14 @@ function harness({ failPath = null, networkStatus = 200, cached = {} } = {}) {
     addEventListener(name, callback) { listeners.set(name, callback); },
     skipWaiting() {}
   };
+  class MockRequest {
+    constructor(input, init = {}) {
+      this.url = new URL(typeof input === "string" ? input : input.url, self.location.origin).href;
+      this.cache = init.cache || "default";
+    }
+  }
   const context = {
-    self, caches, URL, Request, Response,
+    self, caches, URL, Request: MockRequest, Response,
     async fetch(input) {
       const url = typeof input === "string" ? input : input.url;
       const path = new URL(url, self.location.origin).pathname;
