@@ -2710,6 +2710,7 @@ $('masterDestination').onchange=()=>{const d=$('masterDestination').value;$('mas
 $('cancelMasterReview').onclick=()=>{$('masterReview').classList.add('hidden');masterAnalysis=null;};
 $('saveMasterContent').onclick=async()=>{
   if(!masterAnalysis)return;
+  const saveButton=$('saveMasterContent');if(saveButton.disabled)return;saveButton.disabled=true;
   const saveGeneration=msbAccountContextGeneration,saveOwner=cloudUser?.id||null,analysisSnapshot=masterAnalysis;
   const sameSaveContext=()=>saveGeneration===msbAccountContextGeneration&&(cloudUser?.id||null)===saveOwner;
   const {result,fileMeta}=analysisSnapshot,destination=$('masterDestination').value,title=$('masterTitle').value.trim()||'Material académico',subject=$('masterSubject').value.trim();
@@ -2721,6 +2722,7 @@ $('saveMasterContent').onclick=async()=>{
     await saveMSBOriginal(item.file,{id:item.id,createdAt:new Date().toISOString(),owner:saveOwner});
     savedOriginalIds.push(item.id);
     if(!sameSaveContext()){await cleanupOrphans();return;}
+    docs=docs.filter(existing=>String(existing.client_uid||existing.id)!==String(item.id));
     docs.unshift({id:item.id,client_uid:item.id,name:item.file.name,type:item.file.type,size:item.file.size,kind:item.extracted.kind,destination,destinationLabel:({library:'Biblioteca',tasks:'Pendientes',study:'Estudio',agenda:'Agenda'})[destination],createdAt:new Date().toISOString(),subject,title,owner:saveOwner});saved++;
    }
    if(!sameSaveContext()){await cleanupOrphans();return;}
@@ -2758,6 +2760,7 @@ $('saveMasterContent').onclick=async()=>{
    if(!sameSaveContext())return;
    renderMSBLibrary();$('masterReview').classList.add('hidden');$('masterStatus').textContent='Se guardaron '+saved+' archivo(s). '+(cloudUser?'Se solicitará sincronización de los registros compatibles.':'Los originales permanecen en este dispositivo.');$('masterFiles').value='';$('masterFileInfo').textContent='Archivos guardados correctamente.';masterSelectedFiles=[];masterAnalysis=null;
   }catch(err){if(sameSaveContext())$('masterStatus').textContent='No se pudieron guardar todos los archivos: '+err.message+(libraryIndexSaved?' Los originales quedaron conservados en Biblioteca.':' Se limpiaron los originales que no alcanzaron a registrarse.');}
+  finally{if(sameSaveContext())saveButton.disabled=false;}
 };
 
 renderMSBLibrary();
