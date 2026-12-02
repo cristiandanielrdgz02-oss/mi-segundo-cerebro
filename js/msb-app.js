@@ -1008,7 +1008,7 @@ function renderClasses(){
  });
  [...groups.values()].sort((a,b)=>(a[0].name||'').localeCompare(b[0].name||'','es')).forEach(sessions=>{
   sessions.sort((a,b)=>classDayOrder.indexOf(a.day)-classDayOrder.indexOf(b.day));
-  const first=sessions[0],card=document.createElement('div');card.className='card';card.style.margin='10px 0';
+  const first=sessions[0],classOwnerId=cloudUser?.id||null,classGeneration=msbAccountContextGeneration,card=document.createElement('div');card.className='card';card.style.margin='10px 0';
   const head=document.createElement('div');head.className='row between';
   const title=document.createElement('div');title.style.flex='1';
   const name=document.createElement('strong');name.textContent=first.name||'Materia sin nombre';
@@ -1024,6 +1024,7 @@ function renderClasses(){
   actions.append(edit,remove);card.append(actions);
   remove.onclick=async()=>{
    if(!await msbConfirm('¿Eliminar '+(first.name||'esta materia')+' y todas sus sesiones ('+sessions.length+')?'))return;
+   if(classGeneration!==msbAccountContextGeneration||(cloudUser?.id||null)!==classOwnerId||!sessions.every(session=>classes.includes(session)))return;
    sessions.forEach(queueClassDeletion);
    const ids=new Set(sessions.map(c=>c.id));classes=classes.filter(c=>!ids.has(c.id));
    write('msb_classes',classes);renderClasses();if(cloudUser)scheduleCloudSync(0);
