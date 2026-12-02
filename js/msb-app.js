@@ -2293,7 +2293,7 @@ async function extractMSBFile(file){
  if(ext==='xlsx'||ext==='xls'||ext==='pptx'){
   await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',()=>!!window.JSZip);
   if(ext==='xlsx'||ext==='xls'){
-   await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',()=>!!window.XLSX);
+   await loadExternalScript('https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',()=>!!window.XLSX);
    const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});return {text:wb.SheetNames.map(n=>'[Hoja: '+n+']\n'+XLSX.utils.sheet_to_csv(wb.Sheets[n])).join('\n').slice(0,90000),kind:'Excel'};
   }
   const zip=await JSZip.loadAsync(await file.arrayBuffer());const names=Object.keys(zip.files).filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a,b)=>Number(a.match(/slide(\d+)/)[1])-Number(b.match(/slide(\d+)/)[1]));let slides=[];
