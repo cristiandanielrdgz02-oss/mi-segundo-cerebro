@@ -90,7 +90,7 @@ function msbClearAccountTransientState() {
   window.msbCloudRecordingsCache = [];
   msb7AdminAuthorizedUserId = null;
 
-  for (const id of ["masterFiles","studyFiles","studyCamera","voiceTranscript","voiceClassName","voiceTranscriptSearch","studyOutlineText","subject","topic","masterTitle","masterSubject","masterExtract","ocrImage","ocrCamera","ocrRawText","scheduleImage","scheduleCamera","taskName","taskSubject","taskDate","taskEvidence","taskCamera","className","classType","classStart","classEnd","quizTitle","quizSubject","manualQuestion","manualOptions","manualCorrect","manualExplanation","msbBackupFile"]) {
+  for (const id of ["masterFiles","studyFiles","studyCamera","voiceTranscript","voiceClassName","voiceTranscriptSearch","studyOutlineText","subject","topic","masterTitle","masterSubject","masterExtract","ocrImage","ocrCamera","ocrRawText","scheduleImage","scheduleCamera","taskName","taskSubject","taskDate","taskDueTime","taskEvidence","taskCamera","className","classType","classStart","classEnd","quizTitle","quizSubject","manualQuestion","manualOptions","manualCorrect","manualExplanation","msbBackupFile"]) {
     const el = document.getElementById(id);
     if (el && "value" in el) el.value = "";
   }
@@ -1028,7 +1028,7 @@ $('taskEvidence').onchange=async()=>{
  }catch(error){if(selection===evidenceSelectionGeneration){info.textContent+=' · '+error.message;}}
  finally{if(selection===evidenceSelectionGeneration)$('addTask').disabled=false;}
 };
-$('addTask').onclick=()=>{let name=$('taskName').value.trim();if(!name)return msbAlert('Escribe el nombre del pendiente.');const task={id:Date.now(),client_uid:crypto.randomUUID?crypto.randomUUID():('msb-'+Date.now()),name,subject:$('taskSubject').value.trim(),date:$('taskDate').value,type:$('taskType').value,done:false,evidence:evidenceData,evidenceName};tasks.unshift(task);if(!write('msb_tasks',tasks)){tasks=tasks.filter(x=>x!==task);renderTasks();return;}scheduleCloudSync();$('taskName').value='';$('taskSubject').value='';$('taskDate').value='';$('taskEvidence').value='';$('evidencePreview').textContent='Puedes subir una captura de la plataforma virtual, WhatsApp, una pizarra o un documento.';evidenceData=null;evidenceName='';renderTasks()};
+$('addTask').onclick=()=>{let name=$('taskName').value.trim();if(!name)return msbAlert('Escribe el nombre del pendiente.');const task={id:Date.now(),client_uid:crypto.randomUUID?crypto.randomUUID():('msb-'+Date.now()),name,subject:$('taskSubject').value.trim(),date:$('taskDate').value,due_time:$('taskDueTime').value||'',type:$('taskType').value,done:false,evidence:evidenceData,evidenceName};tasks.unshift(task);if(!write('msb_tasks',tasks)){tasks=tasks.filter(x=>x!==task);renderTasks();return;}scheduleCloudSync();$('taskName').value='';$('taskSubject').value='';$('taskDate').value='';$('taskDueTime').value='';$('taskEvidence').value='';$('evidencePreview').textContent='Puedes subir una captura de la plataforma virtual, WhatsApp, una pizarra o un documento.';evidenceData=null;evidenceName='';renderTasks()};
 const classDayOrder=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
 function classKind(c){return c.type||c.modality||'Por confirmar'}
 function renderClasses(){
