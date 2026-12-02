@@ -256,4 +256,8 @@ assert.ok(app.includes("if(!writeForUser('msb_file_library',docs,saveOwner))"), 
  assert.ok(app.includes('profileAvatar.textContent="MS"'));
  assert.ok(app.includes('"cloudEmail"'));
 
+
+ for (const id of ["masterSummary","masterRouteHint","quizAIStatus","studyAIStatus","ocrStatus","scheduleProgress"]) {
+   assert.ok(app.includes(id+':'), "El cambio de cuenta debe limpiar el estado "+id);
+ }
 console.log("MSB account-scoped storage and session-boundary checks: OK");
