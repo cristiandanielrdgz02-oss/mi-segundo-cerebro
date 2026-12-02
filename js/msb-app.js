@@ -212,6 +212,7 @@ const getTaskUid = (task) => {
   if (!task.client_uid) task.client_uid = (crypto.randomUUID ? crypto.randomUUID() : "msb-" + Date.now() + "-" + Math.random().toString(16).slice(2));
   return task.client_uid;
 };
+let msbLocalStorageWriteFailed = false;
 const accountScopedKeys = new Set(["msb_tasks","msb_classes","msb_topics","msb_task_deletions","msb_class_deletions","msb_voice_transcripts","msb_quizzes","msb_file_library","msb_quiz_deletions","msb_file_deletions"]);
 const localStorageKeyForUser = (key, userId) => accountScopedKeys.has(key) && userId
   ? key + "::" + userId
@@ -227,6 +228,7 @@ const writeForUser = (key, value, userId) => {
     localStorage.setItem(localStorageKeyForUser(key, userId), JSON.stringify(value));
     return true;
   } catch (e) {
+    msbLocalStorageWriteFailed = true;
     console.warn("No se pudo guardar el almacenamiento local de MSB:", e);
     cloudStatus("Error de guardado local");
     cloudMessage("No se pudo guardar un cambio en este dispositivo. Libera espacio o exporta un respaldo y vuelve a intentarlo.");
@@ -867,8 +869,13 @@ async function cloudSyncAll() {
       +readForUser('msb_quiz_deletions',[],userId).length
       +readForUser('msb_file_deletions',[],userId).length;
     if(lateDeletionCount)throw new Error('Se añadieron '+lateDeletionCount+' eliminación(es) durante la sincronización. Se reintentará para confirmar que no reaparezcan.');
-    cloudStatus("Conectado", true);
-    cloudMessage("Sincronización activa para esta cuenta. Los datos de otras cuentas no se mezclan.");
+    if (msbLocalStorageWriteFailed) {
+      cloudStatus("Error de guardado local");
+      cloudMessage("Al menos un cambio no pudo guardarse en este dispositivo. No cierres ni recargues todavía; libera espacio y vuelve a introducir el cambio.");
+    } else {
+      cloudStatus("Conectado", true);
+      cloudMessage("Sincronización activa para esta cuenta. Los datos de otras cuentas no se mezclan.");
+    }
   } catch (e) {
     if (isCurrent()) {
       cloudStatus("Pendiente de sincronizar");
