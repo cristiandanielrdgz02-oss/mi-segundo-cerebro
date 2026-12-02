@@ -350,7 +350,7 @@ assert.ok(app.includes("if(!writeForUser('msb_file_library',mergedDocs,saveOwner
  assert.ok(app.includes("No infieras el contenido omitido."));
 
  // Task evidence UI must not accept PDFs as empty image attachments.
- assert.ok(app.includes("Las evidencias de tareas deben ser imágenes. Guarda el PDF en Biblioteca."));
+ assert.ok(app.includes("Las evidencias de tareas deben ser imágenes. Guarda el PDF en Biblioteca para conservarlo."));
 
  assert.ok(app.includes("No se pudo preparar esta imagen como evidencia. Selecciona otra imagen o continúa sin adjunto."));
 console.log("MSB account-scoped storage and session-boundary checks: OK");
