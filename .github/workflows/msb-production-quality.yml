@@ -18,6 +18,8 @@ jobs:
         run: node --check sw.js
       - name: Check service worker offline recovery behavior
         run: node test_msb_sw_runtime.mjs
+      - name: Check IndexedDB transaction recovery
+        run: node test_msb_indexeddb.mjs
       - name: Check inline application JavaScript syntax
         run: node test_msb_inline_syntax.mjs
       - name: Check production PWA update contract
