@@ -2126,7 +2126,7 @@ function parseScheduleText(raw){
 }
 let scheduleImageFile=null, scheduleRowsDraft=[],msbScheduleReviewContext=null;
 function setScheduleImage(file){
-  scheduleImageFile=file||null;
+  scheduleImageFile=file||null;msbScheduleReviewContext=null;
   $('scheduleReview').classList.add('hidden');
   $('analyzeSchedule').disabled=!file || !file.type.startsWith('image/');
   $('schedulePreview').innerHTML='';
@@ -2174,7 +2174,7 @@ $('analyzeSchedule').addEventListener('click',async()=>{
         if(!recognized)throw new Error('El OCR no pudo reconocer texto legible.');
         $('scheduleProgress').textContent='OCR completado. Organizando el texto reconocido con IA…';
         const ai=await callMSBCloudAI({mode:'schedule',sourceText:recognized,instruction:`Organiza el OCR de un comprobante de matrícula UNAH. Las horas pueden venir en formato militar compacto de 3 o 4 dígitos (0900, 1300, 1745, 0000) o HH:MM; normalízalas a HH:MM de 24 horas, sin convertirlas a formato AM/PM. Extrae por separado todas las filas de Modalidad Presencial, UNAH Virtual y Laboratorios. Conserva TODAS las asignaturas virtuales aunque tengan N/A en día u horas; marca needs_review=true y deja esos campos vacíos. Conserva cada laboratorio como modality='Laboratorio' y usa sus propias horas y días. Devuelve {day,name,start,end,modality,kind,code,section,needs_review,source_table}. Expande días concatenados, una sesión por día cuando sí existan días. No descartes filas por falta de hora. No inventes ni mezcles datos.`});
-        scheduleRowsDraft=msbNormalizeScheduleRows(ai.classes,'OCR + IA (respaldo)');
+        scheduleRowsDraft=msbNormalizeScheduleRows(ai.classes,'OCR + IA (respaldo)');msbScheduleReviewContext={ownerId:analysisOwner,generation:analysisGeneration};
         if(!scheduleRowsDraft.length)throw new Error('La IA no pudo estructurar las líneas reconocidas.');
       }catch(fallbackErr){ocrError=fallbackErr;throw new Error('Falló la IA visual: '+msg+'. También falló el respaldo OCR: '+(fallbackErr.message||fallbackErr));}
     }
