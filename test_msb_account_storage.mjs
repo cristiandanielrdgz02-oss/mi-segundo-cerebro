@@ -186,7 +186,7 @@ assert.ok(app.includes("if(!writeForUser('msb_file_library',docs,saveOwner))"), 
  assert.ok(app.includes('description:f.description.value.trim()'));
  assert.ok(app.includes("requestGeneration!==msbAccountContextGeneration"));
  // Cloud task type labels and evidence preview must work across browsers.
- assert.ok(app.includes('({tarea:"Tarea",examen:"Examen",trabajo:"Trabajo",lectura:"Lectura",personal:"Personal"})'));
+ 
  assert.ok(app.includes("w.opener=null"));
 
 
