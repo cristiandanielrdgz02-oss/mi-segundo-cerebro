@@ -411,4 +411,12 @@ assert.ok(app.includes("if(!writeForUser('msb_file_library',mergedDocs,saveOwner
  assert.ok(app.includes('const status=$("quizAIStatus"),sourceMode=$("quizSource").value;'));
  assert.ok(app.includes('if(sourceMode!==$("quizSource").value||currentSource!==source)'));
 
+
+ // Recording cannot start a second capture before the previous stop event snapshots and processes its blob.
+ assert.ok(app.includes("const ownerId=cloudUser?.id||null,recordingGeneration=msbRecordingGeneration;"));
+ assert.ok(app.includes("$('recordStart').disabled=true;"));
+ assert.ok(app.includes("finally{if(isCurrentRecording())$('recordStart').disabled=false;}"));
+ assert.ok(app.includes("recorder.stop();$('recordStop').disabled=true;$('markImportant').disabled=true;"));
+ assert.ok(!app.includes("recorder.stop();$('recordStart').disabled=false"));
+
 console.log("MSB account-scoped storage and session-boundary checks: OK");
