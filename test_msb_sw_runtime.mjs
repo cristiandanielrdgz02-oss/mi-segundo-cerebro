@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 const source = fs.readFileSync(new URL("./sw.js", import.meta.url), "utf8");
 const required = ["/", "/index.html", "/js/msb-manifest.js", "/js/msb-brand.js", "/js/msb-app.js", "/js/msb-pwa.js", "/js/msb-responsive.js", "/js/msb-security-ui.js"];
 
-function harness({ failPath = null, networkStatus = 200, cached = {} } = {}) {
+function harness({ failPath = null, networkStatus = 200, throwNetwork = false, cached = {} } = {}) {
   const listeners = new Map();
   const entries = new Map(Object.entries(cached));
   const deleted = [];
@@ -34,6 +34,7 @@ function harness({ failPath = null, networkStatus = 200, cached = {} } = {}) {
   const context = {
     self, caches, URL, Request: MockRequest, Response,
     async fetch(input) {
+      if (throwNetwork) throw new Error("offline");
       const url = typeof input === "string" ? input : input.url;
       const path = new URL(url, self.location.origin).pathname;
       if (path === failPath) return new Response("missing", { status: 404 });
@@ -80,6 +81,26 @@ function harness({ failPath = null, networkStatus = 200, cached = {} } = {}) {
     respondWith(promise) { scriptResponse = promise; }
   });
   assert.equal(await (await scriptResponse).text(), "cached app", "Los módulos deben usar su copia en caché ante HTTP 503");
+}
+
+{
+  const h = harness({ throwNetwork: true, cached: {
+    "/index.html": new Response("offline html", { status: 200 }),
+    "https://msb.example/js/msb-app.js": new Response("offline app", { status: 200 })
+  } });
+  let navigationResponse;
+  h.listeners.get("fetch")({
+    request: { method: "GET", url: "https://msb.example/", mode: "navigate", destination: "document" },
+    respondWith(promise) { navigationResponse = promise; }
+  });
+  assert.equal(await (await navigationResponse).text(), "offline html", "La navegación debe recuperarse de caché si la red se corta");
+
+  let scriptResponse;
+  h.listeners.get("fetch")({
+    request: { method: "GET", url: "https://msb.example/js/msb-app.js", mode: "same-origin", destination: "script" },
+    respondWith(promise) { scriptResponse = promise; }
+  });
+  assert.equal(await (await scriptResponse).text(), "offline app", "Los módulos deben recuperarse de caché si la red se corta");
 }
 
 console.log("MSB service worker runtime recovery checks: OK");
