@@ -141,8 +141,8 @@ assert.ok(app.includes("if(!writeForUser('msb_class_deletions',nextQueue,classOw
 assert.ok(app.includes("if(!writeForUser('msb_classes',remaining,classOwnerId))"), "Debe revertir la cola si no puede persistir la eliminación local de clases");
 assert.ok(app.includes("if(!writeForUser('msb_file_deletions',nextQueue,libraryOwnerId))return;"), "No debe eliminar archivos sin persistir primero su cola de borrado");
 assert.ok(app.includes("if(!writeForUser('msb_file_library',remaining,libraryOwnerId))"), "No debe quitar archivos de Biblioteca si no puede persistir el índice local");
-assert.ok(app.includes("if(!writeForUser('msb_file_library',docs,ownerId))"), "El guardado de originales debe verificar el índice local de Biblioteca");
-assert.ok(app.includes("if(!writeForUser('msb_file_library',docs,saveOwner))"), "La captura universal debe verificar el índice local de Biblioteca");
+assert.ok(app.includes("if(!writeForUser('msb_file_library',mergedDocs,ownerId))"), "El guardado de originales debe verificar el índice local de Biblioteca");
+assert.ok(app.includes("if(!writeForUser('msb_file_library',mergedDocs,saveOwner))"), "La captura universal debe verificar el índice local de Biblioteca");
 
 
  // Review drafts are session-bound: an account switch must invalidate them before saving.
