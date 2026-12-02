@@ -739,7 +739,8 @@ async function cloudSyncExtendedData(userId){
       const verify=cloudClient.from('msb_files').select('client_uid').eq('user_id',userId).eq('client_uid',item.client_uid).limit(1);
       await msbAssertRemoteDeletion(verify);
       if(!isCurrent())return;
-      if(item.local_id){await deleteMSBOriginal(item.local_id);if(!isCurrent())return;}
+      const localOriginalId=item.local_id||item.client_uid;
+      if(localOriginalId){await deleteMSBOriginal(localOriginalId);if(!isCurrent())return;}
     }catch(e){if(!isCurrent())return;pendingFileDeletes.push(item)}
   }
   persistExtendedSyncState('msb_file_deletions',pendingFileDeletes,userId);
