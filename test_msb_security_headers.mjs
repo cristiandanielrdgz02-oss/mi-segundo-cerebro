@@ -27,7 +27,7 @@ for (const [label, pattern] of [
 assert.doesNotMatch(headers, /script-src[^;]*unsafe-inline/, "CSP no debe permitir unsafe-inline en script-src");
 assert.equal([...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(m => !/\bsrc\s*=/i.test(m[1]||"") && (m[2]||"").trim()).length, 0, "No debe quedar JavaScript inline en index.html");
 assert.equal([...html.matchAll(/<[a-z][^>]*\son[a-z]+\s*=/gi)].length, 0, "No deben quedar manejadores de eventos inline");
-assert.ok(html.includes("tesseract.js@5.1.1/"), "Tesseract debe estar fijado a una versión exacta");
+assert.ok(app.includes("tesseract.js@5.1.1/"), "Tesseract debe cargarse bajo demanda y estar fijado a una versión exacta");
 assert.ok(html.includes("@supabase/supabase-js@2.120.0"), "Supabase JS debe estar fijado a una versión exacta");
 assert.ok(app.includes("xlsx-0.20.3/package/dist/xlsx.full.min.js"), "La lectura de Excel debe usar SheetJS 0.20.3");
 assert.doesNotMatch(app, /xlsx\/0\.18\.5/, "No debe quedar SheetJS vulnerable 0.18.5");
