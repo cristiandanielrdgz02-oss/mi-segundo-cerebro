@@ -1946,13 +1946,15 @@ async function transcribeMSBAudio(blob){
   if(payload.usage){window.msbAIUsage=payload.usage;const usageMessage=$("aiMessage");if(usageMessage)usageMessage.textContent="Uso mensual de IA: "+payload.usage.used+"/"+payload.usage.limit+" análisis · "+payload.usage.remaining+" disponibles.";}
   return payload.text||"";
 }
+let msbVoiceReviewContext=null;
 function renderVoiceTaskReview(tasksFound){
+ msbVoiceReviewContext={ownerId:cloudUser?.id||null,generation:msbAccountContextGeneration};
  const host=$("voiceTaskReview");host.innerHTML="";if(!tasksFound.length){host.textContent="No encontré compromisos claros en la transcripción.";return;}
  const title=document.createElement("h3");title.textContent="Compromisos detectados · revisa antes de guardar";host.append(title);
  tasksFound.forEach((t,i)=>{const row=document.createElement("div");row.className="card";const check=document.createElement("input");check.type="checkbox";check.checked=true;check.dataset.index=i;const name=document.createElement("input");name.value=t.title||"";const subject=document.createElement("input");subject.placeholder="Materia";subject.value=t.subject||"";const date=document.createElement("input");date.type="date";date.value=t.due_date||"";row.append(check,name,subject,date);row.dataset.voiceTask="1";row._task=t;row._fields={check,name,subject,date};host.append(row);});
- const save=document.createElement("button");save.textContent="Guardar tareas seleccionadas";save.onclick=()=>{const previousTasks=tasks.slice();let added=0;host.querySelectorAll("[data-voice-task]").forEach(row=>{const f=row._fields;if(!f.check.checked||!f.name.value.trim())return;const t=row._task;tasks.unshift({id:Date.now()+Math.random(),client_uid:crypto.randomUUID?crypto.randomUUID():"msb-"+Date.now(),name:f.name.value.trim(),subject:f.subject.value.trim(),date:f.date.value||"",type:t.task_type||"Tarea",done:false});added++;});if(!added)return msbAlert("Selecciona al menos una tarea válida.");if(!write("msb_tasks",tasks)){tasks=previousTasks;renderTasks();return;}renderTasks();scheduleCloudSync(100);host.textContent="Se guardaron "+added+" tarea(s).";};host.append(save);
+ const save=document.createElement("button");save.textContent="Guardar tareas seleccionadas";save.onclick=()=>{if(!msbVoiceReviewContext||msbVoiceReviewContext.generation!==msbAccountContextGeneration||msbVoiceReviewContext.ownerId!==(cloudUser?.id||null)){host.replaceChildren();msbVoiceReviewContext=null;return msbAlert("La sesión cambió. Vuelve a detectar los compromisos para guardarlos en la cuenta correcta.");}const previousTasks=tasks.slice();let added=0;host.querySelectorAll("[data-voice-task]").forEach(row=>{const f=row._fields;if(!f.check.checked||!f.name.value.trim())return;const t=row._task;tasks.unshift({id:Date.now()+Math.random(),client_uid:crypto.randomUUID?crypto.randomUUID():"msb-"+Date.now(),name:f.name.value.trim(),subject:f.subject.value.trim(),date:f.date.value||"",type:t.task_type||"Tarea",done:false});added++;});if(!added)return msbAlert("Selecciona al menos una tarea válida.");if(!write("msb_tasks",tasks)){tasks=previousTasks;renderTasks();return;}renderTasks();scheduleCloudSync(100);host.textContent="Se guardaron "+added+" tarea(s).";msbVoiceReviewContext=null;};host.append(save);
 }
-$("detectVoiceTasks").onclick=async()=>{const text=$("voiceTranscript").value.trim();if(!text)return msbAlert("Primero transcribe o pega una transcripción.");const b=$("detectVoiceTasks");b.disabled=true;b.textContent="Detectando compromisos…";try{const ai=await callMSBCloudAI({mode:"voice_tasks",sourceText:text,instruction:"Detecta tareas, entregas, lecturas y exámenes que el docente o estudiante mencione explícitamente. Conserva fechas y materias solo si se dijeron claramente."});renderVoiceTaskReview(Array.isArray(ai.tasks)?ai.tasks:[]);}catch(e){msbAlert("No se pudieron detectar tareas: "+e.message);}finally{b.disabled=false;b.textContent="Detectar tareas mencionadas";}};
+$("detectVoiceTasks").onclick=async()=>{const text=$("voiceTranscript").value.trim();if(!text)return msbAlert("Primero transcribe o pega una transcripción.");const requestOwner=cloudUser?.id||null,requestGeneration=msbAccountContextGeneration;const b=$("detectVoiceTasks");b.disabled=true;b.textContent="Detectando compromisos…";try{const ai=await callMSBCloudAI({mode:"voice_tasks",sourceText:text,instruction:"Detecta tareas, entregas, lecturas y exámenes que el docente o estudiante mencione explícitamente. Conserva fechas y materias solo si se dijeron claramente."});if(requestOwner!==(cloudUser?.id||null)||requestGeneration!==msbAccountContextGeneration)return;renderVoiceTaskReview(Array.isArray(ai.tasks)?ai.tasks:[]);}catch(e){if(requestOwner===(cloudUser?.id||null)&&requestGeneration===msbAccountContextGeneration)msbAlert("No se pudieron detectar tareas: "+e.message);}finally{b.disabled=false;b.textContent="Detectar tareas mencionadas";}};
 $("saveVoiceTranscript").onclick=()=>{const text=$("voiceTranscript").value.trim();if(!text)return msbAlert("No hay transcripción para guardar.");const saved=read("msb_voice_transcripts",[]);const subject=String($("voiceClassName")?.value||"").trim();saved.unshift({client_uid:msbNewUid(),created_at:new Date().toISOString(),subject,text:(subject?"[Materia: "+subject+"]\n":"")+text});if(!write("msb_voice_transcripts",saved.slice(0,50)))return;scheduleCloudSync(100);renderSavedVoiceTranscripts();msbAlert("Transcripción guardada. Se sincronizará con tus otros dispositivos cuando haya conexión.");};
 
 async function checkMSBAI(showAlert=false){
@@ -2122,7 +2124,7 @@ function parseScheduleText(raw){
   }
   return out;
 }
-let scheduleImageFile=null, scheduleRowsDraft=[];
+let scheduleImageFile=null, scheduleRowsDraft=[],msbScheduleReviewContext=null;
 function setScheduleImage(file){
   scheduleImageFile=file||null;
   $('scheduleReview').classList.add('hidden');
@@ -2153,7 +2155,7 @@ $('analyzeSchedule').addEventListener('click',async()=>{
     $('scheduleProgress').textContent='Preparé una vista general y 3 ampliaciones. Enviando las tablas a MSB Intelligence…';
     try{
       const ai=await callMSBCloudAI({mode:'schedule',imageDatas,instruction:`Actúa como extractor experto de comprobantes oficiales de matrícula de la UNAH. Interpreta TODAS las horas en formato de 24 horas (militar), tanto HH:MM como compacto de 3 o 4 dígitos: 0900=09:00, 1300=13:00, 1745=17:45, 0000=00:00. Devuelve start y end normalizados como HH:MM de 24 horas; nunca conviertas 13:00 a 1:00 ni confundas códigos/secciones con horas. Si una hora no es legible, déjala vacía y marca needs_review=true. Recibirás una vista general y tres recortes ampliados de la misma imagen; son la misma página, así que evita duplicados. DEBES revisar y extraer por separado las TRES secciones si aparecen: (1) 'Modalidad Presencial', (2) 'UNAH Virtual' y (3) 'Laboratorios'. No te detengas después de la primera tabla. Cada fila de 'UNAH Virtual' debe convertirse en una sesión con modality='Virtual', aunque sus celdas de día, sección u horas digan N/A; en ese caso conserva la materia y deja día/start/end vacíos, con needs_review=true. Cada fila de 'Laboratorios' debe convertirse en sesión modality='Laboratorio', usando exclusivamente sus propias columnas HI, HF y Días; no omitas laboratorios aunque la materia también aparezca en presencial. Para presencial usa modality='Presencial'. Devuelve objetos con {day,name,start,end,modality,kind,code,section,building,room,needs_review,source_table}. La tabla virtual suele tener columnas Cod., Asignatura, UV y Modalidad; extrae todas sus asignaturas. La tabla de laboratorios suele tener Cod., Asignatura, Sección, HI, HF, Días, Edificio y Aula; extrae cada fila. Los días pueden venir concatenados como LuMaMiJuVi o abreviados Lu, Ma, Mi, Ju, Vi, Sa, Do: expande cada día y crea una sesión independiente por día. Horas como 0900, 1000, 1300 son HH:MM de 24 horas. No confundas sección con hora. Si faltan días u horas no descartes la materia: conserva la fila con datos vacíos para revisión. No inventes información. Devuelve TODAS las filas legibles de las tres secciones.`});
-      scheduleRowsDraft=msbNormalizeScheduleRows(ai.classes,'IA visual de MSB Intelligence');
+      scheduleRowsDraft=msbNormalizeScheduleRows(ai.classes,'IA visual de MSB Intelligence');msbScheduleReviewContext={ownerId:analysisOwner,generation:analysisGeneration};
       if(!scheduleRowsDraft.length)throw new Error('La IA respondió, pero no pudo identificar sesiones con materia y día válidos.');
       $('scheduleProgress').textContent='Lectura visual completada. Revisa las sesiones antes de guardarlas.';
     }catch(err){
@@ -2201,15 +2203,16 @@ $('analyzeSchedule').addEventListener('click',async()=>{
   finally{button.disabled=false;}
 });
 $('saveScheduleRows').onclick=()=>{
+  if(!msbScheduleReviewContext||msbScheduleReviewContext.generation!==msbAccountContextGeneration||msbScheduleReviewContext.ownerId!==(cloudUser?.id||null)){scheduleRowsDraft=[];$('scheduleReview').classList.add('hidden');msbScheduleReviewContext=null;return msbAlert('La sesión cambió. Vuelve a analizar el horario para guardarlo en la cuenta correcta.');}
   const selected=scheduleRowsDraft.filter(r=>r.selected && r.name.trim() && r.day && r.end);
   if(!selected.length)return msbAlert('Marca al menos una clase y confirma su materia, día y hora de finalización. Las filas virtuales con N/A quedan en revisión hasta completar su horario.');
   const added=selected.map(r=>({id:Date.now()+Math.random(),client_uid:msbNewUid(),name:r.name.trim(),day:r.day,end:r.end,start:r.start||'',type:r.type||'Por confirmar'}));classes.push(...added);
   if(!write('msb_classes',classes)){classes=classes.filter(item=>!added.includes(item));renderClasses();return;}renderClasses();if(cloudUser)scheduleCloudSync(250);
   $('scheduleProgress').textContent=`Se guardaron ${selected.length} clase(s) en tu agenda.`;
-  $('scheduleReview').classList.add('hidden');
+  $('scheduleReview').classList.add('hidden');msbScheduleReviewContext=null;
 };
-// Generación de temarios desde imágenes: OCR local + estructuración con MSB Intelligence.
-let studySelectedFiles=[];
+// Generación de temarios desde imágenes: IA visual principal.
+let studySelectedFiles=[],msbStudyReviewContext=null;
 $("chooseStudyImages").onclick=()=>$("studyFiles").click();
 $("takeStudyPhoto").onclick=()=>$("studyCamera").click();
 $("studyCamera").addEventListener("change",e=>{if(e.target.files?.[0]){studySelectedFiles=[e.target.files[0]];$("studyFileInfo").textContent="1 fotografía seleccionada: "+e.target.files[0].name;$("analyzeStudyImages").disabled=false;}});
@@ -2227,15 +2230,16 @@ $("analyzeStudyImages").addEventListener("click",async()=>{
     let lines=[];lines.push(ai.title||$("topic").value.trim()||"Temario de "+$("subject").value);
     (ai.outline||[]).forEach((section,i)=>{lines.push("\n"+(i+1)+". "+(section.heading||"Tema por revisar"));(section.items||[]).forEach((it,j)=>lines.push("   "+(i+1)+"."+(j+1)+" "+it));});
     if(ai.source_notes?.length){lines.push("\nNotas de revisión:");ai.source_notes.forEach(n=>lines.push("- "+n));}
-    $("topic").value=ai.title||$("topic").value;$("studyOutlineText").value=lines.join("\n");$("studyOutlineReview").classList.remove("hidden");
+    $("topic").value=ai.title||$("topic").value;$("studyOutlineText").value=lines.join("\n");$("studyOutlineReview").classList.remove("hidden");msbStudyReviewContext={ownerId:analysisOwner,generation:analysisGeneration};
     $("studyAIStatus").textContent="Temario preparado mediante lectura visual. Revísalo antes de guardarlo.";window.msbStudySourceText=ai.source_text||"Imágenes analizadas directamente por MSB Intelligence.";
   }catch(err){if(sameStudyContext())$("studyAIStatus").textContent="No se pudo crear el temario: "+err.message;}
   finally{$("analyzeStudyImages").disabled=false;}
 });
 $("saveAIStudyTopic").onclick=()=>{
+  if(!msbStudyReviewContext||msbStudyReviewContext.generation!==msbAccountContextGeneration||msbStudyReviewContext.ownerId!==(cloudUser?.id||null)){ $("studyOutlineReview").classList.add("hidden");msbStudyReviewContext=null;return msbAlert("La sesión cambió. Vuelve a analizar el material para guardarlo en la cuenta correcta.");}
   const outline=$("studyOutlineText").value.trim();if(!outline)return msbAlert("No hay un temario para guardar.");
   const topic={id:Date.now()+Math.random(),client_uid:msbNewUid(),subject:$("subject").value,topic:$("topic").value.trim()||"Temario generado",files:studySelectedFiles.length,outline,sourceText:window.msbStudySourceText||"",progress:0};topics.unshift(topic);
-  if(!write("msb_topics",topics)){topics=topics.filter(item=>item!==topic);renderTopics();return;}renderTopics();scheduleCloudSync(100);$("studyOutlineReview").classList.add("hidden");$("studyAIStatus").textContent="Temario guardado. Se sincronizará cuando haya conexión.";
+  if(!write("msb_topics",topics)){topics=topics.filter(item=>item!==topic);renderTopics();return;}renderTopics();scheduleCloudSync(100);$("studyOutlineReview").classList.add("hidden");msbStudyReviewContext=null;$("studyAIStatus").textContent="Temario guardado. Se sincronizará cuando haya conexión.";
 };
 
 // Centro de exámenes: almacenamiento local inmediato y sincronización cloud por cuenta.
