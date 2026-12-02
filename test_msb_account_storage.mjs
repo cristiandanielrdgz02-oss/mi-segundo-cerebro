@@ -248,4 +248,12 @@ assert.ok(app.includes("if(!writeForUser('msb_file_library',docs,saveOwner))"), 
  assert.ok(app.includes("if(!sameQuizContext()||msbQuizGenerationContext?.generation!==requestGeneration)return;const sec=Math.floor((Date.now()-started)/1000)"));
  assert.ok(app.includes("msbRecordingObjectUrls.clear()"));
 
+
+ // Account switching must immediately clear private library, transcripts and profile details from the old session.
+ assert.ok(app.includes('masterLibrary.textContent="Inicia sesión para ver tus archivos guardados."'));
+ assert.ok(app.includes('savedTranscripts.textContent="Inicia sesión para ver tus transcripciones guardadas."'));
+ assert.ok(app.includes('cloudUserLabel.textContent=""'));
+ assert.ok(app.includes('profileAvatar.textContent="MS"'));
+ assert.ok(app.includes('"cloudEmail"'));
+
 console.log("MSB account-scoped storage and session-boundary checks: OK");
