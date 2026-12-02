@@ -239,4 +239,13 @@ assert.ok(app.includes("if(!writeForUser('msb_file_library',docs,saveOwner))"), 
 
  // Remote voice transcripts must appear immediately after their sync merge.
  assert.ok(app.includes("persistExtendedSyncState('msb_voice_transcripts',mergedTranscripts,userId);\n  if(typeof renderSavedVoiceTranscripts===\"function\")renderSavedVoiceTranscripts();"));
+
+ // Delayed AI responses must be discarded before rendering or saving after a session switch.
+ assert.ok(app.includes("if(!sameAnalysisContext())return;\n      detected=Array.isArray(ai.tasks)?ai.tasks:[]"));
+ assert.ok(app.includes("if(!sameScheduleContext())return;\n      scheduleRowsDraft=msbNormalizeScheduleRows(ai.classes,'IA visual de MSB Intelligence')"));
+ assert.ok(app.includes("if(!sameStudyContext())return;\n    let lines=[]"));
+ assert.ok(app.includes("if(!sameQuizContext()||msbQuizGenerationContext?.generation!==requestGeneration"));
+ assert.ok(app.includes("if(!sameQuizContext())return;const sec=Math.floor((Date.now()-started)/1000)"));
+ assert.ok(app.includes("msbRecordingObjectUrls.clear()"));
+
 console.log("MSB account-scoped storage and session-boundary checks: OK");
