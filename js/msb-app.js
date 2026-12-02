@@ -2678,53 +2678,88 @@ $('analyzeMasterFiles').onclick=async()=>{
 };
 
 $('saveOriginalFiles').onclick=async()=>{
- const filesToSave=masterSelectedFiles.slice(),ownerId=cloudUser?.id||null,contextGeneration=msbAccountContextGeneration;
- const sameAccount=()=>contextGeneration===msbAccountContextGeneration&&(cloudUser?.id||null)===ownerId;
- if(!filesToSave.length)return;
- const btn=$('saveOriginalFiles');btn.disabled=true;let docs=readForUser('msb_file_library',[],ownerId),saved=0;
- try{
-  for(const file of filesToSave){
-   const id=crypto.randomUUID?crypto.randomUUID():'msbfile-'+Date.now()+'-'+Math.random();
-   await saveMSBOriginal(file,{id,createdAt:new Date().toISOString(),owner:ownerId});
+  const filesToSave=masterSelectedFiles.slice(),ownerId=cloudUser?.id||null,contextGeneration=msbAccountContextGeneration;
+  const sameAccount=()=>contextGeneration===msbAccountContextGeneration&&(cloudUser?.id||null)===ownerId;
+  if(!filesToSave.length)return;
+  const btn=$('saveOriginalFiles');btn.disabled=true;let docs=readForUser('msb_file_library',[],ownerId),saved=0;
+  const savedOriginalIds=[];let libraryIndexSaved=false;
+  const cleanupOrphans=async()=>{await Promise.all(savedOriginalIds.map(id=>deleteMSBOriginal(id).catch(error=>console.warn('No se pudo limpiar un original sin índice:',error))));};
+  try{
+   for(const file of filesToSave){
+    const id=crypto.randomUUID?crypto.randomUUID():'msbfile-'+Date.now()+'-'+Math.random();
+    await saveMSBOriginal(file,{id,createdAt:new Date().toISOString(),owner:ownerId});
+    savedOriginalIds.push(id);
+    if(!sameAccount()){await cleanupOrphans();return;}
+    docs.unshift({id,client_uid:id,name:file.name,type:file.type,size:file.size,kind:file.type.startsWith('image/')?'Imagen':(file.name.split('.').pop()||'Archivo').toUpperCase(),destination:'library',destinationLabel:'Biblioteca',createdAt:new Date().toISOString(),owner:ownerId});
+    saved++;
+   }
+   if(!sameAccount()){await cleanupOrphans();return;}
+   if(!writeForUser('msb_file_library',docs,ownerId))throw new Error('No se pudo guardar el índice local de la Biblioteca.');
+   libraryIndexSaved=true;
    if(!sameAccount())return;
-   docs.unshift({id,client_uid:id,name:file.name,type:file.type,size:file.size,kind:file.type.startsWith('image/')?'Imagen':(file.name.split('.').pop()||'Archivo').toUpperCase(),destination:'library',destinationLabel:'Biblioteca',createdAt:new Date().toISOString(),owner:ownerId});
-   saved++;
-  }
-  if(!sameAccount())return;
-  if(!writeForUser('msb_file_library',docs,ownerId))throw new Error('No se pudo guardar el índice local de la Biblioteca. Los originales no se han marcado como guardados.');renderMSBLibrary();
-  $('masterStatus').textContent='Se guardaron '+saved+' archivo(s) originales en la Biblioteca de este dispositivo.';
-  $('masterFileInfo').textContent='Originales guardados. Puedes analizarlos cuando quieras.';
-  $('masterFiles').value='';masterSelectedFiles=[];$('analyzeMasterFiles').disabled=true;
- }catch(e){if(sameAccount())$('masterStatus').textContent='No se pudieron guardar todos los archivos: '+e.message;}
- finally{btn.disabled=false;}
+   renderMSBLibrary();
+   $('masterStatus').textContent='Se guardaron '+saved+' archivo(s) originales en la Biblioteca de este dispositivo.';
+   $('masterFileInfo').textContent='Originales guardados. Puedes analizarlos cuando quieras.';
+   $('masterFiles').value='';masterSelectedFiles=[];$('analyzeMasterFiles').disabled=true;
+  }catch(e){
+   if(!libraryIndexSaved)await cleanupOrphans();
+   if(sameAccount())$('masterStatus').textContent='No se pudieron guardar todos los archivos: '+e.message+(libraryIndexSaved?' Los archivos registrados siguen en Biblioteca.':' Se limpiaron los originales que no alcanzaron a registrarse.');
+  }finally{if(sameAccount())btn.disabled=false;}
 };
 $('masterDestination').onchange=()=>{const d=$('masterDestination').value;$('masterRouteHint').textContent=({library:'Se conservarán los archivos originales en la Biblioteca.',tasks:'Se crearán pendientes a partir de las actividades que la IA haya identificado.',study:'Se guardará el contenido como material de estudio de la materia indicada.',agenda:'Se guardarán las sesiones de horario que la IA haya identificado; revisa días y horas.'})[d];};
 $('cancelMasterReview').onclick=()=>{$('masterReview').classList.add('hidden');masterAnalysis=null;};
 $('saveMasterContent').onclick=async()=>{
- if(!masterAnalysis)return;
- const saveGeneration=msbAccountContextGeneration,saveOwner=cloudUser?.id||null,analysisSnapshot=masterAnalysis;
- const sameSaveContext=()=>saveGeneration===msbAccountContextGeneration&&(cloudUser?.id||null)===saveOwner;
- const {result,fileMeta}=analysisSnapshot,destination=$('masterDestination').value,title=$('masterTitle').value.trim()||'Material académico',subject=$('masterSubject').value.trim();
- let docs=readForUser('msb_file_library',[],saveOwner),saved=0;
- try{
-  for(const item of fileMeta){
-   await saveMSBOriginal(item.file,{id:item.id,createdAt:new Date().toISOString(),owner:saveOwner});
+  if(!masterAnalysis)return;
+  const saveGeneration=msbAccountContextGeneration,saveOwner=cloudUser?.id||null,analysisSnapshot=masterAnalysis;
+  const sameSaveContext=()=>saveGeneration===msbAccountContextGeneration&&(cloudUser?.id||null)===saveOwner;
+  const {result,fileMeta}=analysisSnapshot,destination=$('masterDestination').value,title=$('masterTitle').value.trim()||'Material académico',subject=$('masterSubject').value.trim();
+  let docs=readForUser('msb_file_library',[],saveOwner),saved=0;
+  const savedOriginalIds=[];let libraryIndexSaved=false;
+  const cleanupOrphans=async()=>{await Promise.all(savedOriginalIds.map(id=>deleteMSBOriginal(id).catch(error=>console.warn('No se pudo limpiar un original sin índice:',error))));};
+  try{
+   for(const item of fileMeta){
+    await saveMSBOriginal(item.file,{id:item.id,createdAt:new Date().toISOString(),owner:saveOwner});
+    savedOriginalIds.push(item.id);
+    if(!sameSaveContext()){await cleanupOrphans();return;}
+    docs.unshift({id:item.id,client_uid:item.id,name:item.file.name,type:item.file.type,size:item.file.size,kind:item.extracted.kind,destination,destinationLabel:({library:'Biblioteca',tasks:'Pendientes',study:'Estudio',agenda:'Agenda'})[destination],createdAt:new Date().toISOString(),subject,title,owner:saveOwner});saved++;
+   }
+   if(!sameSaveContext()){await cleanupOrphans();return;}
+   if(!writeForUser('msb_file_library',docs,saveOwner))throw new Error('No se pudo guardar el índice local de la Biblioteca.');
+   libraryIndexSaved=true;
    if(!sameSaveContext())return;
-   docs.unshift({id:item.id,client_uid:item.id,name:item.file.name,type:item.file.type,size:item.file.size,kind:item.extracted.kind,destination,destinationLabel:({library:'Biblioteca',tasks:'Pendientes',study:'Estudio',agenda:'Agenda'})[destination],createdAt:new Date().toISOString(),subject,title,owner:saveOwner});saved++;
-  }
-  if(!sameSaveContext())return;
-  if(!writeForUser('msb_file_library',docs,saveOwner))throw new Error('No se pudo guardar el índice local de la Biblioteca. Los originales permanecen en este dispositivo para reintentar.');
-  const content=$('masterExtract').value.trim();
-  if(destination==='tasks'){
-   const found=Array.isArray(result.tasks)?result.tasks:[];if(found.length){const previousTasks=tasks.slice();found.forEach(t=>tasks.unshift({id:Date.now()+Math.random(),client_uid:crypto.randomUUID?crypto.randomUUID():'msb-'+Date.now()+'-'+Math.random(),name:String(t.title||t.name||title),subject:String(t.subject||subject),date:/^\d{4}-\d{2}-\d{2}$/.test(t.due_date||'')?t.due_date:'',due_time:/^([01]\d|2[0-3]):[0-5]\d$/.test(t.due_time||'')?t.due_time:'',type:t.task_type||'Tarea',done:false,description:String(t.description||'')}));if(!write('msb_tasks',tasks)){tasks=previousTasks;throw new Error('No se pudieron guardar las tareas detectadas. El archivo original sigue en Biblioteca.');}renderTasks();scheduleCloudSync(100);}else{const fallbackTopic={id:Date.now()+Math.random(),client_uid:msbNewUid(),subject,topic:title,files:fileMeta.length,outline:content,sourceText:content,progress:0};topics.unshift(fallbackTopic);if(!write('msb_topics',topics)){topics=topics.filter(item=>item!==fallbackTopic);throw new Error('No se pudo guardar el material de estudio. El archivo original sigue en Biblioteca.');}renderTopics();msbAlert('No se detectaron tareas concretas. El contenido quedó guardado como material en Biblioteca; no se inventaron pendientes.');}
-  }else if(destination==='study'){
-   const outline=Array.isArray(result.study_outline)?result.study_outline.map(x=>'## '+(x.heading||'Tema')+'\n'+(x.items||[]).map(y=>'• '+y).join('\n')).join('\n\n'):'';const newTopic={id:Date.now()+Math.random(),client_uid:msbNewUid(),subject,topic:title,files:fileMeta.length,outline:content||outline,sourceText:content,progress:0};topics.unshift(newTopic);if(!write('msb_topics',topics)){topics=topics.filter(item=>item!==newTopic);throw new Error('No se pudo guardar el temario. El archivo original sigue en Biblioteca.');}renderTopics();showTab('study');
-  }else if(destination==='agenda'){
-   const rows=Array.isArray(result.schedule)?result.schedule:[];if(rows.length){const previousClasses=classes.slice(),newClasses=[];rows.forEach(c=>{const days=msbNormalizeScheduleDays(c.day||'');(days.length?days:['']).forEach(day=>newClasses.push({id:Date.now()+Math.random(),client_uid:crypto.randomUUID?crypto.randomUUID():'msbclass-'+Date.now(),name:String(c.name||title),day,start:msbNormalizeScheduleTime(c.start||''),end:msbNormalizeScheduleTime(c.end||''),type:c.modality||'Por confirmar'}));});classes.push(...newClasses);if(!write('msb_classes',classes)){classes=previousClasses;throw new Error('No se pudieron guardar los horarios detectados. El archivo original sigue en Biblioteca.');}renderClasses();scheduleCloudSync(100);showTab('agenda');}else{msbAlert('No se detectaron sesiones de horario con datos suficientes. El archivo quedó conservado en Biblioteca para revisión.');showTab('agenda');}
-  }
-  renderMSBLibrary();$('masterReview').classList.add('hidden');$('masterStatus').textContent='Se guardaron '+saved+' archivo(s). '+(cloudUser?'Se solicitará sincronización de los registros compatibles.':'Los originales permanecen en este dispositivo.');$('masterFiles').value='';$('masterFileInfo').textContent='Archivos guardados correctamente.';masterSelectedFiles=[];masterAnalysis=null;
- }catch(err){if(sameSaveContext())$('masterStatus').textContent='No se pudieron guardar todos los archivos: '+err.message;}
+   const content=$('masterExtract').value.trim();
+   if(destination==='tasks'){
+    const found=Array.isArray(result.tasks)?result.tasks:[];
+    if(found.length){
+     const previousTasks=tasks.slice();
+     found.forEach(t=>tasks.unshift({id:Date.now()+Math.random(),client_uid:crypto.randomUUID?crypto.randomUUID():'msb-'+Date.now()+'-'+Math.random(),name:String(t.title||t.name||title),subject:String(t.subject||subject),date:/^\d{4}-\d{2}-\d{2}$/.test(t.due_date||'')?t.due_date:'',due_time:/^([01]\d|2[0-3]):[0-5]\d$/.test(t.due_time||'')?t.due_time:'',type:t.task_type||'Tarea',done:false,description:String(t.description||'')}));
+     if(!write('msb_tasks',tasks)){tasks=previousTasks;throw new Error('No se pudieron guardar las tareas detectadas. Los originales siguen en Biblioteca.');}
+     renderTasks();scheduleCloudSync(100);
+    }else{
+     const fallbackTopic={id:Date.now()+Math.random(),client_uid:msbNewUid(),subject,topic:title,files:fileMeta.length,outline:content,sourceText:content,progress:0};topics.unshift(fallbackTopic);
+     if(!write('msb_topics',topics)){topics=topics.filter(item=>item!==fallbackTopic);throw new Error('No se pudo guardar el material de estudio. Los originales siguen en Biblioteca.');}
+     renderTopics();msbAlert('No se detectaron tareas concretas. El contenido quedó guardado como material en Biblioteca; no se inventaron pendientes.');
+    }
+   }else if(destination==='study'){
+    const outline=Array.isArray(result.study_outline)?result.study_outline.map(x=>'## '+(x.heading||'Tema')+'\n'+(x.items||[]).map(y=>'• '+y).join('\n')).join('\n\n'):'';
+    const newTopic={id:Date.now()+Math.random(),client_uid:msbNewUid(),subject,topic:title,files:fileMeta.length,outline:content||outline,sourceText:content,progress:0};topics.unshift(newTopic);
+    if(!write('msb_topics',topics)){topics=topics.filter(item=>item!==newTopic);throw new Error('No se pudo guardar el temario. Los originales siguen en Biblioteca.');}
+    renderTopics();showTab('study');
+   }else if(destination==='agenda'){
+    const rows=Array.isArray(result.schedule)?result.schedule:[];
+    if(rows.length){
+     const previousClasses=classes.slice(),newClasses=[];
+     rows.forEach(c=>{const days=msbNormalizeScheduleDays(c.day||'');(days.length?days:['']).forEach(day=>newClasses.push({id:Date.now()+Math.random(),client_uid:crypto.randomUUID?crypto.randomUUID():'msbclass-'+Date.now(),name:String(c.name||title),day,start:msbNormalizeScheduleTime(c.start||''),end:msbNormalizeScheduleTime(c.end||''),type:c.modality||'Por confirmar'}));});
+     classes.push(...newClasses);
+     if(!write('msb_classes',classes)){classes=previousClasses;throw new Error('No se pudieron guardar los horarios detectados. Los originales siguen en Biblioteca.');}
+     renderClasses();scheduleCloudSync(100);showTab('agenda');
+    }else{msbAlert('No se detectaron sesiones de horario con datos suficientes. El archivo quedó conservado en Biblioteca para revisión.');showTab('agenda');}
+   }
+   if(!sameSaveContext())return;
+   renderMSBLibrary();$('masterReview').classList.add('hidden');$('masterStatus').textContent='Se guardaron '+saved+' archivo(s). '+(cloudUser?'Se solicitará sincronización de los registros compatibles.':'Los originales permanecen en este dispositivo.');$('masterFiles').value='';$('masterFileInfo').textContent='Archivos guardados correctamente.';masterSelectedFiles=[];masterAnalysis=null;
+  }catch(err){if(sameSaveContext())$('masterStatus').textContent='No se pudieron guardar todos los archivos: '+err.message+(libraryIndexSaved?' Los originales quedaron conservados en Biblioteca.':' Se limpiaron los originales que no alcanzaron a registrarse.');}
 };
+
 renderMSBLibrary();
 
 renderTasks();renderClasses();renderTopics();showTimer();calendarRender();
