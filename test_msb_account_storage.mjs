@@ -236,4 +236,7 @@ assert.ok(app.includes("if(!writeForUser('msb_file_library',docs,saveOwner))"), 
  assert.ok(app.includes("if(!sameQuizContext()||msbQuizGenerationContext?.generation!==requestGeneration"));
  assert.ok(app.includes('if(sameQuizContext())status.textContent="No se pudo generar el examen: "+err.message'));
 
+
+ // Remote voice transcripts must appear immediately after their sync merge.
+ assert.ok(app.includes("persistExtendedSyncState('msb_voice_transcripts',mergedTranscripts,userId);\n  if(typeof renderSavedVoiceTranscripts===\"function\")renderSavedVoiceTranscripts();"));
 console.log("MSB account-scoped storage and session-boundary checks: OK");
