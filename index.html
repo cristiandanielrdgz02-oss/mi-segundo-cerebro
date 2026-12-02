@@ -1047,33 +1047,48 @@ const isTaskTombstoned = (record, userId) => readDeletionQueue(userId).some(item
 const isClassTombstoned = (record, userId) => readForUser("msb_class_deletions", [], userId).some(item => matchesDeletion(record, item));
 
 async function cloudProcessDeletions(userId) {
-  let queue = readDeletionQueue(userId);
+  const contextGeneration=msbAccountContextGeneration;
+  const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;
+  if(!isCurrent())return;
+  const queue = readDeletionQueue(userId);
   const remaining = [];
   for (const item of queue) {
-    if (cloudUser?.id !== userId) return;
+    if (!isCurrent()) return;
     try {
       let taskId=item.cloudId||null;
       if(!taskId && item.client_uid){
         const {data:taskRow,error:taskLookupError}=await cloudClient.from("tasks").select("id").eq("user_id",userId).eq("client_uid",item.client_uid).maybeSingle();
+        if(!isCurrent())return;
         if(taskLookupError)throw taskLookupError;
         taskId=taskRow?.id||null;
       }
       if(taskId){
         const {data:attachments,error:attachmentError}=await cloudClient.from("attachments").select("storage_path").eq("user_id",userId).eq("task_id",taskId);
+        if(!isCurrent())return;
         if(attachmentError)throw attachmentError;
         const paths=(attachments||[]).map(a=>a.storage_path).filter(Boolean);
-        if(paths.length){const {error:storageError}=await cloudClient.storage.from("msb-files").remove(paths);if(storageError)throw storageError;}
+        if(paths.length){
+          const {error:storageError}=await cloudClient.storage.from("msb-files").remove(paths);
+          if(!isCurrent())return;
+          if(storageError)throw storageError;
+        }
       }
       let q = cloudClient.from("tasks").delete().eq("user_id", userId);
       if (taskId) q = q.eq("id", taskId);
       else if (item.client_uid) q = q.eq("client_uid", item.client_uid);
-      else continue;
+      else throw new Error("La eliminación pendiente no tiene un identificador verificable.");
       const { error } = await q;
+      if(!isCurrent())return;
       if (error) throw error;
+      let verify=cloudClient.from("tasks").select("id").eq("user_id",userId);
+      verify=taskId?verify.eq("id",taskId):verify.eq("client_uid",item.client_uid);
+      await msbAssertRemoteDeletion(verify.limit(1));
+      if(!isCurrent())return;
       const localNow = readForUser('msb_tasks', [], userId).filter(t => !matchesDeletion(t, item));
       writeForUser('msb_tasks', localNow, userId);
-    } catch (e) { remaining.push(item); }
+    } catch (e) { if(!isCurrent())return; remaining.push(item); }
   }
+  if(!isCurrent())return;
   writeDeletionQueue(remaining, userId);
   if(remaining.length)throw new Error('Quedaron '+remaining.length+' eliminación(es) de tareas pendientes de confirmar en la nube.');
 }
