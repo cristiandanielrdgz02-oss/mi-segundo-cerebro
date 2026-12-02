@@ -83,6 +83,8 @@ function msbClearAccountTransientState() {
   document.getElementById("quizProgressPanel")?.classList.add("hidden");
   masterSelectedFiles = [];
   masterAnalysis = null;
+  if(typeof masterSelectionGeneration!=="undefined")masterSelectionGeneration++;
+  for(const id of ["analyzeMasterFiles","saveOriginalFiles","saveMasterContent"]){const button=document.getElementById(id);if(button)button.disabled=true;}
   studySelectedFiles = [];
   scheduleRowsDraft = [];
   ocrSelectedFile = null;
@@ -2414,7 +2416,7 @@ renderQuizDraft();renderQuizList();
 
 // Captura universal: conserva originales en IndexedDB y extrae texto para clasificación.
 const MSB_FILE_DB='msb_files_db_v1', MSB_FILE_STORE='documents';
-let masterSelectedFiles=[], masterAnalysis=null;
+let masterSelectedFiles=[], masterAnalysis=null,masterSelectionGeneration=0;
 function openMSBFileDB(){
  return new Promise((resolve,reject)=>{
   const req=indexedDB.open(MSB_FILE_DB,1);
@@ -2667,6 +2669,7 @@ $("msbProtectStorage")?.addEventListener("click",async()=>{
 });
 function msbMergeSelectedFiles(incoming){
  const add=Array.from(incoming||[]);if(!add.length)return;
+ masterSelectionGeneration++;masterAnalysis=null;$('masterReview').classList.add('hidden');$('saveMasterContent').disabled=true;
  const key=f=>[f.name,f.size,f.lastModified].join('|');const map=new Map(masterSelectedFiles.map(f=>[key(f),f]));add.forEach(f=>map.set(key(f),f));masterSelectedFiles=Array.from(map.values());
  $('masterFileInfo').textContent=masterSelectedFiles.length?masterSelectedFiles.length+' archivo(s): '+masterSelectedFiles.map(f=>f.name).join(' · '):'Aún no has seleccionado archivos.';
  $('analyzeMasterFiles').disabled=!masterSelectedFiles.length;$('saveOriginalFiles').disabled=!masterSelectedFiles.length;
