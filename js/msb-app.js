@@ -990,12 +990,11 @@ $('taskEvidence').onchange=async()=>{const file=$('taskEvidence').files[0];evide
 $('addTask').onclick=()=>{let name=$('taskName').value.trim();if(!name)return msbAlert('Escribe el nombre del pendiente.');const task={id:Date.now(),client_uid:crypto.randomUUID?crypto.randomUUID():('msb-'+Date.now()),name,subject:$('taskSubject').value.trim(),date:$('taskDate').value,type:$('taskType').value,done:false,evidence:evidenceData,evidenceName};tasks.unshift(task);if(!write('msb_tasks',tasks)){tasks=tasks.filter(x=>x!==task);renderTasks();return;}scheduleCloudSync();$('taskName').value='';$('taskSubject').value='';$('taskDate').value='';$('taskEvidence').value='';$('evidencePreview').textContent='Puedes subir una captura de la plataforma virtual, WhatsApp, una pizarra o un documento.';evidenceData=null;evidenceName='';renderTasks()};
 const classDayOrder=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
 function classKind(c){return c.type||c.modality||'Por confirmar'}
-function queueClassDeletion(c){
- if(c.cloudId||c.client_uid){
-  const q=readForUser('msb_class_deletions',[],cloudUser?.id);
-  q.push({cloudId:c.cloudId||null,client_uid:c.client_uid||null});
-  writeForUser('msb_class_deletions',q,cloudUser?.id);
- }
+function queueClassDeletion(c,userId=cloudUser?.id){
+ if(!c.cloudId&&!c.client_uid)return true;
+ const q=readForUser('msb_class_deletions',[],userId);
+ q.push({cloudId:c.cloudId||null,client_uid:c.client_uid||null});
+ return writeForUser('msb_class_deletions',q,userId);
 }
 function renderClasses(){
  if(typeof calendarRender==='function')calendarRender();
@@ -1025,9 +1024,12 @@ function renderClasses(){
   remove.onclick=async()=>{
    if(!await msbConfirm('¿Eliminar '+(first.name||'esta materia')+' y todas sus sesiones ('+sessions.length+')?'))return;
    if(classGeneration!==msbAccountContextGeneration||(cloudUser?.id||null)!==classOwnerId||!sessions.every(session=>classes.includes(session)))return;
-   sessions.forEach(queueClassDeletion);
-   const ids=new Set(sessions.map(c=>c.id));classes=classes.filter(c=>!ids.has(c.id));
-   write('msb_classes',classes);renderClasses();if(cloudUser)scheduleCloudSync(0);
+   const previousQueue=readForUser('msb_class_deletions',[],classOwnerId),nextQueue=previousQueue.slice();
+   sessions.forEach(session=>{if(session.cloudId||session.client_uid)nextQueue.push({cloudId:session.cloudId||null,client_uid:session.client_uid||null});});
+   if(!writeForUser('msb_class_deletions',nextQueue,classOwnerId))return;
+   const ids=new Set(sessions.map(c=>c.id)),remaining=classes.filter(c=>!ids.has(c.id));
+   if(!writeForUser('msb_classes',remaining,classOwnerId)){writeForUser('msb_class_deletions',previousQueue,classOwnerId);return;}
+   classes=remaining;renderClasses();if(classOwnerId)scheduleCloudSync(0);
   };
   edit.onclick=()=>{
    if(card.querySelector('.class-edit-panel'))return;
