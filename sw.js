@@ -22,7 +22,7 @@ self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     try {
-      // La raíz y el HTML son recursos obligatorios: no activar una versión
+      // El HTML y todos los módulos locales son obligatorios: no activar una versión
       // incompleta que después borre la caché funcional anterior.
       for (const path of REQUIRED_SHELL) {
         const response = await fetch(new Request(path, { cache: "reload" }));
@@ -74,7 +74,7 @@ self.addEventListener("fetch", event => {
         }
         return (await caches.match(req)) || (await caches.match("/index.html")) || fresh;
       } catch {
-        return (await caches.match(req)) || caches.match("/index.html") || Response.error();
+        return (await caches.match(req)) || (await caches.match("/index.html")) || Response.error();
       }
     })());
     return;
