@@ -1,13 +1,21 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
 
-const html = fs.readFileSync(new URL("./index.html", import.meta.url), "utf8");
+const html = [
+  "index.html",
+  "js/msb-manifest.js",
+  "js/msb-brand.js",
+  "js/msb-app.js",
+  "js/msb-pwa.js",
+  "js/msb-responsive.js",
+  "js/msb-security-ui.js"
+].map(path => fs.readFileSync(new URL("./" + path, import.meta.url), "utf8")).join("\\n");
 const sw = fs.readFileSync(new URL("./sw.js", import.meta.url), "utf8");
 const manifest = JSON.parse(fs.readFileSync(new URL("./manifest.webmanifest", import.meta.url), "utf8"));
 const testManifest = JSON.parse(fs.readFileSync(new URL("./manifest-test.webmanifest", import.meta.url), "utf8"));
 const headers = fs.readFileSync(new URL("./_headers", import.meta.url), "utf8");
 
-assert.ok(html.includes("manifest.webmanifest?v=7.3.7"), "HTML debe solicitar el manifiesto 7.3.7");
+assert.ok(html.includes("manifest.webmanifest?v=7.3.7"), "El cargador debe solicitar el manifiesto 7.3.7");
 assert.ok(html.includes("Mi Segundo Cerebro 7.3.7"), "La interfaz debe mostrar 7.3.7");
 assert.ok(html.includes("register('/sw.js'"), "Debe registrar el Service Worker raíz");
 assert.ok(sw.includes('msb-shell-v7-3-7'), "Debe cambiar el namespace de caché");
