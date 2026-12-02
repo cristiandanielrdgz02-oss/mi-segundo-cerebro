@@ -127,4 +127,15 @@ assert.ok(app.includes('cloudClient.from("tasks").select("id,client_uid")') && a
 assert.ok(app.includes('.eq("user_id", userId)\n    .order("created_at"'), "La descarga de tareas debe filtrar por user_id");
 assert.ok(app.includes('filter: "user_id=eq." + subscribedUserId'), "Realtime debe suscribirse solo a cambios del usuario activo");
 
+// Las acciones destructivas y los formularios no deben continuar si el guardado local falla
+// o si el usuario cambia de cuenta mientras una confirmación asíncrona está abierta.
+assert.ok(app.includes("if(!write('msb_tasks',tasks)){tasks=tasks.filter(x=>x!==task);"), "No debe vaciar el formulario ni descartar el borrador de tarea si falla el almacenamiento");
+assert.ok(app.includes("if(!write('msb_tasks',tasks)){t.done=previousDone;"), "Un cambio de estado de tarea debe revertirse si falla la escritura local");
+assert.ok(app.includes("deleteGeneration!==msbAccountContextGeneration"), "La eliminación de tareas debe invalidarse al cambiar de cuenta");
+assert.ok(app.includes("classGeneration!==msbAccountContextGeneration"), "La eliminación de clases debe invalidarse al cambiar de cuenta");
+assert.ok(app.includes("recordingGeneration"), "La eliminación de grabaciones debe conservar el propietario original");
+assert.ok(app.includes("quizGeneration!==msbAccountContextGeneration"), "La eliminación de exámenes debe invalidarse al cambiar de cuenta");
+assert.ok(app.includes("if(!write(\"msb_topics\",topics))"), "No debe cerrar la revisión de temario si falla el guardado local");
+assert.ok(app.includes("if(!write(\"msb_quizzes\",quizzes))"), "No debe vaciar el borrador de examen si falla el guardado local");
+
 console.log("MSB account-scoped storage and session-boundary checks: OK");
