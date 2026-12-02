@@ -2279,10 +2279,41 @@ renderQuizDraft();renderQuizList();
 // Captura universal: conserva originales en IndexedDB y extrae texto para clasificación.
 const MSB_FILE_DB='msb_files_db_v1', MSB_FILE_STORE='documents';
 let masterSelectedFiles=[], masterAnalysis=null;
-function openMSBFileDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(MSB_FILE_DB,1);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(MSB_FILE_STORE))db.createObjectStore(MSB_FILE_STORE,{keyPath:'id'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('No se pudo abrir la biblioteca local.'));});}
-async function saveMSBOriginal(file,meta){const db=await openMSBFileDB();return new Promise((resolve,reject)=>{const tx=db.transaction(MSB_FILE_STORE,'readwrite');tx.objectStore(MSB_FILE_STORE).put({id:meta.id,name:file.name,type:file.type,size:file.size,blob:file,createdAt:meta.createdAt,owner:meta.owner||null});tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();reject(tx.error)};});}
-async function deleteMSBOriginal(id){const db=await openMSBFileDB();return new Promise((resolve,reject)=>{const tx=db.transaction(MSB_FILE_STORE,'readwrite');tx.objectStore(MSB_FILE_STORE).delete(id);tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();reject(tx.error)};});}
-async function getMSBOriginal(id){const db=await openMSBFileDB();return new Promise((resolve,reject)=>{const tx=db.transaction(MSB_FILE_STORE,'readonly');const req=tx.objectStore(MSB_FILE_STORE).get(id);req.onsuccess=()=>{db.close();resolve(req.result||null)};req.onerror=()=>{db.close();reject(req.error||new Error('No se pudo leer el archivo local.'))};});}
+function openMSBFileDB(){
+ return new Promise((resolve,reject)=>{
+  const req=indexedDB.open(MSB_FILE_DB,1);
+  req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(MSB_FILE_STORE))db.createObjectStore(MSB_FILE_STORE,{keyPath:'id'});};
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error||new Error('No se pudo abrir la biblioteca local.'));
+  req.onblocked=()=>reject(new Error('La biblioteca local está ocupada por otra pestaña. Cierra las otras pestañas de MSB e inténtalo de nuevo.'));
+ });
+}
+function runMSBFileTransaction(mode,operation){
+ return openMSBFileDB().then(db=>new Promise((resolve,reject)=>{
+  let result=null,settled=false;
+  const tx=db.transaction(MSB_FILE_STORE,mode);
+  const fail=error=>{if(settled)return;settled=true;db.close();reject(error||new Error('La operación de biblioteca local no pudo completarse.'));};
+  tx.oncomplete=()=>{if(settled)return;settled=true;db.close();resolve(result);};
+  tx.onerror=()=>fail(tx.error);
+  tx.onabort=()=>fail(tx.error||new Error('La operación de biblioteca local fue cancelada.'));
+  try{operation(tx.objectStore(MSB_FILE_STORE),value=>{result=value;});}
+  catch(error){try{tx.abort();}catch{}fail(error);}
+ }));
+}
+async function saveMSBOriginal(file,meta){
+ await runMSBFileTransaction('readwrite',store=>store.put({id:meta.id,name:file.name,type:file.type,size:file.size,blob:file,createdAt:meta.createdAt,owner:meta.owner||null}));
+ return true;
+}
+async function deleteMSBOriginal(id){
+ await runMSBFileTransaction('readwrite',store=>store.delete(id));
+ return true;
+}
+async function getMSBOriginal(id){
+ return runMSBFileTransaction('readonly',(store,setResult)=>{
+  const req=store.get(id);
+  req.onsuccess=()=>setResult(req.result||null);
+ });
+}
 function loadExternalScript(src,test){return new Promise((resolve,reject)=>{if(test())return resolve();const old=document.querySelector('script[data-msb-lib="'+src+'"]');if(old){old.addEventListener('load',resolve,{once:true});old.addEventListener('error',()=>reject(new Error('No se pudo cargar el lector de documentos.')),{once:true});return;}const sc=document.createElement('script');sc.src=src;sc.async=true;sc.dataset.msbLib=src;sc.onload=resolve;sc.onerror=()=>reject(new Error('No se pudo cargar el lector necesario. Revisa tu conexión.'));document.head.append(sc);});}
 async function extractMSBFile(file){
  const MAX_FILE_BYTES=25*1024*1024;
