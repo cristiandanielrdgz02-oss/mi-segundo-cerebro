@@ -372,4 +372,9 @@ assert.ok(app.includes("if(!writeForUser('msb_file_library',mergedDocs,saveOwner
  assert.ok(app.includes("selectionGeneration!==ocrEvidenceSelectionGeneration||evidenceFile!==ocrSelectedFile"));
  assert.ok(app.includes("ocrEvidenceSelectionGeneration++"));
 
+
+ assert.ok(app.includes("analysisSelectionGeneration=ocrEvidenceSelectionGeneration"));
+ assert.ok(app.includes("analysisSelectionGeneration===ocrEvidenceSelectionGeneration&&analysisFile===ocrSelectedFile"));
+ assert.ok(app.includes('if(sameAnalysisContext())$("analyzeImage").disabled=false'));
+
 console.log("MSB account-scoped storage and session-boundary checks: OK");
