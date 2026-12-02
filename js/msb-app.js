@@ -55,6 +55,11 @@ function msbClearAccountTransientState() {
   if(typeof msbScheduleReviewContext!=="undefined")msbScheduleReviewContext=null;
   if(typeof msbStudyReviewContext!=="undefined")msbStudyReviewContext=null;
   msbRecordingGeneration++;
+  if(typeof selectedTaskIds!=="undefined")selectedTaskIds.clear();
+  if(typeof evidenceSelectionGeneration!=="undefined")evidenceSelectionGeneration++;
+  if(typeof evidenceData!=="undefined")evidenceData=null;
+  if(typeof evidenceName!=="undefined")evidenceName="";
+  if(document.getElementById("addTask"))document.getElementById("addTask").disabled=false;
   if (recorder && recorder.state !== "inactive") {
     recorder.ondataavailable = null;
     recorder.onstop = null;
@@ -85,13 +90,14 @@ function msbClearAccountTransientState() {
   window.msbCloudRecordingsCache = [];
   msb7AdminAuthorizedUserId = null;
 
-  for (const id of ["masterFiles","studyFiles","studyCamera","voiceTranscript","voiceTranscriptSearch","studyOutlineText","masterTitle","masterSubject","masterExtract","ocrImage","ocrCamera","scheduleImage","scheduleCamera"]) {
+  for (const id of ["masterFiles","studyFiles","studyCamera","voiceTranscript","voiceClassName","voiceTranscriptSearch","studyOutlineText","subject","topic","masterTitle","masterSubject","masterExtract","ocrImage","ocrCamera","ocrRawText","scheduleImage","scheduleCamera","taskName","taskSubject","taskDate","taskEvidence","taskCamera","className","classType","classStart","classEnd","quizTitle","quizSubject","manualQuestion","manualOptions","manualCorrect","manualExplanation","msbBackupFile"]) {
     const el = document.getElementById(id);
     if (el && "value" in el) el.value = "";
   }
   for (const id of ["masterReview","studyOutlineReview","scheduleReview","ocrReview","ocrProgressWrap"]) document.getElementById(id)?.classList.add("hidden");
   document.getElementById("voiceTaskReview")?.replaceChildren();
-  for (const id of ["ocrPreview","ocrTaskList","schedulePreview","scheduleRows","markers","recordings"]) {
+  document.querySelectorAll('#classDaysGroup input[name="classDays"]').forEach(input=>{input.checked=false;});
+  for (const id of ["evidencePreview","ocrPreview","ocrTaskList","ocrConfidence","schedulePreview","scheduleRows","markers","recordings"]) {
     const el = document.getElementById(id);
     if (el) el.replaceChildren();
   }
