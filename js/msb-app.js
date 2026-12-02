@@ -1078,9 +1078,8 @@ $('addClass').onclick=()=>{
  if(!name||!end)return msbAlert('Completa la materia y la hora de finalización.');
  if(!days.length)return msbAlert('Selecciona al menos un día de clase.');
  if(start&&end<=start)return msbAlert('La hora de finalización debe ser posterior a la de inicio.');
- const type=$('classType').value;
- days.forEach(day=>classes.push({id:Date.now()+Math.random(),client_uid:msbNewUid(),name,day,start,end,type}));
- write('msb_classes',classes);if(cloudUser)scheduleCloudSync(250);
+ const type=$('classType').value,added=days.map(day=>({id:Date.now()+Math.random(),client_uid:msbNewUid(),name,day,start,end,type}));
+ classes.push(...added);if(!write('msb_classes',classes)){classes=classes.filter(item=>!added.includes(item));renderClasses();return;}if(cloudUser)scheduleCloudSync(250);
  $('className').value='';$('classStart').value='';$('classEnd').value='';
  document.querySelectorAll('input[name="classDays"]').forEach(x=>x.checked=false);
  renderClasses();
@@ -2190,8 +2189,8 @@ $('analyzeSchedule').addEventListener('click',async()=>{
 $('saveScheduleRows').onclick=()=>{
   const selected=scheduleRowsDraft.filter(r=>r.selected && r.name.trim() && r.day && r.end);
   if(!selected.length)return msbAlert('Marca al menos una clase y confirma su materia, día y hora de finalización. Las filas virtuales con N/A quedan en revisión hasta completar su horario.');
-  selected.forEach(r=>classes.push({id:Date.now()+Math.random(),client_uid:msbNewUid(),name:r.name.trim(),day:r.day,end:r.end,start:r.start||'',type:r.type||'Por confirmar'}));
-  write('msb_classes',classes);renderClasses();if(cloudUser)scheduleCloudSync(250);
+  const added=selected.map(r=>({id:Date.now()+Math.random(),client_uid:msbNewUid(),name:r.name.trim(),day:r.day,end:r.end,start:r.start||'',type:r.type||'Por confirmar'}));classes.push(...added);
+  if(!write('msb_classes',classes)){classes=classes.filter(item=>!added.includes(item));renderClasses();return;}renderClasses();if(cloudUser)scheduleCloudSync(250);
   $('scheduleProgress').textContent=`Se guardaron ${selected.length} clase(s) en tu agenda.`;
   $('scheduleReview').classList.add('hidden');
 };
@@ -2221,8 +2220,8 @@ $("analyzeStudyImages").addEventListener("click",async()=>{
 });
 $("saveAIStudyTopic").onclick=()=>{
   const outline=$("studyOutlineText").value.trim();if(!outline)return msbAlert("No hay un temario para guardar.");
-  topics.unshift({id:Date.now()+Math.random(),client_uid:msbNewUid(),subject:$("subject").value,topic:$("topic").value.trim()||"Temario generado",files:studySelectedFiles.length,outline,sourceText:window.msbStudySourceText||"",progress:0});
-  write("msb_topics",topics);renderTopics();scheduleCloudSync(100);$("studyOutlineReview").classList.add("hidden");$("studyAIStatus").textContent="Temario guardado. Se sincronizará cuando haya conexión.";
+  const topic={id:Date.now()+Math.random(),client_uid:msbNewUid(),subject:$("subject").value,topic:$("topic").value.trim()||"Temario generado",files:studySelectedFiles.length,outline,sourceText:window.msbStudySourceText||"",progress:0};topics.unshift(topic);
+  if(!write("msb_topics",topics)){topics=topics.filter(item=>item!==topic);renderTopics();return;}renderTopics();scheduleCloudSync(100);$("studyOutlineReview").classList.add("hidden");$("studyAIStatus").textContent="Temario guardado. Se sincronizará cuando haya conexión.";
 };
 
 // Centro de exámenes: almacenamiento local inmediato y sincronización cloud por cuenta.
@@ -2269,8 +2268,8 @@ $("generateQuizAI").onclick=async()=>{
 };
 $("saveQuiz").onclick=()=>{
  if(!quizDraftQuestions.length)return;const title=$("quizTitle").value.trim()||"Examen sin título";
- const quizId=msbNewUid();quizzes.unshift({id:quizId,client_uid:quizId,title,subject:$("quizSubject").value.trim(),questions:quizDraftQuestions.map(q=>({...q})),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),lastScore:null});
- write("msb_quizzes",quizzes);scheduleCloudSync(100);quizDraftQuestions=[];$("quizTitle").value="";$("quizSubject").value="";renderQuizDraft();renderQuizList();msbAlert("Examen guardado. Se sincronizará con tus otros dispositivos cuando haya conexión.");
+ const quizId=msbNewUid(),quiz={id:quizId,client_uid:quizId,title,subject:$("quizSubject").value.trim(),questions:quizDraftQuestions.map(q=>({...q})),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),lastScore:null};quizzes.unshift(quiz);
+ if(!write("msb_quizzes",quizzes)){quizzes=quizzes.filter(item=>item!==quiz);renderQuizList();return;}scheduleCloudSync(100);quizDraftQuestions=[];$("quizTitle").value="";$("quizSubject").value="";renderQuizDraft();renderQuizList();msbAlert("Examen guardado. Se sincronizará con tus otros dispositivos cuando haya conexión.");
 };
 function startQuizAttempt(id){
  const quiz=quizzes.find(q=>q.id===id);if(!quiz)return;const host=$("quizList");host.innerHTML="";const heading=document.createElement("h3");heading.textContent=quiz.title;host.append(heading);const form=document.createElement("div");const selects=[];
