@@ -339,4 +339,10 @@ assert.ok(app.includes("if(!writeForUser('msb_file_library',mergedDocs,saveOwner
  // Failed local IndexedDB deletes remain retryable in the account-scoped file deletion queue.
  assert.ok(app.includes("local_id:doc.id"));
  assert.ok(app.includes("const localOriginalId=item.local_id||item.client_uid;\n      if(localOriginalId){await deleteMSBOriginal(localOriginalId);if(!isCurrent())return;}"));
+
+ // Scanned PDFs should OCR only pages without selectable text and release temporary canvases.
+ assert.ok(app.includes("else missingTextPages.push(n)"));
+ assert.ok(app.includes("window.Tesseract.recognize(canvas,'spa')"));
+ assert.ok(app.includes("finally{canvas.width=0;canvas.height=0;}"));
+ assert.ok(app.includes("ocr:ocrUsed"));
 console.log("MSB account-scoped storage and session-boundary checks: OK");
