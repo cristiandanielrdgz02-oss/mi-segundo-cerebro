@@ -254,6 +254,9 @@ const matchesDeletion = (record, item) => Boolean(
 const isTaskTombstoned = (record, userId) => readDeletionQueue(userId).some(item => matchesDeletion(record, item));
 const isClassTombstoned = (record, userId) => readForUser("msb_class_deletions", [], userId).some(item => matchesDeletion(record, item));
 
+function persistSyncState(key,value,userId){
+  if(!writeForUser(key,value,userId))throw new Error("No se pudo guardar localmente el estado de sincronización ("+key+").");
+}
 async function msbAssertRemoteDeletion(query) {
   const {data,error}=await query;
   if(error)throw error;
@@ -301,11 +304,11 @@ async function cloudProcessDeletions(userId) {
       await msbAssertRemoteDeletion(verify.limit(1));
       if(!isCurrent())return;
       const localNow = readForUser('msb_tasks', [], userId).filter(t => !matchesDeletion(t, item));
-      writeForUser('msb_tasks', localNow, userId);
+      persistSyncState('msb_tasks', localNow, userId);
     } catch (e) { if(!isCurrent())return; remaining.push(item); }
   }
   if(!isCurrent())return;
-  writeDeletionQueue(remaining, userId);
+  if(!writeDeletionQueue(remaining, userId))throw new Error("No se pudo guardar la cola local de eliminaciones de tareas.");
   if(remaining.length)throw new Error('Quedaron '+remaining.length+' eliminación(es) de tareas pendientes de confirmar en la nube.');
 }
 
@@ -372,8 +375,8 @@ async function cloudSyncAcademicData(userId){
   // Baselines stay immutable; upload steps may add cloudId to working records.
   const classSyncSnapshot=classSnapshot.map(c=>({...c}));
   const topicSyncSnapshot=topicSnapshot.map(t=>({...t}));
-  writeForUser('msb_classes',classSnapshot,userId);
-  writeForUser('msb_topics',topicSnapshot,userId);
+  persistSyncState('msb_classes',classSnapshot,userId);
+  persistSyncState('msb_topics',topicSnapshot,userId);
 
   // Procesar eliminaciones de sesiones guardadas anteriormente en la nube.
   const deletionQueue=deletionQueueAtStart, remaining=[];
@@ -391,10 +394,10 @@ async function cloudSyncAcademicData(userId){
       const {data:stillThere,error:verifyError}=await verify.limit(1);if(!isCurrent())return;if(verifyError)throw verifyError;
       if((stillThere||[]).length)throw new Error('La sesión sigue presente en la nube; se reintentará la eliminación.');
       const localNow=readForUser('msb_classes',[],userId).filter(c=>!wasDeleted(c,item));
-      writeForUser('msb_classes',localNow,userId);
+      persistSyncState('msb_classes',localNow,userId);
     }catch(e){if(!isCurrent())return;remaining.push(item)}
   }
-  writeForUser('msb_class_deletions',remaining,userId);
+  persistSyncState('msb_class_deletions',remaining,userId);
   if(remaining.length)throw new Error('Quedaron '+remaining.length+' eliminación(es) de horarios pendientes de confirmar en la nube.');
 
   for(const c of classSnapshot){
@@ -460,8 +463,8 @@ async function cloudSyncAcademicData(userId){
   // Same-UID local edits made during the network round trip must win locally.
   classes=msbMergeAcademicRecords(remoteClassList,localClasses,classSyncSnapshot);
   topics=msbMergeAcademicRecords(remoteTopicList,localTopics,topicSyncSnapshot);
-  writeForUser('msb_classes',classes,userId);
-  writeForUser('msb_topics',topics,userId);
+  persistSyncState('msb_classes',classes,userId);
+  persistSyncState('msb_topics',topics,userId);
   renderClasses();renderTopics();
 }
 
@@ -659,7 +662,7 @@ async function cloudDownloadTasks(userId = cloudUser?.id, syncSnapshot = null) {
 }
 
 function persistExtendedSyncState(key,value,userId){
-  if(!writeForUser(key,value,userId))throw new Error("No se pudo guardar localmente el estado de sincronización ("+key+").");
+  persistSyncState(key,value,userId);
 }
 async function cloudSyncExtendedData(userId){
   const contextGeneration=msbAccountContextGeneration;
