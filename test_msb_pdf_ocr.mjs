@@ -63,4 +63,13 @@ function makePdf(pageCount,textPages=new Map(),ocrText="Texto reconocido"){
   await assert.rejects(test.run(),/no se pudo reconocer texto/i,"No debe presentar un PDF escaneado vacío como texto extraído correctamente");
 }
 
+
+{
+  const extractor=vm.runInNewContext("("+extractSource+")",{window:{},document:{},loadExternalScript:async()=>{},console});
+  const longFile={name:"material.txt",type:"text/plain",size:90001,async text(){return "x".repeat(90001);}};
+  const result=await extractor(longFile);
+  assert.equal(result.text.length,90000,"Debe aplicar el límite de extracción de texto");
+  assert.equal(result.partial,true,"Debe mantener el aviso de truncamiento aunque el formato aporte partial:false");
+}
+
 console.log("MSB scanned PDF OCR fallback checks: OK");
