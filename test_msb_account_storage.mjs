@@ -198,4 +198,13 @@ assert.ok(app.includes("if(!writeForUser('msb_file_library',docs,saveOwner))"), 
  assert.ok(app.includes("El navegador no pudo preparar la imagen para la IA."));
  assert.ok(app.includes("URL.revokeObjectURL(ocrPreviewUrl)"));
 
+
+ // Health is intentionally minimal and must not require provider configuration fields.
+ assert.ok(app.includes('setMSBAIStatus("Worker en línea · IA se valida al analizar",true)'));
+ assert.ok(app.includes("La configuración del proveedor de IA se comprobará al realizar un análisis"));
+ assert.ok(!app.includes("if(!d.aiConfigured)"));
+ // OCR is a fallback for image-reading failures, not for authentication or quota failures.
+ assert.ok(app.includes("HTTP 429"));
+ assert.ok(app.includes("límite mensual"));
+
 console.log("MSB account-scoped storage and session-boundary checks: OK");
