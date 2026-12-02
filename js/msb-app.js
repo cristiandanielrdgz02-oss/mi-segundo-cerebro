@@ -2457,26 +2457,30 @@ async function extractMSBFile(file){
   if(['txt','md','csv','rtf'].includes(ext))return result(await file.text(),ext.toUpperCase());
   if(ext==='pdf'){
    await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',()=>!!window.pdfjsLib);window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-   const pdf=await window.pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;let out=[];const pageLimit=Math.min(pdf.numPages,35);
-   for(let n=1;n<=pageLimit;n++){const page=await pdf.getPage(n),content=await page.getTextContent();out.push('\n[Página '+n+']\n'+content.items.map(x=>x.str).join(' '));}
-   let extracted=out.join('\n');
-   if(!extracted.trim()){
+   const pdf=await window.pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise,out=[],missingTextPages=[],pageLimit=Math.min(pdf.numPages,35);
+   for(let n=1;n<=pageLimit;n++){
+    const page=await pdf.getPage(n),content=await page.getTextContent(),pageText=content.items.map(x=>x.str).join(' ').trim();
+    if(pageText)out.push('\n[Página '+n+']\n'+pageText);else missingTextPages.push(n);
+   }
+   let ocrUsed=false,ocrFailed=false;
+   if(missingTextPages.length){
     if(!window.Tesseract)await loadExternalScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',()=>!!window.Tesseract);
-    const ocrPages=[],ocrPageLimit=Math.min(pdf.numPages,5);
-    for(let n=1;n<=ocrPageLimit;n++){
+    const ocrPageLimit=Math.min(missingTextPages.length,5);
+    for(const n of missingTextPages.slice(0,ocrPageLimit)){
      const page=await pdf.getPage(n),base=page.getViewport({scale:1.4}),scale=Math.min(1,1800/Math.max(base.width,base.height)),viewport=page.getViewport({scale:1.4*scale}),canvas=document.createElement('canvas');
      canvas.width=Math.max(1,Math.ceil(viewport.width));canvas.height=Math.max(1,Math.ceil(viewport.height));
      const context=canvas.getContext('2d');if(!context)throw new Error('No se pudo preparar la página escaneada para OCR.');
-     await page.render({canvasContext:context,viewport}).promise;
-     const recognized=await window.Tesseract.recognize(canvas,'spa');
-     const pageText=String(recognized?.data?.text||'').trim();if(pageText)ocrPages.push('[Página '+n+' · OCR]\n'+pageText);
-     canvas.width=0;canvas.height=0;
+     try{
+      await page.render({canvasContext:context,viewport}).promise;
+      const recognized=await window.Tesseract.recognize(canvas,'spa'),pageText=String(recognized?.data?.text||'').trim();
+      if(pageText)out.push('\n[Página '+n+' · OCR]\n'+pageText);else ocrFailed=true;
+      ocrUsed=true;
+     }finally{canvas.width=0;canvas.height=0;}
     }
-    extracted=ocrPages.join('\n');
-    if(!extracted.trim())throw new Error('El PDF parece escaneado, pero no se pudo reconocer texto. Prueba con una imagen más nítida o un PDF con texto seleccionable.');
-    return result(extracted,'PDF',{pages:pdf.numPages,partial:pdf.numPages>ocrPageLimit,ocr:true});
+    if(!out.length)throw new Error('El PDF parece escaneado, pero no se pudo reconocer texto. Prueba con una imagen más nítida o un PDF con texto seleccionable.');
    }
-   return result(extracted,'PDF',{pages:pdf.numPages,partial:pdf.numPages>pageLimit});
+   const partial=pdf.numPages>pageLimit||missingTextPages.length>Math.min(missingTextPages.length,5)||ocrFailed;
+   return result(out.join('\n'),'PDF',{pages:pdf.numPages,partial,ocr:ocrUsed});
   }
   if(ext==='docx'){
    await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js',()=>!!window.mammoth);
