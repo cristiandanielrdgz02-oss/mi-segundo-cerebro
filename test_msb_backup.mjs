@@ -70,6 +70,10 @@ const keys = ["msb_tasks", "msb_classes", "msb_topics", "msb_task_deletions", "m
   assert.equal(api.msbValidateBackupPayload({ ...valid, data: { ...valid.data, msb_tasks: ["texto"] } }, "user-A", keys).ok, false, "Debe rechazar registros que no sean objetos");
   assert.equal(api.msbValidateBackupPayload({ ...valid, data: { ...valid.data, msb_tasks: [[{ id: 1 }]] } }, "user-A", keys).ok, false, "Debe rechazar registros anidados como listas");
   assert.equal(api.msbValidateBackupPayload({ ...valid, data: { ...valid.data, msb_tasks: Array.from({ length: 50001 }, () => ({})) } }, "user-A", keys).ok, false, "Debe limitar listas excesivamente grandes");
+  const validQuiz={id:"quiz-1",title:"Repaso",questions:[{question:"¿Cuál es la respuesta?",options:["A","B"],answer:"A",explanation:"Fuente"}]};
+  assert.equal(api.msbValidateBackupPayload({ ...valid, data: { ...valid.data, msb_quizzes:[validQuiz] } }, "user-A", keys).ok, true, "Debe aceptar exámenes estructurados correctamente");
+  assert.equal(api.msbValidateBackupPayload({ ...valid, data: { ...valid.data, msb_quizzes:[{id:"quiz-2",questions:null}] } }, "user-A", keys).ok, false, "Debe rechazar exámenes sin lista de preguntas");
+  assert.equal(api.msbValidateBackupPayload({ ...valid, data: { ...valid.data, msb_quizzes:[{id:"quiz-3",questions:[{question:"Pregunta",options:["A","B"],answer:"C"}]}] } }, "user-A", keys).ok, false, "Debe rechazar respuestas que no coincidan con las opciones");
 }
 
 
