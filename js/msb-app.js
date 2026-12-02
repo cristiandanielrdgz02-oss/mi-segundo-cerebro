@@ -767,6 +767,7 @@ async function cloudSyncExtendedData(userId){
   const currentLocalTranscripts=readForUser('msb_voice_transcripts',[],userId);
   const mergedTranscripts=msbMergeAcademicRecords(transcriptRemote,currentLocalTranscripts,transcriptSyncSnapshot).slice(0,50);
   persistExtendedSyncState('msb_voice_transcripts',mergedTranscripts,userId);
+  if(typeof renderSavedVoiceTranscripts==="function")renderSavedVoiceTranscripts();
 
   // Original documents: upload from IndexedDB on first sync, or download into IndexedDB
   // when another signed-in device has only the cloud metadata.
