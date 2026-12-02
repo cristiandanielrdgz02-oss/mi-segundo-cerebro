@@ -71,6 +71,30 @@ assert.deepEqual(Array.from(api.read("msb_tasks", []), x => x.client_uid), ["tas
   assert.ok(storageWarnings.some(value => String(value).includes("No se pudo guardar un cambio")), "Debe explicar al usuario que el cambio no quedó guardado");
 }
 
+{
+  const values = new Map();
+  let failNextWrite = true;
+  const recoveringStorage = {
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) {
+      if (failNextWrite) {
+        failNextWrite = false;
+        throw new Error("QuotaExceededError");
+      }
+      values.set(key, String(value));
+    }
+  };
+  const recoveringApi = vm.runInNewContext(`(() => {
+    const localStorage = recoveringStorage;
+    ${helpers}
+    return { writeForUser, get writeFailed() { return msbLocalStorageWriteFailed; } };
+  })()`, { recoveringStorage, cloudStatus: value => storageWarnings.push(value), cloudMessage: value => storageWarnings.push(value), console });
+  assert.equal(recoveringApi.writeForUser("msb_tasks", [{ client_uid: "task-retry" }], "user-A"), false);
+  assert.equal(recoveringApi.writeFailed, true, "Un fallo temporal debe quedar señalado");
+  assert.equal(recoveringApi.writeForUser("msb_tasks", [{ client_uid: "task-retry" }], "user-A"), true);
+  assert.equal(recoveringApi.writeFailed, false, "Un guardado posterior exitoso debe limpiar el error de esa clave");
+}
+
 const snapshot = storage.snapshot();
 assert.ok(snapshot["msb_tasks::user-A"]);
 assert.ok(snapshot["msb_tasks::user-B"]);
