@@ -353,4 +353,6 @@ assert.ok(app.includes("if(!writeForUser('msb_file_library',mergedDocs,saveOwner
  assert.ok(app.includes("Las evidencias de tareas deben ser imágenes. Guarda el PDF en Biblioteca para conservarlo."));
 
  assert.ok(app.includes("No se pudo preparar esta imagen como evidencia. Selecciona otra imagen o continúa sin adjunto."));
+
+ assert.ok(app.includes("if(!window.Tesseract)await loadExternalScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'"), "El OCR de imágenes debe cargar Tesseract solo si el respaldo se necesita");
 console.log("MSB account-scoped storage and session-boundary checks: OK");
