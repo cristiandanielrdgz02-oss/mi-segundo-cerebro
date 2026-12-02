@@ -212,9 +212,9 @@ const getTaskUid = (task) => {
   if (!task.client_uid) task.client_uid = (crypto.randomUUID ? crypto.randomUUID() : "msb-" + Date.now() + "-" + Math.random().toString(16).slice(2));
   return task.client_uid;
 };
+const accountScopedKeys = new Set(["msb_tasks","msb_classes","msb_topics","msb_task_deletions","msb_class_deletions","msb_voice_transcripts","msb_quizzes","msb_file_library","msb_quiz_deletions","msb_file_deletions"]);
 const msbLocalStorageFailedKeys = new Set();
 let msbLocalStorageWriteFailed = false;
-const accountScopedKeys = new Set(["msb_tasks","msb_classes","msb_topics","msb_task_deletions","msb_class_deletions","msb_voice_transcripts","msb_quizzes","msb_file_library","msb_quiz_deletions","msb_file_deletions"]);
 const localStorageKeyForUser = (key, userId) => accountScopedKeys.has(key) && userId
   ? key + "::" + userId
   : key;
