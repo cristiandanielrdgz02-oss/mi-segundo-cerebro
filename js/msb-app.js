@@ -55,6 +55,7 @@ function msbClearAccountTransientState() {
   if(typeof msbScheduleReviewContext!=="undefined")msbScheduleReviewContext=null;
   if(typeof msbStudyReviewContext!=="undefined")msbStudyReviewContext=null;
   msbRecordingGeneration++;
+  if(typeof msbRecordingObjectUrls!=="undefined"){for(const url of msbRecordingObjectUrls)URL.revokeObjectURL(url);msbRecordingObjectUrls.clear();}
   if(typeof selectedTaskIds!=="undefined")selectedTaskIds.clear();
   if(typeof evidenceSelectionGeneration!=="undefined")evidenceSelectionGeneration++;
   if(typeof evidenceData!=="undefined")evidenceData=null;
@@ -1271,7 +1272,7 @@ document.querySelectorAll('.duration').forEach(b=>b.onclick=()=>{if(interval)ret
 $('timerStart').onclick=()=>{if(interval){clearInterval(interval);interval=null;$('timerStart').textContent='Continuar';$('timerStatus').textContent='Sesión pausada.';return}if(remaining<=0)remaining=selectedMin*60;interval=setInterval(()=>{remaining--;showTimer();if(remaining<=0){clearInterval(interval);interval=null;$('timerStart').textContent='Iniciar';$('timerStatus').textContent='¡Sesión terminada! Tómate un descanso.';msbAlert('¡Terminaste tu sesión! Descansa un momento.')}},1000);$('timerStart').textContent='Pausar';$('timerStatus').textContent='Enfócate solo en esta tarea.'};
 $('timerReset').onclick=()=>{clearInterval(interval);interval=null;remaining=selectedMin*60;showTimer();$('timerStart').textContent='Iniciar';$('timerStatus').textContent='Temporizador reiniciado.'};
 let recorder=null,stream=null,chunks=[],recordMode='fragmento',startedAt=0,marks=[];
-let msbRecordingGeneration=0;
+let msbRecordingGeneration=0,msbRecordingObjectUrls=new Set();
 $('shortMode').onclick=()=>{if(recorder?.state==='recording')return;recordMode='fragmento';$('recordMode').textContent='Modo seleccionado: fragmento.'};
 $('fullMode').onclick=()=>{if(recorder?.state==='recording')return;recordMode='clase completa';$('recordMode').textContent='Modo seleccionado: clase completa.'};
 $('recordStart').onclick=async()=>{
@@ -1293,7 +1294,7 @@ $('recordStart').onclick=async()=>{
    const classLabel=String($('voiceClassName')?.value||'').trim();
    const safeClass=classLabel?classLabel.replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ _-]/g,'').replace(/\s+/g,'_')+'_':'sin_materia_';
    const filename='clase-'+safeClass+new Date().toISOString().replace(/[:.]/g,'-')+'.webm';
-   const url=URL.createObjectURL(blob),a=document.createElement('a');
+   const url=URL.createObjectURL(blob),a=document.createElement('a');msbRecordingObjectUrls.add(url);
    a.href=url;a.download=filename;a.textContent='Descargar grabación ('+modeAtStart+')';a.style.display='block';a.style.margin='8px 0';$('recordings').prepend(a);
    openedStream.getTracks().forEach(track=>track.stop());
    if(stream===openedStream)stream=null;
