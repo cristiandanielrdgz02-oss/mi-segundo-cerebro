@@ -1059,17 +1059,19 @@ function renderClasses(){
     if(!days.length)return msbAlert('Selecciona al menos un día.');
     if(!newEnd)return msbAlert('Indica la hora de finalización.');
     if(newStart&&newEnd<=newStart)return msbAlert('La hora de finalización debe ser posterior a la de inicio.');
-    const oldByDay=new Map(sessions.map(c=>[c.day,c]));
-    const retained=[];
+    if(classGeneration!==msbAccountContextGeneration||(cloudUser?.id||null)!==classOwnerId||!sessions.every(session=>classes.includes(session)))return;
+    const oldByDay=new Map(sessions.map(c=>[c.day,c])),retained=[];
     days.forEach(day=>{
      const old=oldByDay.get(day);
-     if(old){old.name=newName;old.start=newStart;old.end=newEnd;old.type=typeSelect.value;retained.push(old);}
+     if(old)retained.push({...old,name:newName,start:newStart,end:newEnd,type:typeSelect.value});
      else retained.push({id:Date.now()+Math.random(),client_uid:msbNewUid(),name:newName,day,start:newStart,end:newEnd,type:typeSelect.value});
     });
-    sessions.filter(c=>!days.includes(c.day)).forEach(queueClassDeletion);
-    const sessionIds=new Set(sessions.map(c=>c.id));
-    classes=classes.filter(c=>!sessionIds.has(c.id)).concat(retained);
-    write('msb_classes',classes);renderClasses();if(cloudUser)scheduleCloudSync(0);
+    const removed=sessions.filter(c=>!days.includes(c.day)),previousQueue=readForUser('msb_class_deletions',[],classOwnerId),nextQueue=previousQueue.slice();
+    removed.forEach(session=>{if(session.cloudId||session.client_uid)nextQueue.push({cloudId:session.cloudId||null,client_uid:session.client_uid||null});});
+    if(!writeForUser('msb_class_deletions',nextQueue,classOwnerId))return;
+    const sessionIds=new Set(sessions.map(c=>c.id)),nextClasses=classes.filter(c=>!sessionIds.has(c.id)).concat(retained);
+    if(!writeForUser('msb_classes',nextClasses,classOwnerId)){writeForUser('msb_class_deletions',previousQueue,classOwnerId);return;}
+    classes=nextClasses;renderClasses();if(classOwnerId)scheduleCloudSync(0);
    };
   };
   root.append(card);
