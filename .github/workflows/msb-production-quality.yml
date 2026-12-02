@@ -12,6 +12,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Check web security headers and CSP
+        run: node test_msb_security_headers.mjs
       - name: Check service worker syntax
         run: node --check sw.js
       - name: Check inline application JavaScript syntax
