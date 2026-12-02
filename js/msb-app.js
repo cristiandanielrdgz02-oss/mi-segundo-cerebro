@@ -2319,7 +2319,7 @@ let studySelectedFiles=[],msbStudyReviewContext=null;
 $("chooseStudyImages").onclick=()=>$("studyFiles").click();
 $("takeStudyPhoto").onclick=()=>$("studyCamera").click();
 function setStudyFiles(files){
-  msbStudyReviewContext=null;window.msbStudySourceText="";$("studyOutlineReview").classList.add("hidden");$("studyOutlineText").value="";$("topic").value="";
+  msbStudyReviewContext=null;window.msbStudySourceText="";$("studyOutlineReview").classList.add("hidden");$("studyOutlineText").value="";
   studySelectedFiles=Array.from(files||[]);$("studyFileInfo").textContent=studySelectedFiles.length+" imagen(es) seleccionada(s).";$("analyzeStudyImages").disabled=!studySelectedFiles.length;
 }
 $("studyCamera").addEventListener("change",e=>{if(e.target.files?.[0])setStudyFiles([e.target.files[0]]);});
