@@ -22,6 +22,10 @@ jobs:
         run: node test_msb7_static.mjs
       - name: Check account backup and restore behavior
         run: node test_msb_backup.mjs
+      - name: Check ZIP package parser safeguards
+        run: node test_msb_zip.mjs
+      - name: Check deletion queue tombstone retention
+        run: node test_msb_delete_queue.mjs
       - name: Check approved PWA icon dimensions and artwork
         run: node test_msb_pwa_icons.mjs
       - name: Check account isolation and sync merge regressions
