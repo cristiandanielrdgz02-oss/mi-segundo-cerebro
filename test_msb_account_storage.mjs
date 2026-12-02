@@ -33,7 +33,12 @@ const api = vm.runInNewContext(`(() => {
 
 assert.equal(api.localStorageKeyForUser("msb_tasks", "user-A"), "msb_tasks::user-A");
 assert.equal(api.localStorageKeyForUser("msb_tasks", "user-B"), "msb_tasks::user-B");
+
 assert.equal(api.localStorageKeyForUser("msb_theme", "user-A"), "msb_theme", "Las preferencias globales no deben cambiar de clave");
+for (const key of api.accountScopedKeys) {
+  assert.equal(api.localStorageKeyForUser(key, "user-A"), key + "::user-A", key + " debe aislarse por usuario");
+  assert.equal(api.localStorageKeyForUser(key, "user-B"), key + "::user-B", key + " debe separar cuentas distintas");
+}
 
 api.write("msb_tasks", [{ client_uid: "task-A", title: "Cuenta A" }]);
 api.setUser("user-B");
