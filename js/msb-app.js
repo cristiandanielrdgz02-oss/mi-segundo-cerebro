@@ -2093,6 +2093,7 @@ $("analyzeImage").addEventListener("click", async ()=>{
     try{
       if(!sameAnalysisContext())return;
       const ai=await callMSBCloudAI({mode:"tasks",imageData:analysisImage,instruction:"Analiza visualmente la captura completa. Extrae TODAS las actividades académicas independientes que requieran una acción. Lee la estructura y el contexto visual; ignora menús, botones, navegación y elementos decorativos. No unas actividades distintas. No inventes datos. Si una fecha, hora o materia no está claramente visible, déjala vacía y marca needs_review. Devuelve cada actividad por separado."});
+      if(!sameAnalysisContext())return;
       detected=Array.isArray(ai.tasks)?ai.tasks:[]; usedVision=true;
       text=String(ai.source_text||ai.ocr_text||"");
       $("ocrStatus").textContent="La IA visual encontró "+detected.length+" posible(s) actividad(es). Revisá los resultados.";
@@ -2105,6 +2106,7 @@ $("analyzeImage").addEventListener("click", async ()=>{
       text=(result.data.text||"").trim();
       if(!text)throw new Error("No se pudo leer la imagen ni activar el respaldo OCR. "+visionErr.message);
       const ai=await callMSBCloudAI({mode:"tasks",sourceText:text,instruction:"Extrae TODAS las actividades independientes del texto OCR. Ignora navegación, botones y menús. No inventes fechas, horas ni materias. Devuelve tareas separadas y marca datos dudosos para revisión."});
+      if(!sameAnalysisContext())return;
       detected=Array.isArray(ai.tasks)?ai.tasks:[];
       $("ocrStatus").textContent="Se utilizó OCR de respaldo y la IA encontró "+detected.length+" actividad(es).";
     }
@@ -2225,6 +2227,7 @@ $('analyzeSchedule').addEventListener('click',async()=>{
     $('scheduleProgress').textContent='Preparé una vista general y 3 ampliaciones. Enviando las tablas a MSB Intelligence…';
     try{
       const ai=await callMSBCloudAI({mode:'schedule',imageDatas,instruction:`Actúa como extractor experto de comprobantes oficiales de matrícula de la UNAH. Interpreta TODAS las horas en formato de 24 horas (militar), tanto HH:MM como compacto de 3 o 4 dígitos: 0900=09:00, 1300=13:00, 1745=17:45, 0000=00:00. Devuelve start y end normalizados como HH:MM de 24 horas; nunca conviertas 13:00 a 1:00 ni confundas códigos/secciones con horas. Si una hora no es legible, déjala vacía y marca needs_review=true. Recibirás una vista general y tres recortes ampliados de la misma imagen; son la misma página, así que evita duplicados. DEBES revisar y extraer por separado las TRES secciones si aparecen: (1) 'Modalidad Presencial', (2) 'UNAH Virtual' y (3) 'Laboratorios'. No te detengas después de la primera tabla. Cada fila de 'UNAH Virtual' debe convertirse en una sesión con modality='Virtual', aunque sus celdas de día, sección u horas digan N/A; en ese caso conserva la materia y deja día/start/end vacíos, con needs_review=true. Cada fila de 'Laboratorios' debe convertirse en sesión modality='Laboratorio', usando exclusivamente sus propias columnas HI, HF y Días; no omitas laboratorios aunque la materia también aparezca en presencial. Para presencial usa modality='Presencial'. Devuelve objetos con {day,name,start,end,modality,kind,code,section,building,room,needs_review,source_table}. La tabla virtual suele tener columnas Cod., Asignatura, UV y Modalidad; extrae todas sus asignaturas. La tabla de laboratorios suele tener Cod., Asignatura, Sección, HI, HF, Días, Edificio y Aula; extrae cada fila. Los días pueden venir concatenados como LuMaMiJuVi o abreviados Lu, Ma, Mi, Ju, Vi, Sa, Do: expande cada día y crea una sesión independiente por día. Horas como 0900, 1000, 1300 son HH:MM de 24 horas. No confundas sección con hora. Si faltan días u horas no descartes la materia: conserva la fila con datos vacíos para revisión. No inventes información. Devuelve TODAS las filas legibles de las tres secciones.`});
+      if(!sameScheduleContext())return;
       scheduleRowsDraft=msbNormalizeScheduleRows(ai.classes,'IA visual de MSB Intelligence');msbScheduleReviewContext={ownerId:analysisOwner,generation:analysisGeneration};
       if(!scheduleRowsDraft.length)throw new Error('La IA respondió, pero no pudo identificar sesiones con materia y día válidos.');
       $('scheduleProgress').textContent='Lectura visual completada. Revisa las sesiones antes de guardarlas.';
@@ -2244,6 +2247,7 @@ $('analyzeSchedule').addEventListener('click',async()=>{
         if(!recognized)throw new Error('El OCR no pudo reconocer texto legible.');
         $('scheduleProgress').textContent='OCR completado. Organizando el texto reconocido con IA…';
         const ai=await callMSBCloudAI({mode:'schedule',sourceText:recognized,instruction:`Organiza el OCR de un comprobante de matrícula UNAH. Las horas pueden venir en formato militar compacto de 3 o 4 dígitos (0900, 1300, 1745, 0000) o HH:MM; normalízalas a HH:MM de 24 horas, sin convertirlas a formato AM/PM. Extrae por separado todas las filas de Modalidad Presencial, UNAH Virtual y Laboratorios. Conserva TODAS las asignaturas virtuales aunque tengan N/A en día u horas; marca needs_review=true y deja esos campos vacíos. Conserva cada laboratorio como modality='Laboratorio' y usa sus propias horas y días. Devuelve {day,name,start,end,modality,kind,code,section,needs_review,source_table}. Expande días concatenados, una sesión por día cuando sí existan días. No descartes filas por falta de hora. No inventes ni mezcles datos.`});
+        if(!sameScheduleContext())return;
         scheduleRowsDraft=msbNormalizeScheduleRows(ai.classes,'OCR + IA (respaldo)');msbScheduleReviewContext={ownerId:analysisOwner,generation:analysisGeneration};
         if(!scheduleRowsDraft.length)throw new Error('La IA no pudo estructurar las líneas reconocidas.');
       }catch(fallbackErr){ocrError=fallbackErr;throw new Error('Falló la IA visual: '+msg+'. También falló el respaldo OCR: '+(fallbackErr.message||fallbackErr));}
@@ -2297,6 +2301,7 @@ $("analyzeStudyImages").addEventListener("click",async()=>{
     if(!images.length)throw new Error("Selecciona imágenes JPG, PNG o WebP.");
     if(!sameStudyContext())return;
     const ai=await callMSBCloudAI({mode:"study",imageDatas:images,instruction:"Organiza un temario académico usando exclusivamente el contenido visible en las imágenes. Conserva la terminología del material. No agregues conceptos externos. Devuelve title, outline (secciones con heading e items) y source_notes para partes ilegibles. Materia indicada: "+$("subject").value+". Título indicado: "+($("topic").value.trim()||"sin título")+"."});
+    if(!sameStudyContext())return;
     let lines=[];lines.push(ai.title||$("topic").value.trim()||"Temario de "+$("subject").value);
     (ai.outline||[]).forEach((section,i)=>{lines.push("\n"+(i+1)+". "+(section.heading||"Tema por revisar"));(section.items||[]).forEach((it,j)=>lines.push("   "+(i+1)+"."+(j+1)+" "+it));});
     if(ai.source_notes?.length){lines.push("\nNotas de revisión:");ai.source_notes.forEach(n=>lines.push("- "+n));}
