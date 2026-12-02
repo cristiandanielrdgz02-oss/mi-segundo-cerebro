@@ -2131,7 +2131,7 @@ $("analyzeImage").addEventListener("click", async ()=>{
       text=String(ai.source_text||ai.ocr_text||"");
       $("ocrStatus").textContent="La IA visual encontró "+detected.length+" posible(s) actividad(es). Revisá los resultados.";
     }catch(visionErr){
-      if(/HTTP 401|HTTP 403|HTTP 429|\b401\b|\b403\b|\b429\b|cuota|límite mensual|inicia sesión|sesión cambió|Falta configurar|no autorizado/i.test(String(visionErr?.message||visionErr)))throw visionErr;
+      if(/HTTP 401|HTTP 403|HTTP 429|\b401\b|\b403\b|\b429\b|cuota|límite mensual|inicia sesión|sesión cambió|Falta configurar|no autorizado|failed to fetch|fetch failed|networkerror|load failed|timeout|timed out/i.test(String(visionErr?.message||visionErr)))throw visionErr;
       if(!window.Tesseract)await loadExternalScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',()=>!!window.Tesseract);
       $("ocrStatus").textContent="La lectura visual no respondió. Activando OCR de respaldo…";
       const result=await Tesseract.recognize(analysisFile,"spa",{logger:m=>{if(m.status)$("ocrStatus").textContent=m.status==="recognizing text"?"Leyendo texto de respaldo…":m.status;}});
@@ -2269,7 +2269,7 @@ $('analyzeSchedule').addEventListener('click',async()=>{
       visualError=err;
       // No ocultar errores de autenticación/configuración: OCR no los corrige.
       const msg=String(err?.message||err);
-      if(/HTTP 401|HTTP 403|HTTP 429|\\b401\\b|\\b403\\b|\\b429\\b|sesión|inicia sesión|cuota|límite mensual|origen no autorizado|SUPABASE|Falta configurar/i.test(msg))throw new Error('La IA visual no pudo autenticarse o no está configurada: '+msg);
+      if(/HTTP 401|HTTP 403|HTTP 429|\\b401\\b|\\b403\\b|\\b429\\b|sesión|inicia sesión|cuota|límite mensual|origen no autorizado|SUPABASE|Falta configurar|failed to fetch|fetch failed|networkerror|load failed|timeout|timed out/i.test(msg))throw new Error('La IA visual no pudo autenticarse o no está configurada: '+msg);
       if(!window.Tesseract)throw new Error('Falló la IA visual ('+msg+') y el OCR no está disponible en este navegador.');
       usedFallback=true;
       $('scheduleProgress').textContent='La IA visual falló ('+msg+'). Activando OCR de respaldo…';
