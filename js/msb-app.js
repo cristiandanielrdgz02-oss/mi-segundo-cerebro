@@ -60,7 +60,7 @@ function msbClearAccountTransientState() {
   if(typeof evidenceSelectionGeneration!=="undefined")evidenceSelectionGeneration++;
   if(typeof evidenceData!=="undefined")evidenceData=null;
   if(typeof evidenceName!=="undefined")evidenceName="";
-  if(document.getElementById("addTask"))document.getElementById("addTask").disabled=false;
+  for(const id of ["addTask","saveOriginalFiles","saveMasterContent"]){const button=document.getElementById(id);if(button)button.disabled=false;}
   if (recorder && recorder.state !== "inactive") {
     recorder.ondataavailable = null;
     recorder.onstop = null;
