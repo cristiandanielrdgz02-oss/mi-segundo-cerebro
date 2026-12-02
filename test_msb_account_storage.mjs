@@ -59,7 +59,12 @@ assert.deepEqual(Array.from(api.read("msb_tasks", []), x => x.client_uid), ["tas
 
 {
   const failingStorage = { getItem() { return null; }, setItem() { throw new Error("QuotaExceededError"); } };
-  const result = api.writeForUser("msb_tasks", [{ client_uid: "task-no-save" }], "user-A");
+  const failingApi = vm.runInNewContext(`(() => {
+    const localStorage = failingStorage;
+    ${helpers}
+    return { writeForUser };
+  })()`, { failingStorage, cloudStatus: value => storageWarnings.push(value), cloudMessage: value => storageWarnings.push(value), console });
+  const result = failingApi.writeForUser("msb_tasks", [{ client_uid: "task-no-save" }], "user-A");
   assert.equal(result, false, "Debe informar que el guardado local falló");
   assert.ok(storageWarnings.includes("Error de guardado local"), "Debe mostrar el estado de error de almacenamiento");
   assert.ok(storageWarnings.some(value => String(value).includes("No se pudo guardar un cambio")), "Debe explicar al usuario que el cambio no quedó guardado");
