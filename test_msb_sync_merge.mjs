@@ -2,7 +2,15 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 import vm from "node:vm";
 
-const html = fs.readFileSync(new URL("./index.html", import.meta.url), "utf8");
+const html = [
+  "index.html",
+  "js/msb-manifest.js",
+  "js/msb-brand.js",
+  "js/msb-app.js",
+  "js/msb-pwa.js",
+  "js/msb-responsive.js",
+  "js/msb-security-ui.js"
+].map(path => fs.readFileSync(new URL("./" + path, import.meta.url), "utf8")).join("\\n");
 const declaration = html.match(/function msbMergeAcademicRecords\(remoteRecords, localRecords, syncSnapshot\) \{[\s\S]*?\n\}/)?.[0];
 assert.ok(declaration, "Debe existir la función de fusión de registros académicos");
 const mergeAcademicRecords = vm.runInNewContext("(" + declaration + ")");
