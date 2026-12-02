@@ -328,4 +328,11 @@ assert.ok(app.includes("if(!writeForUser('msb_file_library',docs,saveOwner))"), 
  assert.ok(app.includes("finally{if(saveGeneration===msbAccountContextGeneration&&(cloudUser?.id||null)===saveOwner)saveButton.disabled=false;}"));
 
  assert.ok(app.includes('\\b401\\b|\\b403\\b|\\b429\\b'), "Los códigos HTTP de autenticación y cuota deben detectarse por palabra completa");
+
+ // Imported task types should be normalized into the supported Spanish labels.
+ assert.ok(app.includes("function msbNormalizeTaskType(value)"));
+ assert.ok(app.includes('if(/examen|exam|quiz|parcial/.test(type))return "Examen"'));
+ assert.ok(app.includes('if(/trabajo|project|proyecto|exposici|ensayo|informe/.test(type))return "Trabajo"'));
+ assert.ok(app.includes("type: msbNormalizeTaskType(r.task_type)"));
+ assert.ok(app.includes("type:msbNormalizeTaskType(t.task_type)"));
 console.log("MSB account-scoped storage and session-boundary checks: OK");
