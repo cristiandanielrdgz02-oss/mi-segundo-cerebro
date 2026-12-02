@@ -1915,7 +1915,7 @@ function msbNormalizeScheduleRows(classes,source){
 // MSB Intelligence Cloud: todas las llamadas pasan por Cloudflare Worker.
 const MSB_AI_ENDPOINT_KEY="msb_ai_endpoint_v1";
 function msbAIEndpoint(){return String(MSB7_AI_ENDPOINT||"").trim().replace(/\/+$/,"");}
-function setMSBAIStatus(label,ok=false){const b=$("aiStatus"),m=$("aiMessage");if(b){b.textContent=label;b.className=ok?"pill":"pill amber";}if(m)m.textContent=ok?"Servicio de IA disponible. El procesamiento se realiza en la nube.":label;}
+function setMSBAIStatus(label,ok=false){const b=$("aiStatus"),m=$("aiMessage");if(b){b.textContent=label;b.className=ok?"pill":"pill amber";}if(m)m.textContent=label;}
 async function msbAuthToken(expectedUserId=cloudUser?.id){
   if(!cloudClient)throw new Error("No se pudo inicializar Supabase.");
   if(!expectedUserId)throw new Error("Inicia sesión en tu cuenta MSB antes de usar la IA.");
