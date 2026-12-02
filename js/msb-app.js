@@ -86,7 +86,9 @@ function msbClearAccountTransientState() {
   if(typeof masterSelectionGeneration!=="undefined")masterSelectionGeneration++;
   for(const id of ["analyzeMasterFiles","saveOriginalFiles","saveMasterContent"]){const button=document.getElementById(id);if(button)button.disabled=true;}
   studySelectedFiles = [];
+  if(typeof studySelectionGeneration!=="undefined")studySelectionGeneration++;
   scheduleRowsDraft = [];
+  if(typeof scheduleSelectionGeneration!=="undefined")scheduleSelectionGeneration++;
   ocrSelectedFile = null;
   if(typeof ocrEvidenceSelectionGeneration!=="undefined")ocrEvidenceSelectionGeneration++;
   if(typeof ocrPreviewUrl!=="undefined"&&ocrPreviewUrl){URL.revokeObjectURL(ocrPreviewUrl);ocrPreviewUrl=null;}
@@ -2229,9 +2231,9 @@ function parseScheduleText(raw){
   }
   return out;
 }
-let scheduleImageFile=null, schedulePreviewUrl=null,scheduleRowsDraft=[],msbScheduleReviewContext=null;
+let scheduleImageFile=null, schedulePreviewUrl=null,scheduleRowsDraft=[],msbScheduleReviewContext=null,scheduleSelectionGeneration=0;
 function setScheduleImage(file){
-  scheduleImageFile=file||null;msbScheduleReviewContext=null;if(schedulePreviewUrl){URL.revokeObjectURL(schedulePreviewUrl);schedulePreviewUrl=null;}
+  scheduleSelectionGeneration++;scheduleImageFile=file||null;msbScheduleReviewContext=null;scheduleRowsDraft=[];$('scheduleRows').replaceChildren();if(schedulePreviewUrl){URL.revokeObjectURL(schedulePreviewUrl);schedulePreviewUrl=null;}
   $('scheduleReview').classList.add('hidden');
   $('analyzeSchedule').disabled=!file || !file.type.startsWith('image/');
   $('schedulePreview').innerHTML='';
@@ -2248,8 +2250,8 @@ $('scheduleCamera').addEventListener('change',e=>{if(e.target.files?.[0])setSche
 $('scheduleImage').addEventListener('change',e=>setScheduleImage(e.target.files?.[0]));
 $('analyzeSchedule').addEventListener('click',async()=>{
   if(!scheduleImageFile)return;
-  const analysisGeneration=msbAccountContextGeneration,analysisOwner=cloudUser?.id||null,analysisFile=scheduleImageFile;
-  const sameScheduleContext=()=>analysisGeneration===msbAccountContextGeneration&&(cloudUser?.id||null)===analysisOwner;
+  const analysisGeneration=msbAccountContextGeneration,analysisOwner=cloudUser?.id||null,analysisFile=scheduleImageFile,selectionGeneration=scheduleSelectionGeneration;
+  const sameScheduleContext=()=>analysisGeneration===msbAccountContextGeneration&&(cloudUser?.id||null)===analysisOwner&&selectionGeneration===scheduleSelectionGeneration&&analysisFile===scheduleImageFile;
   const button=$('analyzeSchedule');button.disabled=true;
   $('scheduleReview').classList.add('hidden');$('scheduleRows').innerHTML='';scheduleRowsDraft=[];
   $('scheduleProgress').textContent='Preparando imagen en alta resolución…';
@@ -2307,7 +2309,7 @@ $('analyzeSchedule').addEventListener('click',async()=>{
     $('scheduleProgress').textContent=(usedFallback?'Se utilizó OCR de respaldo. ':'')+'Encontré '+scheduleRowsDraft.length+' sesión(es). Puedes seleccionar todas o elegir individualmente.';
     $('scheduleReview').classList.remove('hidden');
   }catch(err){if(sameScheduleContext())$('scheduleProgress').textContent='No se pudo leer el horario: '+(err.message||err);}
-  finally{button.disabled=false;}
+  finally{if(sameScheduleContext())button.disabled=false;}
 });
 $('saveScheduleRows').onclick=()=>{
   if(!msbScheduleReviewContext||msbScheduleReviewContext.generation!==msbAccountContextGeneration||msbScheduleReviewContext.ownerId!==(cloudUser?.id||null)){scheduleRowsDraft=[];$('scheduleReview').classList.add('hidden');msbScheduleReviewContext=null;return msbAlert('La sesión cambió. Vuelve a analizar el horario para guardarlo en la cuenta correcta.');}
@@ -2322,16 +2324,17 @@ $('saveScheduleRows').onclick=()=>{
 let studySelectedFiles=[],msbStudyReviewContext=null;
 $("chooseStudyImages").onclick=()=>$("studyFiles").click();
 $("takeStudyPhoto").onclick=()=>$("studyCamera").click();
+let studySelectionGeneration=0;
 function setStudyFiles(files){
-  msbStudyReviewContext=null;window.msbStudySourceText="";$("studyOutlineReview").classList.add("hidden");$("studyOutlineText").value="";
+  studySelectionGeneration++;msbStudyReviewContext=null;window.msbStudySourceText="";$("studyOutlineReview").classList.add("hidden");$("studyOutlineText").value="";
   studySelectedFiles=Array.from(files||[]);$("studyFileInfo").textContent=studySelectedFiles.length+" imagen(es) seleccionada(s).";$("analyzeStudyImages").disabled=!studySelectedFiles.length;
 }
 $("studyCamera").addEventListener("change",e=>{if(e.target.files?.[0])setStudyFiles([e.target.files[0]]);});
 $("studyFiles").addEventListener("change",e=>setStudyFiles(e.target.files||[]));
 $("analyzeStudyImages").addEventListener("click",async()=>{
   if(!studySelectedFiles.length)return;
-  const analysisGeneration=msbAccountContextGeneration,analysisOwner=cloudUser?.id||null,filesToAnalyze=studySelectedFiles.slice();
-  const sameStudyContext=()=>analysisGeneration===msbAccountContextGeneration&&(cloudUser?.id||null)===analysisOwner;
+  const analysisGeneration=msbAccountContextGeneration,analysisOwner=cloudUser?.id||null,filesToAnalyze=studySelectedFiles.slice(),selectionGeneration=studySelectionGeneration;
+  const sameStudyContext=()=>analysisGeneration===msbAccountContextGeneration&&(cloudUser?.id||null)===analysisOwner&&selectionGeneration===studySelectionGeneration;
   $("analyzeStudyImages").disabled=true;$("studyAIStatus").textContent="Analizando material de estudio…";
   try{
     const images=[];for(const f of filesToAnalyze){if(!f.type.startsWith("image/"))continue;const image=await makeOcrEvidence(f);if(!sameStudyContext())return;images.push(image);}
@@ -2345,7 +2348,7 @@ $("analyzeStudyImages").addEventListener("click",async()=>{
     $("topic").value=ai.title||$("topic").value;$("studyOutlineText").value=lines.join("\n");$("studyOutlineReview").classList.remove("hidden");msbStudyReviewContext={ownerId:analysisOwner,generation:analysisGeneration};
     $("studyAIStatus").textContent="Temario preparado mediante lectura visual. Revísalo antes de guardarlo.";window.msbStudySourceText=ai.source_text||"Imágenes analizadas directamente por MSB Intelligence.";
   }catch(err){if(sameStudyContext())$("studyAIStatus").textContent="No se pudo crear el temario: "+err.message;}
-  finally{$("analyzeStudyImages").disabled=false;}
+  finally{if(sameStudyContext())$("analyzeStudyImages").disabled=false;}
 });
 $("saveAIStudyTopic").onclick=()=>{
   if(!msbStudyReviewContext||msbStudyReviewContext.generation!==msbAccountContextGeneration||msbStudyReviewContext.ownerId!==(cloudUser?.id||null)){ $("studyOutlineReview").classList.add("hidden");msbStudyReviewContext=null;return msbAlert("La sesión cambió. Vuelve a analizar el material para guardarlo en la cuenta correcta.");}
