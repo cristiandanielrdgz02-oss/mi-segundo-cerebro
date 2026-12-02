@@ -222,9 +222,16 @@ const readForUser = (key, fallback, userId) => {
   catch { return fallback; }
 };
 const writeForUser = (key, value, userId) => {
-  if (accountScopedKeys.has(key) && !userId) return;
-  try { localStorage.setItem(localStorageKeyForUser(key, userId), JSON.stringify(value)); }
-  catch (e) { console.warn("No se pudo guardar el almacenamiento local de MSB:", e); }
+  if (accountScopedKeys.has(key) && !userId) return false;
+  try {
+    localStorage.setItem(localStorageKeyForUser(key, userId), JSON.stringify(value));
+    return true;
+  } catch (e) {
+    console.warn("No se pudo guardar el almacenamiento local de MSB:", e);
+    cloudStatus("Error de guardado local");
+    cloudMessage("No se pudo guardar un cambio en este dispositivo. Libera espacio o exporta un respaldo y vuelve a intentarlo.");
+    return false;
+  }
 };
 const readDeletionQueue = (userId = cloudUser?.id) => readForUser("msb_task_deletions", [], userId);
 const writeDeletionQueue = (items, userId = cloudUser?.id) => writeForUser("msb_task_deletions", items, userId);
