@@ -355,4 +355,14 @@ assert.ok(app.includes("if(!writeForUser('msb_file_library',mergedDocs,saveOwner
  assert.ok(app.includes("No se pudo preparar esta imagen como evidencia. Selecciona otra imagen o continúa sin adjunto."));
 
  assert.ok(app.includes("if(!window.Tesseract)await loadExternalScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'"), "El OCR de imágenes debe cargar Tesseract solo si el respaldo se necesita");
+
+ // Replacing source images invalidates old review drafts so they cannot be saved against new evidence.
+ assert.ok(app.includes('msbOcrReviewContext=null;$("ocrTaskList").replaceChildren();$("ocrReview").classList.add("hidden")'));
+ assert.ok(app.includes('msbStudyReviewContext=null;window.msbStudySourceText="";$("studyOutlineReview").classList.add("hidden");$("studyOutlineText").value=""'));
+ assert.ok(app.includes('function setStudyFiles(files)'));
+ // AI quiz responses must be discarded if the originating account changes while the request is pending.
+ assert.ok(app.includes("if(!sameQuizContext()||msbQuizGenerationContext?.generation!==requestGeneration||msbQuizGenerationContext?.ownerId!==requestOwner)return"));
+ // Partial file extraction must be disclosed to the user and AI rather than presented as complete.
+ assert.ok(app.includes("el archivo es más extenso de lo que se procesó; la lectura quedó parcial"));
+
 console.log("MSB account-scoped storage and session-boundary checks: OK");
