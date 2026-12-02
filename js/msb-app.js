@@ -1045,7 +1045,9 @@ $('taskEvidence').onchange=async()=>{
  evidenceData=null;evidenceName=file?.name||'';$('evidencePreview').replaceChildren();
  if(!file){$('addTask').disabled=false;return;}
  const info=document.createElement('div');info.textContent='Archivo seleccionado: '+file.name;$('evidencePreview').append(info);
- if(!file.type.startsWith('image/')){$('addTask').disabled=false;return;}
+ if(!file.type.startsWith('image/')&&!/\.(png|jpe?g|webp|gif)$/i.test(file.name)){
+  evidenceName='';$('taskEvidence').value='';info.textContent='Las evidencias de tareas deben ser imágenes. Guarda el PDF en Biblioteca para conservarlo.';$('addTask').disabled=false;return;
+ }
  $('addTask').disabled=true;
  const url=URL.createObjectURL(file);
  try{
