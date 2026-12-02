@@ -144,4 +144,28 @@ assert.ok(app.includes("if(!writeForUser('msb_file_library',remaining,libraryOwn
 assert.ok(app.includes("if(!writeForUser('msb_file_library',docs,ownerId))"), "El guardado de originales debe verificar el índice local de Biblioteca");
 assert.ok(app.includes("if(!writeForUser('msb_file_library',docs,saveOwner))"), "La captura universal debe verificar el índice local de Biblioteca");
 
+
+ // Review drafts are session-bound: an account switch must invalidate them before saving.
+ assert.ok(app.includes("msbOcrReviewContext={ownerId:cloudUser?.id||null,generation:msbAccountContextGeneration}"));
+ assert.ok(app.includes("msbVoiceReviewContext={ownerId:cloudUser?.id||null,generation:msbAccountContextGeneration}"));
+ assert.ok(app.includes("msbScheduleReviewContext={ownerId:analysisOwner,generation:analysisGeneration}"));
+ assert.ok(app.includes("msbStudyReviewContext={ownerId:analysisOwner,generation:analysisGeneration}"));
+ assert.ok(app.includes("Vuelve a detectar los compromisos para guardarlos en la cuenta correcta"));
+ assert.ok(app.includes("Vuelve a analizar el horario para guardarlo en la cuenta correcta"));
+ assert.ok(app.includes("Vuelve a analizar el material para guardarlo en la cuenta correcta"));
+ assert.ok(app.includes('document.getElementById("voiceTaskReview")?.replaceChildren()'));
+
+ // Local persistence failures must stop sync completion instead of being ignored.
+ assert.ok(app.includes("function persistExtendedSyncState(key,value,userId)"));
+ assert.ok(app.includes("persistExtendedSyncState('msb_quiz_deletions',pendingQuizDeletes,userId)"));
+ assert.ok(app.includes("persistExtendedSyncState('msb_file_deletions',pendingFileDeletes,userId)"));
+ assert.ok(app.includes("No se pudo guardar localmente la lista de tareas sincronizada"));
+
+ // Task metadata must survive the local -> cloud -> local round trip.
+ assert.ok(app.includes('t.due_time ? "Hora límite: " + t.due_time : ""'));
+ assert.ok(app.includes('t.description ? "Detalle: " + t.description : ""'));
+ assert.ok(app.includes('due_time: /^([01]\\d|2[0-3]):[0-5]\\d$/.test(dueTime)?dueTime:""'));
+ assert.ok(app.includes('description: detail'));
+ assert.ok(app.includes("msbScheduleReviewContext={ownerId:analysisOwner,generation:analysisGeneration}"));
+
 console.log("MSB account-scoped storage and session-boundary checks: OK");
