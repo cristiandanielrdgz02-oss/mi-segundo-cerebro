@@ -50,6 +50,10 @@ async function ensureCloudProfile(user = cloudUser) {
 
 function msbClearAccountTransientState() {
   // Limpia solo memoria y formularios; nunca elimina las copias persistentes de ninguna cuenta.
+  if(typeof msbOcrReviewContext!=="undefined")msbOcrReviewContext=null;
+  if(typeof msbVoiceReviewContext!=="undefined")msbVoiceReviewContext=null;
+  if(typeof msbScheduleReviewContext!=="undefined")msbScheduleReviewContext=null;
+  if(typeof msbStudyReviewContext!=="undefined")msbStudyReviewContext=null;
   msbRecordingGeneration++;
   if (recorder && recorder.state !== "inactive") {
     recorder.ondataavailable = null;
@@ -84,6 +88,7 @@ function msbClearAccountTransientState() {
     if (el && "value" in el) el.value = "";
   }
   for (const id of ["masterReview","studyOutlineReview","scheduleReview","ocrReview","ocrProgressWrap"]) document.getElementById(id)?.classList.add("hidden");
+  document.getElementById("voiceTaskReview")?.replaceChildren();
   for (const id of ["ocrPreview","ocrTaskList","schedulePreview","scheduleRows","markers","recordings"]) {
     const el = document.getElementById(id);
     if (el) el.replaceChildren();
@@ -524,7 +529,7 @@ async function cloudUploadTasks(userId, taskSnapshot) {
       client_uid: uid,
       subject_id: subjectId,
       title: t.name,
-      description: [t.subject ? "Materia: " + t.subject : "", t.evidenceName ? "Archivo adjunto local: " + t.evidenceName : ""].filter(Boolean).join("\n") || null,
+      description: [t.subject ? "Materia: " + t.subject : "", t.due_time ? "Hora límite: " + t.due_time : "", t.description ? "Detalle: " + t.description : "", t.evidenceName ? "Archivo adjunto local: " + t.evidenceName : ""].filter(Boolean).join("\n") || null,
       task_type: String(t.type || "tarea").toLowerCase(),
       due_at: t.date ? new Date(t.date + "T12:00:00.000Z").toISOString() : null,
       status: t.done ? "completada" : "pendiente",
@@ -585,7 +590,7 @@ async function cloudUploadTasks(userId, taskSnapshot) {
       }
     }
     tasks = merged;
-    writeForUser("msb_tasks", merged, userId);
+    if(!writeForUser("msb_tasks", merged, userId))throw new Error("No se pudo guardar localmente la sincronización de tareas.");
   }
 }
 
@@ -609,11 +614,15 @@ async function cloudDownloadTasks(userId = cloudUser?.id, syncSnapshot = null) {
   if (subjectError) throw subjectError;
   const subjectNames = new Map((subjectRows || []).map(s => [String(s.id), s.name || ""]));
   const remote = (data || []).map(r => {
-    const subjectMatch = (r.description || "").match(/Materia: ([^\n]+)/);
+    const descriptionLines=String(r.description||"").split(/\r?\n/);
+    const readMeta=label=>{const line=descriptionLines.find(value=>value.startsWith(label+": "));return line?line.slice(label.length+2).trim():"";};
+    const dueTime=readMeta("Hora límite"),detail=readMeta("Detalle");
     return {
       id: "cloud-" + r.id, cloudId: r.id, client_uid: r.client_uid,
-      name: r.title, subject: subjectNames.get(String(r.subject_id)) || (subjectMatch ? subjectMatch[1] : ""),
+      name: r.title, subject: subjectNames.get(String(r.subject_id)) || readMeta("Materia"),
       date: r.due_at ? r.due_at.slice(0,10) : "",
+      due_time: /^([01]\d|2[0-3]):[0-5]\d$/.test(dueTime)?dueTime:"",
+      description: detail,
       type: r.task_type || "Tarea", done: r.status === "completada",
       evidenceName: "", evidence: null
     };
@@ -644,11 +653,14 @@ async function cloudDownloadTasks(userId = cloudUser?.id, syncSnapshot = null) {
   applyingCloudChanges = true;
   tasks = [...remote, ...localOnly];
   tasks.forEach(getTaskUid);
-  writeForUser("msb_tasks", tasks, userId);
+  if(!writeForUser("msb_tasks", tasks, userId)){applyingCloudChanges=false;throw new Error("No se pudo guardar localmente la lista de tareas sincronizada.");}
   renderTasks();
   applyingCloudChanges = false;
 }
 
+function persistExtendedSyncState(key,value,userId){
+  if(!writeForUser(key,value,userId))throw new Error("No se pudo guardar localmente el estado de sincronización ("+key+").");
+}
 async function cloudSyncExtendedData(userId){
   const contextGeneration=msbAccountContextGeneration;
   const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;
@@ -667,7 +679,7 @@ async function cloudSyncExtendedData(userId){
       if(!isCurrent())return;
     }catch(e){if(!isCurrent())return;pendingQuizDeletes.push(item)}
   }
-  writeForUser('msb_quiz_deletions',pendingQuizDeletes,userId);
+  persistExtendedSyncState('msb_quiz_deletions',pendingQuizDeletes,userId);
   if(pendingQuizDeletes.length)throw new Error('Quedaron '+pendingQuizDeletes.length+' eliminación(es) de exámenes pendientes de confirmar en la nube.');
 
   const fileDeletes=readForUser('msb_file_deletions',[],userId),pendingFileDeletes=[];
@@ -690,7 +702,7 @@ async function cloudSyncExtendedData(userId){
       if(!isCurrent())return;
     }catch(e){if(!isCurrent())return;pendingFileDeletes.push(item)}
   }
-  writeForUser('msb_file_deletions',pendingFileDeletes,userId);
+  persistExtendedSyncState('msb_file_deletions',pendingFileDeletes,userId);
   if(pendingFileDeletes.length)throw new Error('Quedaron '+pendingFileDeletes.length+' eliminación(es) de archivos pendientes de confirmar en la nube.');
 
   let localQuizzes=readForUser('msb_quizzes',[],userId);
@@ -698,7 +710,7 @@ async function cloudSyncExtendedData(userId){
     q.client_uid=q.client_uid||q.id||msbNewUid();
     if(!q.id)q.id=q.client_uid;
   }
-  writeForUser('msb_quizzes',localQuizzes,userId);
+  persistExtendedSyncState('msb_quizzes',localQuizzes,userId);
   const quizSyncSnapshot=JSON.parse(JSON.stringify(localQuizzes));
   for(const q of localQuizzes){
     if(!isCurrent())return;
@@ -718,13 +730,13 @@ async function cloudSyncExtendedData(userId){
   const liveQuizzes=currentLocalQuizzes.filter(q=>!latestDeletedQuizIds.has(q.client_uid||q.id));
   quizzes=msbMergeAcademicRecords(quizRemote,liveQuizzes,quizSyncSnapshot)
     .filter(q=>!latestDeletedQuizIds.has(q.client_uid||q.id));
-  writeForUser('msb_quizzes',quizzes,userId);
+  persistExtendedSyncState('msb_quizzes',quizzes,userId);
   renderQuizList();
 
   // Voice transcripts: stable client UID allows idempotent upsert across devices.
   let localTranscripts=readForUser('msb_voice_transcripts',[],userId);
   for(const item of localTranscripts)item.client_uid=item.client_uid||msbNewUid();
-  writeForUser('msb_voice_transcripts',localTranscripts,userId);
+  persistExtendedSyncState('msb_voice_transcripts',localTranscripts,userId);
   const transcriptSyncSnapshot=JSON.parse(JSON.stringify(localTranscripts));
   for(const item of localTranscripts){
     if(!isCurrent())return;
@@ -739,13 +751,13 @@ async function cloudSyncExtendedData(userId){
   const transcriptRemote=(remoteTranscripts||[]).map(r=>({client_uid:r.client_uid,text:r.content,created_at:r.created_at}));
   const currentLocalTranscripts=readForUser('msb_voice_transcripts',[],userId);
   const mergedTranscripts=msbMergeAcademicRecords(transcriptRemote,currentLocalTranscripts,transcriptSyncSnapshot).slice(0,50);
-  writeForUser('msb_voice_transcripts',mergedTranscripts,userId);
+  persistExtendedSyncState('msb_voice_transcripts',mergedTranscripts,userId);
 
   // Original documents: upload from IndexedDB on first sync, or download into IndexedDB
   // when another signed-in device has only the cloud metadata.
   const localDocs=readForUser('msb_file_library',[],userId);
   for(const doc of localDocs)doc.client_uid=doc.client_uid||doc.id||msbNewUid();
-  writeForUser('msb_file_library',localDocs,userId);
+  persistExtendedSyncState('msb_file_library',localDocs,userId);
   const librarySyncSnapshot=JSON.parse(JSON.stringify(localDocs));
   for(const doc of localDocs){
     if(!isCurrent())return;
@@ -830,7 +842,7 @@ async function cloudSyncExtendedData(userId){
     const remote=remoteByUid.get(String(doc.client_uid||doc.id||''));
     if(remote){doc.storage_path=remote.storage_path;doc.owner=userId;}
   }
-  writeForUser('msb_file_library',finalDocs.filter(doc=>!latestDeletedIds.has(doc.client_uid||doc.id)),userId);
+  persistExtendedSyncState('msb_file_library',finalDocs.filter(doc=>!latestDeletedIds.has(doc.client_uid||doc.id)),userId);
   renderMSBLibrary();
 }
 
