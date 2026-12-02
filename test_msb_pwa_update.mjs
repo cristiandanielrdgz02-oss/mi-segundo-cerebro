@@ -12,8 +12,14 @@ const testManifest = JSON.parse(fs.readFileSync(new URL("./manifest-test.webmani
 assert.ok(manifestLoader.includes("manifest.webmanifest?v=7.3.7"), "El cargador debe solicitar el manifiesto 7.3.7");
 assert.ok(html.includes("Mi Segundo Cerebro 7.3.7"), "La interfaz debe mostrar 7.3.7");
 assert.ok(pwa.includes("register('/sw.js'"), "Debe registrar el Service Worker raíz");
-assert.ok(sw.includes('msb-shell-v7-3-7'), "Debe cambiar el namespace de caché");
-assert.ok(sw.includes('for (const path of ["/", "/index.html"])'), "La raíz y el HTML deben ser recursos obligatorios");
+assert.ok(sw.includes('msb-shell-v7-3-7-r2'), "Debe cambiar el namespace de caché");
+assert.ok(sw.includes("const REQUIRED_SHELL = ["), "Debe declarar los recursos esenciales del shell");
+for (const path of ["/", "/index.html", "/js/msb-manifest.js", "/js/msb-brand.js", "/js/msb-app.js", "/js/msb-pwa.js", "/js/msb-responsive.js", "/js/msb-security-ui.js"]) {
+  assert.ok(sw.includes('"'+path+'"'), "Debe precargar el recurso esencial " + path);
+}
+assert.ok(sw.includes("for (const path of REQUIRED_SHELL)"), "Todos los módulos locales deben precargarse antes de activar la versión nueva");
+assert.ok(sw.includes('return (await caches.match(req)) || (await caches.match("/index.html")) || fresh;'), "Una respuesta HTTP fallida de navegación debe usar la caché disponible");
+assert.ok(sw.includes("return (await caches.match(req)) || fresh;"), "Una respuesta HTTP fallida de scripts debe usar la versión en caché");
 assert.ok(sw.includes("await caches.delete(CACHE_NAME)"), "Debe limpiar caché nueva si falla instalación");
 assert.ok(sw.includes('fetch(req, { cache: "no-store" })'), "Navegación y código deben consultar red");
 assert.ok(!sw.includes("manifest-test.webmanifest"), "Producción no debe precargar el manifiesto de prueba");
