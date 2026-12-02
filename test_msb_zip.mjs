@@ -95,7 +95,7 @@ function file(name = "test.zip", size = 10) {
 }
 {
   archive([entry("msb-package.json", new TextEncoder().encode("{not-json"))]);
-  await assert.rejects(readPackage(file()), SyntaxError,
+  await assert.rejects(readPackage(file()), /Expected property name|Unexpected token|JSON/,
     "Debe rechazar manifiestos JSON dañados");
 }
 {
