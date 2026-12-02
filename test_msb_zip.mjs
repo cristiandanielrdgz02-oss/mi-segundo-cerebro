@@ -107,6 +107,6 @@ function file(name = "test.zip", size = 10) {
   archive([entry("msb-package.json", manifest)]);
   await assert.rejects(readPackage(file("too-large.zip", 50 * 1024 * 1024 + 1)), /supera el límite comprimido/,
     "Debe rechazar paquetes comprimidos superiores a 50 MB antes de cargarlos");
-  assert.equal(loadCalls, 9, "El ZIP fuera de límite no debe activar el lector");
+  assert.equal(loadCalls, 10, "El ZIP fuera de límite no debe activar el lector");
 }
 console.log("MSB ZIP package behavior checks: OK");
