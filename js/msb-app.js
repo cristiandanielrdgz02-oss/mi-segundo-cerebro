@@ -2112,8 +2112,8 @@ $("ocrImage").addEventListener("change", async (e)=>{
 });
 $("analyzeImage").addEventListener("click", async ()=>{
   if(!ocrSelectedFile)return;
-  const analysisGeneration=msbAccountContextGeneration,analysisOwner=cloudUser?.id||null,analysisFile=ocrSelectedFile,analysisImage=ocrEvidenceData;
-  const sameAnalysisContext=()=>analysisGeneration===msbAccountContextGeneration&&(cloudUser?.id||null)===analysisOwner;
+  const analysisGeneration=msbAccountContextGeneration,analysisOwner=cloudUser?.id||null,analysisFile=ocrSelectedFile,analysisImage=ocrEvidenceData,analysisSelectionGeneration=ocrEvidenceSelectionGeneration;
+  const sameAnalysisContext=()=>analysisGeneration===msbAccountContextGeneration&&(cloudUser?.id||null)===analysisOwner&&analysisSelectionGeneration===ocrEvidenceSelectionGeneration&&analysisFile===ocrSelectedFile;
   $("analyzeImage").disabled=true;
   $("ocrProgressWrap").classList.remove("hidden");
   $("ocrStatus").textContent="Cargando el idioma español…";
@@ -2153,7 +2153,7 @@ $("analyzeImage").addEventListener("click", async ()=>{
       $("ocrStatus").textContent="No se pudo completar la lectura.";
     }
   } finally {
-    $("analyzeImage").disabled=false;
+    if(sameAnalysisContext())$("analyzeImage").disabled=false;
   }
 });
 function escapeOcrHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
