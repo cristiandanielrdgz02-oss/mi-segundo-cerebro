@@ -189,4 +189,13 @@ assert.ok(app.includes("if(!writeForUser('msb_file_library',docs,saveOwner))"), 
  assert.ok(app.includes('({tarea:"Tarea",examen:"Examen",trabajo:"Trabajo",lectura:"Lectura",personal:"Personal"})'));
  assert.ok(app.includes("w.opener=null"));
 
+
+ // Image preparation must finish before AI analysis and stale evidence selections must be discarded.
+ assert.ok(app.includes('ocrPreviewUrl=URL.createObjectURL(ocrSelectedFile)'));
+ assert.ok(app.includes('ocrEvidenceData=evidence;\n    $("analyzeImage").disabled=false;'));
+ assert.ok(app.includes("let evidenceData=null,evidenceName='',evidenceSelectionGeneration=0"));
+ assert.ok(app.includes("selection!==evidenceSelectionGeneration"));
+ assert.ok(app.includes("El navegador no pudo preparar la imagen para la IA."));
+ assert.ok(app.includes("URL.revokeObjectURL(ocrPreviewUrl)"));
+
 console.log("MSB account-scoped storage and session-boundary checks: OK");
