@@ -1,0 +1,71 @@
+# Auditoría de seguridad web — MSB 8.0
+
+Fecha: 2026-12-02  
+Base revisada: `main` en `b1ea4a647875382df79d380a76824801e43cf49e`  
+Rama de trabajo: `security/msb-web-hardening-2026-12-02`
+
+## Estado y alcance
+
+Esta auditoría es una revisión técnica de código y configuración disponible. No es una certificación, pentest externo ni prueba de aislamiento con dos cuentas reales. No se modificó `main`, no se desplegó a producción y no se cambiaron datos ni políticas de producción.
+
+La rama tiene un despliegue **Preview** de Cloudflare Pages cuya etapa de despliegue terminó correctamente. El preview comparte el backend Supabase de producción; por eso no deben introducirse datos reales ni credenciales de uso cotidiano.
+
+## Cambios implementados en esta rama
+
+- Cabeceras: HSTS, X-Content-Type-Options, X-Frame-Options, Referrer-Policy y Permissions-Policy.
+- CSP con `default-src 'self'`, `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'none'` y `form-action 'self'`.
+- Se retiró `unsafe-inline` de `script-src` y se agregó `script-src-attr 'none'`.
+- Los cinco bloques JavaScript inline de `index.html` se movieron a seis módulos locales bajo `js/` (incluido el nuevo controlador seguro de acciones).
+- Los seis manejadores HTML inline de clic se sustituyeron por acciones delegadas; las cuatro tarjetas interactivas también admiten teclado.
+- Se actualizó el test de sintaxis para analizar todos los módulos JavaScript externos y el test de cabeceras para exigir CSP sin scripts inline.
+- El workflow de calidad incluye la prueba de seguridad y está configurado para ejecutarse también en esta rama.
+
+### Limitaciones CSP conocidas
+
+- `wasm-unsafe-eval` se mantiene para compatibilidad con OCR/Tesseract.
+- `style-src 'unsafe-inline'` se mantiene porque la interfaz actual utiliza estilos inline.
+- La política permite los orígenes externos actualmente usados por Supabase, el Worker, jsDelivr y cdnjs.
+- La ejecución de pruebas del navegador y la comprobación externa de cabeceras HTTP aún están pendientes. El despliegue Preview confirma que Cloudflare completó la publicación, no que todas las funciones de la aplicación hayan sido probadas.
+
+## Hallazgos de Supabase
+
+### Controles positivos verificados
+
+- Las 16 tablas del esquema `public` tienen RLS habilitado.
+- Las tablas de datos académicos aplican políticas de propiedad mediante `auth.uid()`.
+- Los buckets `msb-files` y `voice-recordings` son privados.
+- Las políticas de Storage limitan las operaciones a carpetas cuyo primer segmento es el UID autenticado.
+- Los roles `anon`, `authenticated` y `service_role` no tienen permiso CREATE sobre el esquema `public`.
+- La clave `SUPABASE_SERVICE_ROLE_KEY` del Worker aparece configurada como secreto `secret_text`; no se expuso ni se leyó su valor.
+- Las rutas protegidas del Worker verifican el token con Supabase Auth; la ruta administrativa verifica además el rol en `msb_admins`.
+- El control de consumo de IA se reserva y finaliza con funciones que validan `auth.uid()` y el propietario del registro.
+
+### Advertencias que requieren criterio
+
+1. **Protección de contraseñas filtradas desactivada.** Supabase informa que esta función está disponible en planes Pro y superiores. La organización del proyecto está en plan Free; no se puede activar desde el código SQL ni desde este conjunto de herramientas. Requiere cambiar el plan o aceptar esta limitación y habilitarla desde Auth settings cuando el plan lo permita.
+2. **Dos funciones SECURITY DEFINER ejecutables por authenticated:** `msb_reserve_ai_usage` y `msb_finish_ai_usage`. El Worker las invoca con el JWT del usuario. Ambas exigen identidad, restringen la acción y filtran por el UID propietario; no se concedió EXECUTE a `anon`. Revocar EXECUTE a authenticated rompería el control de cuota. Se conservan, sujetas a pruebas de abuso y revisión futura.
+3. **Telemetría sin políticas RLS.** RLS está habilitado y no hay políticas de cliente. El Worker inserta mediante la clave de servicio después de autenticar al usuario, limita el esquema del evento y comprueba una cuota por usuario. Esto parece intencional; no se debe abrir una política genérica para resolver el aviso del linter.
+
+## Worker y Cloudflare
+
+- Las claves de proveedores y Supabase se almacenan como secretos del Worker.
+- El Worker restringe CORS a la aplicación y a previews del proyecto.
+- Las rutas de IA exigen sesión y aplican reserva de consumo mensual.
+- La telemetría limita tamaño, tipos de evento, campos y frecuencia por usuario.
+- El endpoint administrativo verifica el rol antes de consultar métricas.
+- Los logs persistentes están habilitados con muestreo del 100%. El código revisado no registra cuerpos de solicitudes ni documentos, pero registra mensajes de error acotados. Debe revisarse periódicamente la retención y el contenido real de los logs.
+
+## Pendientes antes de declarar seguridad alta
+
+- Ejecutar el workflow de pruebas y conservar evidencia de todos los jobs.
+- Abrir el Preview sin iniciar sesión y verificar que los recursos carguen sin errores CSP.
+- Probar login, logout, recuperación, OCR, importación, IA, sincronización y PWA con cuenta de prueba desechable; no usar datos reales en Preview.
+- Probar aislamiento con dos cuentas de prueba: lectura, escritura, actualización, borrado y acceso a archivos cruzados.
+- Probar que usuarios no administradores reciben 403 en rutas administrativas y que tokens ausentes/expirados reciben 401.
+- Revisar límites de Auth (CAPTCHA, rate limits, confirmación de correo y políticas de contraseña) según las opciones del plan.
+- Realizar pruebas de seguridad independientes sobre Worker, Storage, RLS y flujos de eliminación de cuenta.
+- Integrar únicamente después de revisión y pruebas; no hacer merge ni despliegue automático.
+
+## Criterio de puntuación
+
+La puntuación de seguridad no se eleva a 10/10 por añadir cabeceras o pasar comprobaciones estáticas. Requiere evidencia de pruebas de autorización, aislamiento, resistencia a abuso, funcionamiento de los flujos y revisión de configuración de plataforma.
