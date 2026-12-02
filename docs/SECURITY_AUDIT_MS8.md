@@ -8,7 +8,7 @@ Rama de trabajo: `security/msb-web-hardening-2026-12-02`
 
 Esta auditoría es una revisión técnica de código y configuración disponible. No es una certificación, pentest externo ni prueba de aislamiento con dos cuentas reales. No se modificó `main`, no se desplegó a producción y no se cambiaron datos ni políticas de producción.
 
-La rama tiene un despliegue **Preview** de Cloudflare Pages cuya etapa de despliegue terminó correctamente (commit `e2e0012e3f980d59b99fd991690b526cbf9f21b4`, URL `https://412da13b.mi-segundo-cerebro-2e2.pages.dev`). El preview comparte el backend Supabase de producción; por eso no deben introducirse datos reales ni credenciales de uso cotidiano.
+La rama tiene despliegues **Preview** de Cloudflare Pages. El último despliegue confirmado en esta revisión es el commit `a8d19907dd1e0e6705710ebabe55755c3e932f67`, URL `https://ee5964e9.mi-segundo-cerebro-2e2.pages.dev`. El siguiente commit incorpora pruebas de IndexedDB y queda pendiente confirmar su ejecución y publicación. El preview comparte el backend Supabase de producción; por eso no deben introducirse datos reales ni credenciales de uso cotidiano.
 
 ## Cambios implementados en esta rama
 
@@ -28,6 +28,18 @@ La rama tiene un despliegue **Preview** de Cloudflare Pages cuya etapa de despli
 - `style-src 'unsafe-inline'` se mantiene porque la interfaz actual utiliza estilos inline.
 - La política permite los orígenes externos actualmente usados por Supabase, el Worker, jsDelivr y cdnjs.
 - La ejecución de pruebas del navegador y la comprobación externa de cabeceras HTTP aún están pendientes. El despliegue Preview confirma que Cloudflare completó la publicación, no que todas las funciones de la aplicación hayan sido probadas.
+
+
+
+## Mejoras adicionales de recuperación y almacenamiento (rama de seguridad)
+
+- El Service Worker utiliza una nueva versión de caché y trata como esenciales el documento principal y los seis módulos locales de la aplicación. No activa una caché nueva si falta uno de esos recursos.
+- Ante errores HTTP o pérdida de red, la navegación y los scripts intentan recuperar su copia de caché; las pruebas de runtime simulan tanto respuestas 503 como desconexión.
+- La interfaz informa de inmediato la pérdida de conexión y señala que hay cambios pendientes.
+- Los fallos de escritura en localStorage dejan un estado de error visible durante la sesión, en lugar de ocultarse tras un mensaje posterior de sincronización.
+- Las transacciones de IndexedDB ahora esperan el cierre de la transacción para confirmar escritura/lectura/eliminación, manejan abortos y cierran la conexión tanto en éxito como en error.
+- Se añadieron los tests `test_msb_sw_runtime.mjs` y `test_msb_indexeddb.mjs`; ambos se integraron al workflow de calidad. También se amplió `test_msb_account_storage.mjs` para comprobar fallos de cuota de almacenamiento.
+- **Estado de evidencia:** la publicación Preview anterior fue confirmada por Cloudflare; no se afirma todavía que los últimos tests hayan terminado correctamente ni que se haya validado el comportamiento en un navegador real.
 
 ## Hallazgos de Supabase
 
@@ -65,7 +77,8 @@ El 2 de diciembre de 2026 se consultaron `pg_proc`, privilegios efectivos y `pg_
 
 ## Evidencia de pruebas automatizadas
 
-- Workflow `msb-production-quality.yml`, ejecución **46799836648**, commit `b29144a585db46c0eb23e40929573d891c53163b`: **success**.
+- Workflow `msb-production-quality.yml`, ejecución **46804043290**, commit `dc78aac16424a23558792465f7df52ee91ae9aa9`: **success** (12 pasos).
+- Los nuevos tests de recuperación del Service Worker, transacciones IndexedDB y fallo de cuota se añadieron después de esa ejecución; su resultado está pendiente de confirmación.
 - Los 12 pasos del job terminaron correctamente: cabeceras/CSP, sintaxis del Service Worker, sintaxis de módulos externos, contrato de actualización PWA, salvaguardas de estabilidad, backup/restore, iconos PWA, fusión de sincronización/aislamiento estático y retención de tombstones.
 - La ejecución cubre pruebas automatizadas de código y contratos; no equivale a pruebas de navegador autenticado ni a una prueba real de aislamiento entre cuentas.
 
