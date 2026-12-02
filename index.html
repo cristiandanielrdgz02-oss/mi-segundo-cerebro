@@ -564,9 +564,10 @@ Opción D"></textarea>
   <p class="muted small">Conserva los originales en este dispositivo. Con sesión iniciada, MSB los sube a una biblioteca privada para recuperarlos en otros dispositivos.</p>
   <div class="row" style="flex-wrap:wrap;gap:8px">
    <button type="button" id="msbExportBackup" class="secondary">Descargar respaldo de mis datos</button>
+   <button type="button" id="msbExportPackage" class="secondary">Crear paquete ZIP de pruebas</button>
    <button type="button" id="msbImportBackup" class="secondary">Restaurar desde respaldo</button>
    <button type="button" id="msbProtectStorage" class="secondary">Proteger almacenamiento local</button>
-   <input type="file" id="msbBackupFile" accept=".json,application/json" hidden>
+   <input type="file" id="msbBackupFile" accept=".json,.zip,application/json,application/zip" hidden>
   </div>
   <p class="muted small" id="msbBackupStatus" aria-live="polite">El JSON incluye tus datos académicos y metadatos de Biblioteca, pero no los archivos binarios originales. Los archivos que ya tienen copia en la nube se recuperan al sincronizar en otro dispositivo. Los que aún no se hayan sincronizado permanecen solo en este dispositivo: no lo borres ni lo desinstales hasta completar la sincronización.</p>
   <div id="masterLibrary" class="filelist">Todavía no has guardado archivos.</div>
@@ -3176,6 +3177,37 @@ function msbBackupStatus(message,isError=false) {
  const el=$("msbBackupStatus");
  if(el){el.textContent=message;el.style.color=isError?"#b42318":"";}
 }
+async function msbReadBackupPackage(file) {
+ if(!file||!file.name)return null;
+ if(!/\.zip$/i.test(file.name))return JSON.parse(await file.text());
+ if(file.size>50*1024*1024)throw new Error("El paquete ZIP supera el límite comprimido de 50 MB.");
+ await loadExternalScript("https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js",()=>!!window.JSZip);
+ const archive=await JSZip.loadAsync(await file.arrayBuffer(),{checkCRC32:true});
+ const entries=Object.values(archive.files).filter(entry=>!entry.dir);
+ if(!entries.length||entries.length>500)throw new Error("El paquete ZIP está vacío o contiene demasiados archivos (máximo 500).");
+ let expanded=0,manifestBytes=null;
+ for(const entry of entries){
+  const declaredSize=Number(entry._data?.uncompressedSize||0);
+  if(Number.isFinite(declaredSize)&&declaredSize>200*1024*1024)throw new Error("El contenido extraído supera el límite de 200 MB.");
+  if(Number.isFinite(declaredSize)&&expanded+declaredSize>200*1024*1024)throw new Error("El contenido extraído supera el límite de 200 MB.");
+  const path=String(entry.unsafeOriginalName||entry.name||"");
+  const normalized=path.split(String.fromCharCode(92)).join("/");
+  const parts=normalized.split("/");
+  if(normalized.startsWith("/")||/^[a-z]:/i.test(normalized)||parts.some(part=>!part||part==="."||part==="..")||normalized.includes(String.fromCharCode(0)))throw new Error("El paquete contiene una ruta de archivo no permitida.");
+  if(entry.unixPermissions&&((Number(entry.unixPermissions)&0o170000)===0o120000))throw new Error("El paquete contiene un enlace simbólico no permitido.");
+  if(normalized==="msb-package.json"&&Number.isFinite(declaredSize)&&declaredSize>50*1024*1024)throw new Error("El manifiesto del paquete es demasiado grande.");
+  if(normalized==="msb-package.json"&&manifestBytes)throw new Error("El ZIP debe contener exactamente un archivo msb-package.json en la raíz.");
+  const bytes=await entry.async("uint8array");
+  expanded+=bytes.byteLength;
+  if(expanded>200*1024*1024)throw new Error("El contenido extraído supera el límite de 200 MB.");
+  if(normalized==="msb-package.json"){
+   if(bytes.byteLength>50*1024*1024)throw new Error("El manifiesto del paquete es demasiado grande.");
+   manifestBytes=bytes;
+  }
+ }
+ if(!manifestBytes)throw new Error("El ZIP debe contener exactamente un archivo msb-package.json en la raíz.");
+ return JSON.parse(new TextDecoder().decode(manifestBytes));
+}
 $("msbExportBackup")?.addEventListener("click",()=>{
  const userId=cloudUser?.id||null;
  if(!userId)return msbBackupStatus("Inicia sesión para crear un respaldo privado.",true);
@@ -3197,6 +3229,32 @@ $("msbExportBackup")?.addEventListener("click",()=>{
   msbBackupStatus("Respaldo descargado. Incluye "+count+" registros de tu cuenta. Guarda una copia fuera de este dispositivo."+fileWarning);
  }catch(error){msbBackupStatus("No se pudo crear el respaldo: "+(error?.message||error),true);}
 });
+$("msbExportPackage")?.addEventListener("click",async()=>{
+ const userId=cloudUser?.id||null;
+ if(!userId)return msbBackupStatus("Inicia sesión para crear un paquete privado.",true);
+ const button=$("msbExportPackage");
+ if(button)button.disabled=true;
+ try{
+  const data={};
+  for(const key of accountScopedKeys)data[key]=readForUser(key,[],userId);
+  const payload={format:"msb-backup",version:1,appVersion:"7.3.7",userId,exportedAt:new Date().toISOString(),data};
+  await loadExternalScript("https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js",()=>!!window.JSZip);
+  if(cloudUser?.id!==userId)throw new Error("La sesión cambió durante la creación del paquete.");
+  const zip=new JSZip();
+  zip.file("msb-package.json",JSON.stringify(payload,null,2));
+  zip.file("LEEME.txt","Paquete de datos de Mi Segundo Cerebro.\n\nIncluye registros y metadatos de la cuenta; no incluye los archivos binarios originales de Biblioteca.\nSolo debe importarse en la misma cuenta propietaria. La importación combina registros y no sobrescribe ni elimina los existentes.\n");
+  const blob=await zip.generateAsync({type:"blob",compression:"DEFLATE",compressionOptions:{level:6}});
+  if(cloudUser?.id!==userId)throw new Error("La sesión cambió durante la creación del paquete.");
+  const url=URL.createObjectURL(blob),anchor=document.createElement("a");
+  const stamp=new Date().toISOString().replace(/[:.]/g,"-");
+  anchor.href=url;anchor.download="msb-paquete-pruebas-"+stamp+".zip";
+  document.body.append(anchor);anchor.click();anchor.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+  const count=Object.values(data).reduce((sum,items)=>sum+items.length,0);
+  msbBackupStatus("Paquete ZIP creado: "+count+" registros. Incluye datos estructurados, no archivos binarios de Biblioteca.");
+ }catch(error){msbBackupStatus("No se pudo crear el paquete ZIP: "+(error?.message||error),true);}
+ finally{if(button)button.disabled=false;}
+});
 $("msbImportBackup")?.addEventListener("click",()=>{
  if(!cloudUser?.id)return msbBackupStatus("Inicia sesión en la cuenta propietaria del respaldo.",true);
  $("msbBackupFile")?.click();
@@ -3208,9 +3266,8 @@ $("msbBackupFile")?.addEventListener("change",async event=>{
  try{
   if(!userId)throw new Error("Inicia sesión antes de restaurar un respaldo.");
   if(file.size>200*1024*1024)throw new Error("El respaldo supera el límite de 200 MB.");
-  const raw=await file.text();
+  const parsed=await msbReadBackupPackage(file);
   if(!sameAccount())return;
-  const parsed=JSON.parse(raw);
   const validation=msbValidateBackupPayload(parsed,userId,[...accountScopedKeys]);
   if(!validation.ok)throw new Error(validation.error);
   const recordCount=Object.values(validation.data).reduce((sum,items)=>sum+items.length,0);
