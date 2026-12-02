@@ -3,12 +3,12 @@ import vm from "node:vm";
 import assert from "node:assert/strict";
 
 const html = fs.readFileSync(new URL("./index.html", import.meta.url), "utf8");
-const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
 let inline = 0;
 for (const match of scripts) {
   const attributes = match[1] || "";
-  if (/\\bsrc\\s*=/.test(attributes)) continue;
-  const type = attributes.match(/\\btype\\s*=\\s*["']([^"']+)["']/i)?.[1]?.toLowerCase();
+  if (/\bsrc\s*=/.test(attributes)) continue;
+  const type = attributes.match(/\btype\s*=\s*["']([^"']+)["']/i)?.[1]?.toLowerCase();
   if (type && type !== "text/javascript" && type !== "application/javascript") continue;
   if ((match[2] || "").trim()) inline++;
 }
