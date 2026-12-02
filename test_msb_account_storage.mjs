@@ -326,4 +326,6 @@ assert.ok(app.includes("if(!writeForUser('msb_file_library',docs,saveOwner))"), 
  assert.ok(app.includes("&&masterAnalysis===analysisSnapshot"));
  assert.ok(app.includes("$('cancelMasterReview').onclick=()=>{$('masterReview').classList.add('hidden');masterAnalysis=null;$('saveMasterContent').disabled=false;}"));
  assert.ok(app.includes("finally{if(saveGeneration===msbAccountContextGeneration&&(cloudUser?.id||null)===saveOwner)saveButton.disabled=false;}"));
+
+ assert.ok(app.includes('\\\\b401\\\\b|\\\\b403\\\\b|\\\\b429\\\\b'), "Los códigos HTTP de autenticación y cuota deben detectarse por palabra completa");
 console.log("MSB account-scoped storage and session-boundary checks: OK");
