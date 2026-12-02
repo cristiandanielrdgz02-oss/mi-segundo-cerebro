@@ -1058,7 +1058,7 @@ $('taskEvidence').onchange=async()=>{
   });
   if(selection!==evidenceSelectionGeneration||$('taskEvidence').files[0]!==file)return;
   evidenceData=data;const preview=document.createElement('img');preview.src=data;preview.style='display:block;max-width:100%;max-height:190px;border-radius:10px;margin-top:8px';$('evidencePreview').append(preview);
- }catch(error){if(selection===evidenceSelectionGeneration){info.textContent+=' · '+error.message;}}
+ }catch(error){if(selection===evidenceSelectionGeneration){evidenceData=null;evidenceName='';$('taskEvidence').value='';info.textContent='No se pudo preparar esta imagen como evidencia. Selecciona otra imagen o continúa sin adjunto.';}}
  finally{if(selection===evidenceSelectionGeneration)$('addTask').disabled=false;}
 };
 $('addTask').onclick=()=>{let name=$('taskName').value.trim();if(!name)return msbAlert('Escribe el nombre del pendiente.');const task={id:Date.now(),client_uid:crypto.randomUUID?crypto.randomUUID():('msb-'+Date.now()),name,subject:$('taskSubject').value.trim(),date:$('taskDate').value,due_time:$('taskDueTime').value||'',type:$('taskType').value,done:false,evidence:evidenceData,evidenceName};tasks.unshift(task);if(!write('msb_tasks',tasks)){tasks=tasks.filter(x=>x!==task);renderTasks();return;}scheduleCloudSync();$('taskName').value='';$('taskSubject').value='';$('taskDate').value='';$('taskDueTime').value='';$('taskEvidence').value='';$('evidencePreview').textContent='Puedes subir una captura de la plataforma virtual, WhatsApp, una pizarra o un documento.';evidenceData=null;evidenceName='';renderTasks()};
