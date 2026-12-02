@@ -17,6 +17,8 @@ const headers = fs.readFileSync(new URL("./_headers", import.meta.url), "utf8");
 
 assert.ok(html.includes("manifest.webmanifest?v=7.3.7"), "El cargador debe solicitar el manifiesto 7.3.7");
 assert.ok(html.includes("Mi Segundo Cerebro 7.3.7"), "La interfaz debe mostrar 7.3.7");
+assert.ok(html.includes('id="taskDueTime"'), "La creación manual de tareas debe permitir indicar hora límite");
+assert.ok(html.includes('for="taskDueTime"'), "La hora límite debe tener una etiqueta accesible");
 assert.ok(html.includes("register('/sw.js'"), "Debe registrar el Service Worker raíz");
 assert.ok(sw.includes('msb-shell-v7-3-7-r2'), "Debe cambiar el namespace de caché");
 assert.ok(sw.includes("const REQUIRED_SHELL = ["), "Debe declarar los recursos esenciales del shell");
