@@ -3200,12 +3200,12 @@ async function msbReadBackupPackage(file) {
   const parts=normalized.split("/");
   if(normalized.startsWith("/")||/^[a-z]:/i.test(normalized)||parts.some(part=>!part||part==="."||part==="..")||normalized.includes(String.fromCharCode(0)))throw new Error("El paquete contiene una ruta de archivo no permitida.");
   if(entry.unixPermissions&&((Number(entry.unixPermissions)&0o170000)===0o120000))throw new Error("El paquete contiene un enlace simbólico no permitido.");
+  if(normalized==="msb-package.json"&&Number.isFinite(declaredSize)&&declaredSize>50*1024*1024)throw new Error("El manifiesto del paquete es demasiado grande.");
+  if(normalized==="msb-package.json"&&manifestBytes)throw new Error("El ZIP debe contener exactamente un archivo msb-package.json en la raíz.");
   const bytes=await entry.async("uint8array");
   expanded+=bytes.byteLength;
   if(expanded>200*1024*1024)throw new Error("El contenido extraído supera el límite de 200 MB.");
   if(normalized==="msb-package.json"){
-   if(manifestBytes)throw new Error("El ZIP debe contener exactamente un archivo msb-package.json en la raíz.");
-   if(Number.isFinite(declaredSize)&&declaredSize>50*1024*1024)throw new Error("El manifiesto del paquete es demasiado grande.");
    if(bytes.byteLength>50*1024*1024)throw new Error("El manifiesto del paquete es demasiado grande.");
    manifestBytes=bytes;
   }
