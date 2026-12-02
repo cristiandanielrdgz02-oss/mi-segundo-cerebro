@@ -241,7 +241,7 @@ let applyingCloudChanges = false;
 let cloudSyncOwnerId = null;
 
 function msbNormalizeTaskType(value){
-  const type=String(value||"").trim().toLocaleLowerCase("es");
+  const type=String(value||"").trim().toLocaleLowerCase("es").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");
   if(/examen|exam|quiz|parcial/.test(type))return "Examen";
   if(/trabajo|project|proyecto|exposici|ensayo|informe/.test(type))return "Trabajo";
   if(/lectura|reading/.test(type))return "Lectura";
