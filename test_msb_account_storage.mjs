@@ -80,7 +80,7 @@ for (const [name, endMarker] of [
   assert.ok(block.includes("cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration"), name + " debe invalidar respuestas de una sesión anterior");
 }
 assert.ok(app.includes('cloudClient.from("tasks").select("id,client_uid")') && app.includes('.eq("user_id", userId)'), "La búsqueda de tareas heredadas debe estar limitada al propietario autenticado");
-assert.ok(app.includes('.eq("user_id",userId).order("created_at"'), "La descarga de tareas debe filtrar por user_id");
+assert.match(app, /\\.eq\\("user_id",\\s*userId\\)\\s*\\.order\\("created_at"/, "La descarga de tareas debe filtrar por user_id");
 assert.ok(app.includes('filter: "user_id=eq." + subscribedUserId'), "Realtime debe suscribirse solo a cambios del usuario activo");
 
 console.log("MSB account-scoped storage and session-boundary checks: OK");
