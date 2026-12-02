@@ -18,6 +18,8 @@ La rama tiene un despliegue **Preview** de Cloudflare Pages cuya etapa de despli
 - Los cinco bloques JavaScript inline de `index.html` se movieron a seis módulos locales bajo `js/` (incluido el nuevo controlador seguro de acciones).
 - Los seis manejadores HTML inline de clic se sustituyeron por acciones delegadas; las cuatro tarjetas interactivas también admiten teclado.
 - Se actualizó el test de sintaxis para analizar todos los módulos JavaScript externos y el test de cabeceras para exigir CSP sin scripts inline.
+- Se fijaron las versiones del cliente Supabase JS (2.120.0) y Tesseract.js (5.1.1) para evitar referencias flotantes.
+- Se sustituyó SheetJS 0.18.5 por el build oficial 0.20.3: 0.18.5 estaba afectado por Prototype Pollution (CVE-2023-30533) y ReDoS (CVE-2024-22363); el proveedor indica que 0.20.3 corrige ambas familias.
 - El workflow de calidad incluye la prueba de seguridad y está configurado para ejecutarse también en esta rama.
 
 ### Limitaciones CSP conocidas
