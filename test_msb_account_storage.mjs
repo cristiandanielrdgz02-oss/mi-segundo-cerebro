@@ -365,4 +365,11 @@ assert.ok(app.includes("if(!writeForUser('msb_file_library',mergedDocs,saveOwner
  // Partial file extraction must be disclosed to the user and AI rather than presented as complete.
  assert.ok(app.includes("el archivo es más extenso de lo que se procesó; la lectura quedó parcial"));
 
+
+ // OCR image preprocessing is also selection-generation-bound; an older image cannot overwrite a newer one.
+ assert.ok(app.includes("ocrEvidenceSelectionGeneration=0"));
+ assert.ok(app.includes("const selectionGeneration=++ocrEvidenceSelectionGeneration"));
+ assert.ok(app.includes("selectionGeneration!==ocrEvidenceSelectionGeneration||evidenceFile!==ocrSelectedFile"));
+ assert.ok(app.includes("ocrEvidenceSelectionGeneration++"));
+
 console.log("MSB account-scoped storage and session-boundary checks: OK");
