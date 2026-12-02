@@ -267,4 +267,58 @@ assert.ok(app.includes("if(!writeForUser('msb_file_library',docs,saveOwner))"), 
  assert.ok(app.includes("docs=docs.filter(existing=>String(existing.client_uid||existing.id)!==String(item.id))"));
  assert.ok(app.includes("const saveButton=$('saveMasterContent');if(saveButton.disabled)return;saveButton.disabled=true;"));
  assert.ok(app.includes('for(const id of ["addTask","saveOriginalFiles","saveMasterContent"])'));
+
+ // Execute the real account-reset routine with a minimal DOM/media harness.
+ const resetStart=app.indexOf("function msbClearAccountTransientState()");
+ const resetEnd=app.indexOf("\\n\\nasync function cloudRefreshSession",resetStart);
+ assert.ok(resetStart>=0&&resetEnd>resetStart,"Debe existir la rutina de limpieza de sesión");
+ const resetFunction=app.slice(resetStart,resetEnd);
+ const resetIds=["addTask","saveOriginalFiles","saveMasterContent","recordStatus","recordStart","recordStop","markImportant","generateQuizAI","quizProgressPanel","masterFiles","masterDestination","studyFiles","studyCamera","voiceTranscript","voiceClassName","voiceTranscriptSearch","studyOutlineText","subject","topic","masterTitle","masterSubject","masterExtract","ocrImage","ocrCamera","ocrRawText","scheduleImage","scheduleCamera","existingAudio","cloudFullName","cloudEmail","cloudPassword","cloudPasswordConfirm","recoveryPassword","recoveryPasswordConfirm","profileFullName","taskName","taskSubject","taskDate","taskDueTime","taskType","taskEvidence","taskCamera","className","classType","classStart","classEnd","quizTitle","quizSubject","manualQuestion","manualOptions","manualCorrect","manualExplanation","msbBackupFile","masterReview","studyOutlineReview","scheduleReview","ocrReview","ocrProgressWrap","voiceTaskReview","masterLibrary","masterLibraryCount","savedVoiceTranscripts","cloudUser","profileNameSaved","profileNameEditor","profileNameLabel","profileAvatar","profileStatus","evidencePreview","ocrPreview","ocrTaskList","ocrConfidence","scheduleRows","markers","recordings","masterFileInfo","studyFileInfo","masterStatus","masterSummary","masterRouteHint","quizAIStatus","studyAIStatus","ocrStatus","scheduleProgress","cloudRecordings","railVoiceClasses","railVoiceTranscriptCount","msbAdminNav","msbAdmin","admUsers","admActive","admErrors","admCritical","admAiTotal","admAiCompleted","admAiFailed","admAiPending","admStatus","admServices","admProviders","admModels","admIncidents"];
+ const resetElements=new Map(resetIds.map(id=>[id,{value:"private-"+id,textContent:"private-"+id,disabled:true,checked:true,children:[],classList:{add(){},remove(){},contains(){return false},toggle(){}},replaceChildren(){this.children=[];this.textContent="";}}]));
+ const classDayChecks=[{checked:true},{checked:true}],revokedUrls=[];
+ const resetDocument={getElementById(id){return resetElements.get(id)||null;},querySelectorAll(){return classDayChecks;}};
+ const resetURL={revokeObjectURL(url){revokedUrls.push(url);}};
+ const resetWindow={};
+ const resetState=vm.runInNewContext(`(()=> {
+  let recorderStopped=0,tracksStopped=0;
+  let msbOcrReviewContext={},msbVoiceReviewContext={},msbScheduleReviewContext={},msbStudyReviewContext={};
+  let msbRecordingGeneration=2,msbRecordingObjectUrls=new Set(["blob:recording"]);
+  let selectedTaskIds=new Set(["task"]),evidenceSelectionGeneration=3,evidenceData="private",evidenceName="private.jpg";
+  let recorder={state:"recording",stop(){recorderStopped++;}};
+  let stream={getTracks(){return [{stop(){tracksStopped++;}}];}};
+  let chunks=[1],marks=[1],startedAt=12,quizzes=[1],quizDraftQuestions=[1],msbQuizGenerationContext={};
+  let masterSelectedFiles=[1],masterAnalysis={},studySelectedFiles=[1],scheduleRowsDraft=[1];
+  let ocrSelectedFile={},ocrPreviewUrl="blob:ocr",ocrEvidenceData="private",scheduleImageFile={},schedulePreviewUrl="blob:schedule";
+  let msb7AdminAuthorizedUserId="A";
+  const renderQuizList=()=>{},renderQuizDraft=()=>{},showTab=()=>{},renderVoiceRail=()=>{};
+  ${resetFunction}
+  msbClearAccountTransientState();
+  return {msbRecordingGeneration,evidenceSelectionGeneration,evidenceData,evidenceName,selectedTaskCount:selectedTaskIds.size,quizCount:quizzes.length,quizDraftCount:quizDraftQuestions.length,quizContext:msbQuizGenerationContext,masterCount:masterSelectedFiles.length,studyCount:studySelectedFiles.length,scheduleCount:scheduleRowsDraft.length,ocrSelectedFile,ocrPreviewUrl,ocrEvidenceData,scheduleImageFile,schedulePreviewUrl,adminId:msb7AdminAuthorizedUserId,recorderStopped,tracksStopped,recordingUrlCount:msbRecordingObjectUrls.size};
+ })()`,{document:resetDocument,URL:resetURL,window:resetWindow});
+ assert.equal(resetState.msbRecordingGeneration,3);
+ assert.equal(resetState.evidenceSelectionGeneration,4);
+ assert.equal(resetState.evidenceData,null);
+ assert.equal(resetState.evidenceName,"");
+ assert.equal(resetState.selectedTaskCount,0);
+ assert.equal(resetState.quizCount,0);
+ assert.equal(resetState.quizDraftCount,0);
+ assert.equal(resetState.quizContext,null);
+ assert.equal(resetState.masterCount,0);
+ assert.equal(resetState.studyCount,0);
+ assert.equal(resetState.scheduleCount,0);
+ assert.equal(resetState.ocrSelectedFile,null);
+ assert.equal(resetState.ocrPreviewUrl,null);
+ assert.equal(resetState.ocrEvidenceData,null);
+ assert.equal(resetState.scheduleImageFile,null);
+ assert.equal(resetState.schedulePreviewUrl,null);
+ assert.equal(resetState.adminId,null);
+ assert.equal(resetState.recorderStopped,1);
+ assert.equal(resetState.tracksStopped,1);
+ assert.equal(resetState.recordingUrlCount,0);
+ assert.ok(["blob:recording","blob:ocr","blob:schedule"].every(url=>revokedUrls.includes(url)));
+ assert.ok(["taskName","taskSubject","taskDate","taskDueTime","taskEvidence","cloudPassword","profileFullName"].every(id=>resetElements.get(id).value===""));
+ assert.ok(classDayChecks.every(item=>!item.checked));
+ assert.ok(resetElements.get("masterLibrary").textContent.includes("Inicia sesión"));
+ assert.ok(resetElements.get("savedVoiceTranscripts").textContent.includes("Inicia sesión"));
+
 console.log("MSB account-scoped storage and session-boundary checks: OK");
