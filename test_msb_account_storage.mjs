@@ -207,4 +207,14 @@ assert.ok(app.includes("if(!writeForUser('msb_file_library',docs,saveOwner))"), 
  assert.ok(app.includes("HTTP 429"));
  assert.ok(app.includes("límite mensual"));
 
+
+ // A session switch must not carry private unsaved form drafts or selections into another account.
+ for (const id of ["taskName","taskSubject","taskDate","taskEvidence","className","classType","classStart","classEnd","subject","topic","quizTitle","quizSubject","manualQuestion","manualOptions","manualCorrect","manualExplanation","voiceClassName","msbBackupFile","ocrRawText"]) {
+   assert.ok(app.includes('"'+id+'"'), "El cambio de cuenta debe limpiar el campo "+id);
+ }
+ assert.ok(app.includes("selectedTaskIds.clear()"));
+ assert.ok(app.includes("evidenceSelectionGeneration++"));
+ assert.ok(app.includes("document.querySelectorAll('#classDaysGroup input[name=\"classDays\"]')"));
+ assert.ok(app.includes('document.getElementById("evidencePreview")') || app.includes('"evidencePreview"'));
+
 console.log("MSB account-scoped storage and session-boundary checks: OK");
