@@ -62,10 +62,11 @@ assert.deepEqual(Array.from(api.read("msb_tasks", []), x => x.client_uid), ["tas
   const failingApi = vm.runInNewContext(`(() => {
     const localStorage = failingStorage;
     ${helpers}
-    return { writeForUser };
+    return { writeForUser, get writeFailed() { return msbLocalStorageWriteFailed; } };
   })()`, { failingStorage, cloudStatus: value => storageWarnings.push(value), cloudMessage: value => storageWarnings.push(value), console });
   const result = failingApi.writeForUser("msb_tasks", [{ client_uid: "task-no-save" }], "user-A");
   assert.equal(result, false, "Debe informar que el guardado local falló");
+  assert.equal(failingApi.writeFailed, true, "Debe conservar el aviso de fallo durante la sesión");
   assert.ok(storageWarnings.includes("Error de guardado local"), "Debe mostrar el estado de error de almacenamiento");
   assert.ok(storageWarnings.some(value => String(value).includes("No se pudo guardar un cambio")), "Debe explicar al usuario que el cambio no quedó guardado");
 }
