@@ -345,4 +345,7 @@ assert.ok(app.includes("if(!writeForUser('msb_file_library',mergedDocs,saveOwner
  assert.ok(app.includes("window.Tesseract.recognize(canvas,'spa')"));
  assert.ok(app.includes("finally{canvas.width=0;canvas.height=0;}"));
  assert.ok(app.includes("ocr:ocrUsed"));
+
+ assert.ok(app.includes("se aplicó OCR de respaldo a páginas escaneadas; revisa nombres, fechas y horas antes de guardar"));
+ assert.ok(app.includes("No infieras el contenido omitido."));
 console.log("MSB account-scoped storage and session-boundary checks: OK");
