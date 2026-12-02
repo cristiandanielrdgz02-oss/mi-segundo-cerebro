@@ -57,9 +57,15 @@ La rama tiene un despliegue **Preview** de Cloudflare Pages cuya etapa de despli
 - El endpoint administrativo verifica el rol antes de consultar métricas.
 - Los logs persistentes están habilitados con muestreo del 100%. El código revisado no registra cuerpos de solicitudes ni documentos, pero registra mensajes de error acotados. Debe revisarse periódicamente la retención y el contenido real de los logs.
 
+## Evidencia de pruebas automatizadas
+
+- Workflow `msb-production-quality.yml`, ejecución **46799836648**, commit `b29144a585db46c0eb23e40929573d891c53163b`: **success**.
+- Los 12 pasos del job terminaron correctamente: cabeceras/CSP, sintaxis del Service Worker, sintaxis de módulos externos, contrato de actualización PWA, salvaguardas de estabilidad, backup/restore, iconos PWA, fusión de sincronización/aislamiento estático y retención de tombstones.
+- La ejecución cubre pruebas automatizadas de código y contratos; no equivale a pruebas de navegador autenticado ni a una prueba real de aislamiento entre cuentas.
+
 ## Pendientes antes de declarar seguridad alta
 
-- Ejecutar el workflow de pruebas y conservar evidencia de todos los jobs.
+- Abrir el Preview sin iniciar sesión y verificar que los recursos carguen sin errores CSP.
 - Abrir el Preview sin iniciar sesión y verificar que los recursos carguen sin errores CSP.
 - Probar login, logout, recuperación, OCR, importación, IA, sincronización y PWA con cuenta de prueba desechable; no usar datos reales en Preview.
 - Probar aislamiento con dos cuentas de prueba: lectura, escritura, actualización, borrado y acceso a archivos cruzados.
