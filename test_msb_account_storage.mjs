@@ -338,5 +338,5 @@ assert.ok(app.includes("if(!writeForUser('msb_file_library',mergedDocs,saveOwner
 
  // Failed local IndexedDB deletes remain retryable in the account-scoped file deletion queue.
  assert.ok(app.includes("local_id:doc.id"));
- assert.ok(app.includes("if(item.local_id){await deleteMSBOriginal(item.local_id);if(!isCurrent())return;}"));
+ assert.ok(app.includes("const localOriginalId=item.local_id||item.client_uid;\n      if(localOriginalId){await deleteMSBOriginal(localOriginalId);if(!isCurrent())return;}"));
 console.log("MSB account-scoped storage and session-boundary checks: OK");
