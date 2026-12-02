@@ -419,4 +419,8 @@ assert.ok(app.includes("if(!writeForUser('msb_file_library',mergedDocs,saveOwner
  assert.ok(app.includes("recorder.stop();$('recordStop').disabled=true;$('markImportant').disabled=true;"));
  assert.ok(!app.includes("recorder.stop();$('recordStart').disabled=false"));
 
+
+ assert.ok(app.includes('$("voiceTranscript").addEventListener("input",()=>{msbVoiceReviewContext=null;$("voiceTaskReview").replaceChildren();})'));
+ assert.ok(app.includes("msbVoiceReviewContext=null;$(\"voiceTaskReview\").replaceChildren()"));
+
 console.log("MSB account-scoped storage and session-boundary checks: OK");
