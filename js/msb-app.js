@@ -2016,8 +2016,8 @@ async function transcribeMSBAudio(blob){
   return payload.text||"";
 }
 let msbVoiceReviewContext=null;
-function renderVoiceTaskReview(tasksFound){
- msbVoiceReviewContext={ownerId:cloudUser?.id||null,generation:msbAccountContextGeneration};
+function renderVoiceTaskReview(tasksFound,sourceText){
+ msbVoiceReviewContext={ownerId:cloudUser?.id||null,generation:msbAccountContextGeneration,sourceText:String(sourceText||"").trim()};
  const host=$("voiceTaskReview");host.replaceChildren();
  if(!tasksFound.length){host.textContent="No encontré compromisos claros en la transcripción.";return;}
  const title=document.createElement("h3");title.textContent="Compromisos detectados · revisa antes de guardar";host.append(title);
@@ -2034,7 +2034,7 @@ function renderVoiceTaskReview(tasksFound){
  });
  const save=document.createElement("button");save.textContent="Guardar tareas seleccionadas";
  save.onclick=()=>{
-  if(!msbVoiceReviewContext||msbVoiceReviewContext.generation!==msbAccountContextGeneration||msbVoiceReviewContext.ownerId!==(cloudUser?.id||null)){host.replaceChildren();msbVoiceReviewContext=null;return msbAlert("La sesión cambió. Vuelve a detectar los compromisos para guardarlos en la cuenta correcta.");}
+  if(!msbVoiceReviewContext||msbVoiceReviewContext.generation!==msbAccountContextGeneration||msbVoiceReviewContext.ownerId!==(cloudUser?.id||null)||msbVoiceReviewContext.sourceText!==$("voiceTranscript").value.trim()){host.replaceChildren();msbVoiceReviewContext=null;return msbAlert("La sesión cambió. Vuelve a detectar los compromisos para guardarlos en la cuenta correcta.");}
   const previousTasks=tasks.slice();let added=0;
   host.querySelectorAll("[data-voice-task]").forEach(row=>{
    const f=row._fields;if(!f.check.checked||!f.name.value.trim())return;
@@ -2048,13 +2048,13 @@ function renderVoiceTaskReview(tasksFound){
 }
 $("detectVoiceTasks").onclick=async()=>{
  const text=$("voiceTranscript").value.trim();if(!text)return msbAlert("Primero transcribe o pega una transcripción.");
- const requestOwner=cloudUser?.id||null,requestGeneration=msbAccountContextGeneration,b=$("detectVoiceTasks");
+ const requestOwner=cloudUser?.id||null,requestGeneration=msbAccountContextGeneration,requestText=text,b=$("detectVoiceTasks");
  b.disabled=true;b.textContent="Detectando compromisos…";
  try{
   const ai=await callMSBCloudAI({mode:"voice_tasks",sourceText:text,instruction:"Detecta tareas, entregas, lecturas y exámenes que el docente o estudiante mencione explícitamente. Conserva fechas, horas, materias y detalles solo si se dijeron claramente. No inventes datos."});
-  if(requestOwner!==(cloudUser?.id||null)||requestGeneration!==msbAccountContextGeneration)return;
-  renderVoiceTaskReview(Array.isArray(ai.tasks)?ai.tasks:[]);
- }catch(e){if(requestOwner===(cloudUser?.id||null)&&requestGeneration===msbAccountContextGeneration)msbAlert("No se pudieron detectar tareas: "+e.message);}
+  if(requestOwner!==(cloudUser?.id||null)||requestGeneration!==msbAccountContextGeneration||requestText!==$("voiceTranscript").value.trim())return;
+  renderVoiceTaskReview(Array.isArray(ai.tasks)?ai.tasks:[],requestText);
+ }catch(e){if(requestOwner===(cloudUser?.id||null)&&requestGeneration===msbAccountContextGeneration&&requestText===$("voiceTranscript").value.trim())msbAlert("No se pudieron detectar tareas: "+e.message);}
  finally{b.disabled=false;b.textContent="Detectar tareas mencionadas";}
 };
 $("saveVoiceTranscript").onclick=()=>{const text=$("voiceTranscript").value.trim();if(!text)return msbAlert("No hay transcripción para guardar.");const saved=read("msb_voice_transcripts",[]);const subject=String($("voiceClassName")?.value||"").trim();saved.unshift({client_uid:msbNewUid(),created_at:new Date().toISOString(),subject,text:(subject?"[Materia: "+subject+"]\n":"")+text});if(!write("msb_voice_transcripts",saved.slice(0,50)))return;scheduleCloudSync(100);renderSavedVoiceTranscripts();msbAlert("Transcripción guardada. Se sincronizará con tus otros dispositivos cuando haya conexión.");};
