@@ -66,6 +66,10 @@ const keys = ["msb_tasks", "msb_classes", "msb_topics", "msb_task_deletions", "m
   delete incomplete.data.msb_topics;
   assert.equal(api.msbValidateBackupPayload(incomplete, "user-A", keys).ok, false, "Debe rechazar respaldos incompletos");
   assert.equal(api.msbValidateBackupPayload({ ...valid, format: "other" }, "user-A", keys).ok, false, "Debe rechazar formatos ajenos a MSB");
+  assert.equal(api.msbValidateBackupPayload({ ...valid, data: { ...valid.data, msb_tasks: [null] } }, "user-A", keys).ok, false, "Debe rechazar registros nulos");
+  assert.equal(api.msbValidateBackupPayload({ ...valid, data: { ...valid.data, msb_tasks: ["texto"] } }, "user-A", keys).ok, false, "Debe rechazar registros que no sean objetos");
+  assert.equal(api.msbValidateBackupPayload({ ...valid, data: { ...valid.data, msb_tasks: [[{ id: 1 }]] } }, "user-A", keys).ok, false, "Debe rechazar registros anidados como listas");
+  assert.equal(api.msbValidateBackupPayload({ ...valid, data: { ...valid.data, msb_tasks: Array.from({ length: 50001 }, () => ({})) } }, "user-A", keys).ok, false, "Debe limitar listas excesivamente grandes");
 }
 
 
