@@ -2516,6 +2516,7 @@ function msbValidateBackupPayload(payload,userId,allowedKeys) {
   if(!Array.isArray(records))return {ok:false,error:"El respaldo no contiene una lista válida para "+key+"."};
   if(records.length>50000)return {ok:false,error:"La lista "+key+" supera el límite de registros admitido."};
   if(records.some(record=>!record||typeof record!=="object"||Array.isArray(record)))return {ok:false,error:"La lista "+key+" contiene registros dañados o incompatibles."};
+  if(key==="msb_quizzes"&&records.some(quiz=>!Array.isArray(quiz.questions)||!quiz.questions.length||quiz.questions.length>1000||quiz.questions.some(question=>!question||typeof question!=="object"||Array.isArray(question)||typeof question.question!=="string"||!question.question.trim()||!Array.isArray(question.options)||question.options.length<2||question.options.length>8||question.options.some(option=>typeof option!=="string"||!option.trim())||typeof question.answer!=="string"||!question.options.includes(question.answer))))return {ok:false,error:"El respaldo contiene un examen con preguntas u opciones incompatibles."};
   data[key]=records;
  }
  return {ok:true,data};
