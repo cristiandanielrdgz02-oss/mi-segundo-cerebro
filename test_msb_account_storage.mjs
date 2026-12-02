@@ -385,4 +385,10 @@ assert.ok(app.includes("if(!writeForUser('msb_file_library',mergedDocs,saveOwner
  assert.ok(app.includes("if(typeof masterSelectionGeneration!==\"undefined\")masterSelectionGeneration++"));
  assert.ok(app.includes("finally{if(sameCaptureContext())btn.disabled=false;}"));
 
+
+ // OCR fallback is reserved for visual extraction errors, not network outages or timeouts.
+ assert.ok(app.includes("networkerror"));
+ assert.ok(app.includes("failed to fetch"));
+ assert.ok(app.includes("timed out"));
+
 console.log("MSB account-scoped storage and session-boundary checks: OK");
