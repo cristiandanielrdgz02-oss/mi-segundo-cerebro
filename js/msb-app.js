@@ -90,7 +90,7 @@ function msbClearAccountTransientState() {
   window.msbCloudRecordingsCache = [];
   msb7AdminAuthorizedUserId = null;
 
-  for (const id of ["masterFiles","studyFiles","studyCamera","voiceTranscript","voiceClassName","voiceTranscriptSearch","studyOutlineText","subject","topic","masterTitle","masterSubject","masterExtract","ocrImage","ocrCamera","ocrRawText","scheduleImage","scheduleCamera","taskName","taskSubject","taskDate","taskDueTime","taskEvidence","taskCamera","className","classType","classStart","classEnd","quizTitle","quizSubject","manualQuestion","manualOptions","manualCorrect","manualExplanation","msbBackupFile"]) {
+  for (const id of ["masterFiles","masterDestination","studyFiles","studyCamera","voiceTranscript","voiceClassName","voiceTranscriptSearch","studyOutlineText","subject","topic","masterTitle","masterSubject","masterExtract","ocrImage","ocrCamera","ocrRawText","scheduleImage","scheduleCamera","taskName","taskSubject","taskDate","taskDueTime","taskType","taskEvidence","taskCamera","className","classType","classStart","classEnd","quizTitle","quizSubject","manualQuestion","manualOptions","manualCorrect","manualExplanation","msbBackupFile"]) {
     const el = document.getElementById(id);
     if (el && "value" in el) el.value = "";
   }
