@@ -160,7 +160,7 @@ async function cloudRefreshSession() {
       if (typeof renderQuizList === "function") renderQuizList();
       if (typeof renderQuizDraft === "function") renderQuizDraft();
       tasks.forEach(getTaskUid);
-      write("msb_tasks", tasks);
+      if(!write("msb_tasks", tasks)){cloudStatus("Error de guardado local");cloudMessage("No se pudieron guardar los identificadores de tus tareas en este dispositivo. La sincronización no se marcará como completa hasta recuperar el guardado.");}
       renderTasks();
       renderClasses();
       renderTopics();
