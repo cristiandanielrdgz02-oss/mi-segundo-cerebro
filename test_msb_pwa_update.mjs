@@ -11,7 +11,7 @@ const testManifest = JSON.parse(fs.readFileSync(new URL("./manifest-test.webmani
 
 assert.ok(manifestLoader.includes("manifest.webmanifest?v=7.3.7"), "El cargador debe solicitar el manifiesto 7.3.7");
 assert.ok(html.includes("Mi Segundo Cerebro 7.3.7"), "La interfaz debe mostrar 7.3.7");
-assert.ok(html.includes("register('/sw.js'"), "Debe registrar el Service Worker raíz");
+assert.ok(pwa.includes("register('/sw.js'"), "Debe registrar el Service Worker raíz");
 assert.ok(sw.includes('msb-shell-v7-3-7'), "Debe cambiar el namespace de caché");
 assert.ok(sw.includes('for (const path of ["/", "/index.html"])'), "La raíz y el HTML deben ser recursos obligatorios");
 assert.ok(sw.includes("await caches.delete(CACHE_NAME)"), "Debe limpiar caché nueva si falla instalación");
