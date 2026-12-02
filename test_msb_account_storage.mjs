@@ -137,5 +137,11 @@ assert.ok(app.includes("recordingGeneration"), "La eliminación de grabaciones d
 assert.ok(app.includes("quizGeneration!==msbAccountContextGeneration"), "La eliminación de exámenes debe invalidarse al cambiar de cuenta");
 assert.ok(app.includes("if(!write(\"msb_topics\",topics))"), "No debe cerrar la revisión de temario si falla el guardado local");
 assert.ok(app.includes("if(!write(\"msb_quizzes\",quizzes))"), "No debe vaciar el borrador de examen si falla el guardado local");
+assert.ok(app.includes("if(!writeForUser('msb_class_deletions',nextQueue,classOwnerId))return;"), "No debe eliminar clases sin persistir primero su cola de borrado");
+assert.ok(app.includes("if(!writeForUser('msb_classes',remaining,classOwnerId))"), "Debe revertir la cola si no puede persistir la eliminación local de clases");
+assert.ok(app.includes("if(!writeForUser('msb_file_deletions',nextQueue,libraryOwnerId))return;"), "No debe eliminar archivos sin persistir primero su cola de borrado");
+assert.ok(app.includes("if(!writeForUser('msb_file_library',remaining,libraryOwnerId))"), "No debe quitar archivos de Biblioteca si no puede persistir el índice local");
+assert.ok(app.includes("if(!writeForUser('msb_file_library',docs,ownerId))"), "El guardado de originales debe verificar el índice local de Biblioteca");
+assert.ok(app.includes("if(!writeForUser('msb_file_library',docs,saveOwner))"), "La captura universal debe verificar el índice local de Biblioteca");
 
 console.log("MSB account-scoped storage and session-boundary checks: OK");
