@@ -8,7 +8,7 @@ Rama de trabajo: `security/msb-web-hardening-2026-12-02`
 
 Esta auditoría es una revisión técnica de código y configuración disponible. No es una certificación, pentest externo ni prueba de aislamiento con dos cuentas reales. No se modificó `main`, no se desplegó a producción y no se cambiaron datos ni políticas de producción.
 
-La rama tiene un despliegue **Preview** de Cloudflare Pages cuya etapa de despliegue terminó correctamente. El preview comparte el backend Supabase de producción; por eso no deben introducirse datos reales ni credenciales de uso cotidiano.
+La rama tiene un despliegue **Preview** de Cloudflare Pages cuya etapa de despliegue terminó correctamente (commit `9190d8f276cdbbae925feb02e0a027675ecea7b6`, URL `https://535018a2.mi-segundo-cerebro-2e2.pages.dev`). El preview comparte el backend Supabase de producción; por eso no deben introducirse datos reales ni credenciales de uso cotidiano.
 
 ## Cambios implementados en esta rama
 
