@@ -887,6 +887,9 @@ function scheduleCloudSync(delay = 900) {
     cloudSyncAll();
   }, delay);
 }
+window.addEventListener("offline", () => {
+  if (cloudUser) cloudStatus("Sin conexión · cambios pendientes");
+});
 window.addEventListener("online", () => { if (cloudUser) scheduleCloudSync(250); });
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && cloudUser) scheduleCloudSync(300);
