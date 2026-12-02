@@ -348,4 +348,7 @@ assert.ok(app.includes("if(!writeForUser('msb_file_library',mergedDocs,saveOwner
 
  assert.ok(app.includes("se aplicó OCR de respaldo a páginas escaneadas; revisa nombres, fechas y horas antes de guardar"));
  assert.ok(app.includes("No infieras el contenido omitido."));
+
+ // Task evidence UI must not accept PDFs as empty image attachments.
+ assert.ok(app.includes("Las evidencias de tareas deben ser imágenes. Guarda el PDF en Biblioteca."));
 console.log("MSB account-scoped storage and session-boundary checks: OK");
