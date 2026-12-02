@@ -2382,8 +2382,8 @@ $("generateQuizAI").onclick=async()=>{
  const requestOwner=cloudUser?.id||null,requestGeneration=msbAccountContextGeneration;
  const sameQuizContext=()=>requestOwner===(cloudUser?.id||null)&&requestGeneration===msbAccountContextGeneration;
  msbQuizGenerationContext={ownerId:requestOwner,generation:requestGeneration};
- const status=$("quizAIStatus");let source="";
- if($("quizSource").value==="current") source=$("studyOutlineText").value.trim();
+ const status=$("quizAIStatus"),sourceMode=$("quizSource").value;let source="";
+ if(sourceMode==="current") source=$("studyOutlineText").value.trim();
  else {const topic=topics.find(t=>t.outline);source=topic?.outline||"";if(topic&&!$("quizSubject").value)$("quizSubject").value=topic.subject||"";}
  if(!source)return status.textContent="Primero genera o guarda un temario con contenido para usarlo como base.";
  const generateButton=$("generateQuizAI"),progressPanel=$("quizProgressPanel"),progressBar=$("quizProgressBar");
@@ -2396,6 +2396,8 @@ $("generateQuizAI").onclick=async()=>{
   const count=Number($("quizCount").value);const difficulty=$("quizDifficulty").value;
   const result=await callMSBCloudAI({mode:"quiz",sourceText:source,instruction:"Crea un examen académico basado EXCLUSIVAMENTE en el material fuente. No uses conocimientos externos ni inventes. Devuelve un objeto JSON con title y questions; cada pregunta debe incluir question (texto), options (array de 4 opciones), answer (texto idéntico a una opción) y explanation (explicación basada en el material). Genera exactamente "+count+" preguntas de dificultad "+difficulty+". Varía los conceptos y evita duplicados. Si el material no permite crear suficientes preguntas válidas, devuelve solo las que sí estén sustentadas y explica la limitación en source_notes."});
   if(!sameQuizContext()||msbQuizGenerationContext?.generation!==requestGeneration||msbQuizGenerationContext?.ownerId!==requestOwner)return;
+  const currentSource=sourceMode==="current"?$("studyOutlineText").value.trim():(topics.find(t=>t.outline)?.outline||"");
+  if(sourceMode!==$("quizSource").value||currentSource!==source){status.textContent="El material cambió durante la generación. Vuelve a generar el examen para usar la versión actual.";return;}
   const incoming=Array.isArray(result.questions)?result.questions:[];
   const valid=incoming.filter(q=>q&&typeof q.question==="string"&&Array.isArray(q.options)&&q.options.length>=2&&q.options.includes(q.answer)).map(q=>({question:q.question.trim(),options:q.options.map(String),answer:String(q.answer),explanation:String(q.explanation||"")}));
   if(!valid.length)throw new Error("La IA no devolvió preguntas con opciones y respuestas válidas. Intenta de nuevo o crea preguntas manualmente.");
