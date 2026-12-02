@@ -402,4 +402,13 @@ assert.ok(app.includes("if(!writeForUser('msb_file_library',mergedDocs,saveOwner
  assert.ok(app.includes("selectionGeneration===studySelectionGeneration"));
  assert.ok(app.includes('finally{if(sameStudyContext())$("analyzeStudyImages").disabled=false;}'));
 
+
+ // Voice review drafts cannot be saved after the transcript changes.
+ assert.ok(app.includes("function renderVoiceTaskReview(tasksFound,sourceText)"));
+ assert.ok(app.includes('msbVoiceReviewContext.sourceText!==$("voiceTranscript").value.trim()'));
+ assert.ok(app.includes("requestText!==$("+"\"voiceTranscript\""+").value.trim()"));
+ // AI-generated exams are discarded if the source outline or source mode changes during generation.
+ assert.ok(app.includes('const status=$("quizAIStatus"),sourceMode=$("quizSource").value;'));
+ assert.ok(app.includes('if(sourceMode!==$("quizSource").value||currentSource!==source)'));
+
 console.log("MSB account-scoped storage and session-boundary checks: OK");
