@@ -8,6 +8,10 @@ const endMarker = "const readDeletionQueue";
 const end = app.indexOf(endMarker, start);
 assert.ok(start >= 0 && end > start, "Deben existir los helpers de almacenamiento aislado por cuenta");
 const helpers = app.slice(start, end);
+const wrapperStart = app.indexOf("const localStorageKey = (key) =>");
+const wrapperEnd = app.indexOf("// No cargar datos académicos globales antes de identificar la cuenta.", wrapperStart);
+assert.ok(wrapperStart >= 0 && wrapperEnd > wrapperStart, "Los accesores generales deben delegar en el almacenamiento aislado");
+const wrappers = app.slice(wrapperStart, wrapperEnd);
 
 function makeStorage(initial = {}) {
   const values = new Map(Object.entries(initial));
@@ -22,21 +26,30 @@ const storage = makeStorage();
 const api = vm.runInNewContext(`(() => {
   const localStorage = storage;
   ${helpers}
-  return { accountScopedKeys, localStorageKeyForUser, readForUser, writeForUser };
+  let cloudUser = { id: "user-A" };
+  ${wrappers}
+  return { accountScopedKeys, localStorageKeyForUser, readForUser, writeForUser, read, write, setUser(userId) { cloudUser = userId ? { id: userId } : null; } };
 })()`, { storage });
 
 assert.equal(api.localStorageKeyForUser("msb_tasks", "user-A"), "msb_tasks::user-A");
 assert.equal(api.localStorageKeyForUser("msb_tasks", "user-B"), "msb_tasks::user-B");
 assert.equal(api.localStorageKeyForUser("msb_theme", "user-A"), "msb_theme", "Las preferencias globales no deben cambiar de clave");
 
-api.writeForUser("msb_tasks", [{ client_uid: "task-A", title: "Cuenta A" }], "user-A");
-api.writeForUser("msb_tasks", [{ client_uid: "task-B", title: "Cuenta B" }], "user-B");
-assert.equal(api.readForUser("msb_tasks", [], "user-A")[0].client_uid, "task-A");
-assert.equal(api.readForUser("msb_tasks", [], "user-B")[0].client_uid, "task-B");
-assert.deepEqual(Array.from(api.readForUser("msb_tasks", [], null)), [], "Una sesión cerrada no debe leer tareas privadas");
-api.writeForUser("msb_tasks", [{ client_uid: "anonymous" }], null);
-assert.deepEqual(Array.from(api.readForUser("msb_tasks", [], "user-A"), x => x.client_uid), ["task-A"], "Una escritura sin sesión no debe contaminar la cuenta A");
-assert.deepEqual(Array.from(api.readForUser("msb_tasks", [], "user-B"), x => x.client_uid), ["task-B"], "Una escritura sin sesión no debe contaminar la cuenta B");
+api.write("msb_tasks", [{ client_uid: "task-A", title: "Cuenta A" }]);
+api.setUser("user-B");
+api.write("msb_tasks", [{ client_uid: "task-B", title: "Cuenta B" }]);
+assert.equal(api.read("msb_tasks", [])[0].client_uid, "task-B");
+api.setUser("user-A");
+assert.equal(api.read("msb_tasks", [])[0].client_uid, "task-A");
+api.setUser("user-B");
+assert.equal(api.read("msb_tasks", [])[0].client_uid, "task-B");
+assert.deepEqual(Array.from(api.read("msb_tasks", [])), [], "Una sesión cerrada no debe leer tareas privadas");
+api.setUser(null);
+api.write("msb_tasks", [{ client_uid: "anonymous" }]);
+api.setUser("user-A");
+assert.deepEqual(Array.from(api.read("msb_tasks", []), x => x.client_uid), ["task-A"], "Una escritura sin sesión no debe contaminar la cuenta A");
+api.setUser("user-B");
+assert.deepEqual(Array.from(api.read("msb_tasks", []), x => x.client_uid), ["task-B"], "Una escritura sin sesión no debe contaminar la cuenta B");
 
 const snapshot = storage.snapshot();
 assert.ok(snapshot["msb_tasks::user-A"]);
