@@ -224,4 +224,9 @@ assert.ok(app.includes("if(!writeForUser('msb_file_library',docs,saveOwner))"), 
  assert.ok(app.includes("t.due_time||t.dueTime].filter(Boolean).join(' · ')"));
  assert.ok(app.includes('"taskDueTime"'));
 
+
+ for (const id of ["taskDueTime","taskType","masterDestination","existingAudio","cloudFullName","cloudPassword","cloudPasswordConfirm","recoveryPassword","recoveryPasswordConfirm","profileFullName"]) {
+   assert.ok(app.includes('"'+id+'"'), "El cambio de cuenta debe limpiar "+id);
+ }
+
 console.log("MSB account-scoped storage and session-boundary checks: OK");
