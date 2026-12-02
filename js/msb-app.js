@@ -969,7 +969,7 @@ function renderTasks(){
  tasks.forEach(t=>{let d=document.createElement('div');d.className='task'+(t.done?' done':'');
  let pick=document.createElement('input');pick.type='checkbox';pick.className='task-select';pick.checked=selectedTaskIds.has(String(t.id));pick.setAttribute('aria-label','Seleccionar '+t.name);pick.onchange=()=>{if(pick.checked)selectedTaskIds.add(String(t.id));else selectedTaskIds.delete(String(t.id));updateTaskSelectionUI()};
  let c=document.createElement('input');c.type='checkbox';c.checked=!!t.done;c.setAttribute('aria-label',t.done?'Marcar como pendiente':'Marcar como completada');c.onchange=()=>{const previousDone=!!t.done,previousCompletedAt=t.completedAt??null,next=c.checked;t.done=next;t.completedAt=next?new Date().toISOString():null;if(!write('msb_tasks',tasks)){t.done=previousDone;t.completedAt=previousCompletedAt;c.checked=previousDone;return;}renderTasks();if(cloudUser){cloudMessage('Guardando estado de la tarea…');scheduleCloudSync(350)}else cloudMessage('Cambio guardado en este dispositivo. Inicia sesión para compartirlo.');};
- let box=document.createElement('div');box.style.flex='1';let name=document.createElement('div');name.className='taskname';name.textContent=t.name;let meta=document.createElement('div');meta.className='muted small';meta.textContent=[t.subject,t.type,t.date].filter(Boolean).join(' · ');box.append(name,meta);
+ let box=document.createElement('div');box.style.flex='1';let name=document.createElement('div');name.className='taskname';name.textContent=t.name;let meta=document.createElement('div');meta.className='muted small';meta.textContent=[t.subject,t.type,t.date,t.due_time||t.dueTime].filter(Boolean).join(' · ');box.append(name,meta);if(t.description){let detail=document.createElement('div');detail.className='muted small';detail.textContent=t.description;box.append(detail);}
  if(t.evidenceName){let ev=document.createElement('div');ev.className='muted small';ev.textContent='📎 '+t.evidenceName;box.append(ev)}
  if(t.evidence){let view=document.createElement('button');view.className='secondary';view.textContent='Ver captura';view.style.marginTop='6px';view.onclick=()=>{if(!/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(String(t.evidence)))return msbAlert('La evidencia guardada no es una imagen válida.');let w=window.open('','_blank','noopener');if(w){const img=w.document.createElement('img');img.style.cssText='max-width:100%;height:auto';img.src=t.evidence;w.document.body.append(img);w.document.title='Evidencia de tarea'}};box.append(view)}
  let del=document.createElement('button');del.className='danger';del.textContent='Eliminar';del.title='Eliminar tarea';const deleteOwnerId=cloudUser?.id||null,deleteGeneration=msbAccountContextGeneration;del.onclick=async()=>{if(!await msbConfirm('¿Eliminar definitivamente esta tarea de todos tus dispositivos?'))return;if(deleteGeneration!==msbAccountContextGeneration||(cloudUser?.id||null)!==deleteOwnerId||!tasks.includes(t))return;const previousQueue=readDeletionQueue(deleteOwnerId),tombstones=previousQueue.slice();if(t.cloudId||t.client_uid)tombstones.push({cloudId:t.cloudId||null,client_uid:t.client_uid||null});if(!writeDeletionQueue(tombstones,deleteOwnerId))return;const remaining=tasks.filter(x=>x!==t);if(!writeForUser('msb_tasks',remaining,deleteOwnerId)){writeDeletionQueue(previousQueue,deleteOwnerId);return;}tasks=remaining;selectedTaskIds.delete(String(t.id));renderTasks();if(deleteOwnerId){await cloudSyncAll();}else cloudMessage('Tarea eliminada de este dispositivo. Se borrará de la nube al volver a conectarte.')};d.append(pick,c,box,del);$('taskList').append(d)});
@@ -2040,24 +2040,27 @@ $("analyzeImage").addEventListener("click", async ()=>{
   }
 });
 function escapeOcrHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+let msbOcrReviewContext=null;
 function renderOcrTaskReview(items){
+  msbOcrReviewContext={ownerId:cloudUser?.id||null,generation:msbAccountContextGeneration};
   const host=$("ocrTaskList");
   if(!items.length){host.innerHTML='<p class="notice">No se identificaron actividades claras. Revisa el texto reconocido o intenta con una captura más nítida.</p>';return;}
-  host.innerHTML='<p class="muted small">Separa cada actividad. Desmarca las que no quieras guardar.</p>'+items.map((t,i)=>`<div class="card" style="margin:10px 0;padding:12px"><label><input type="checkbox" class="ocr-include" data-i="${i}" checked> Incluir actividad ${i+1}</label><label>Actividad</label><input class="ocr-title" data-i="${i}" value="${escapeOcrHtml(t.title)}"><div class="grid"><div><label>Materia</label><input class="ocr-subject" data-i="${i}" value="${escapeOcrHtml(t.subject)}" placeholder="Sin identificar"></div><div><label>Fecha límite</label><input type="date" class="ocr-date" data-i="${i}" value="${escapeOcrHtml(t.due_date)}"></div></div><div class="grid"><div><label>Tipo</label><select class="ocr-type" data-i="${i}">${["Tarea","Examen","Trabajo","Lectura","Personal"].map(x=>`<option ${t.task_type===x?'selected':''}>${x}</option>`).join('')}</select></div><div><label>Hora (si aparece)</label><input class="ocr-time" data-i="${i}" type="time" value="${escapeOcrHtml(t.due_time)}"></div></div>${t.description?`<p class="muted small">${escapeOcrHtml(t.description)}</p>`:''}${t.needs_review?'<p class="notice">Revisar: hay datos incompletos o dudosos.</p>':''}</div>`).join('');
+  host.innerHTML='<p class="muted small">Separa cada actividad. Desmarca las que no quieras guardar.</p>'+items.map((t,i)=>`<div class="card" data-description="${escapeOcrHtml(t.description||"")}" data-needs-review="${t.needs_review?"true":"false"}" style="margin:10px 0;padding:12px"><label><input type="checkbox" class="ocr-include" data-i="${i}" checked> Incluir actividad ${i+1}</label><label>Actividad</label><input class="ocr-title" data-i="${i}" value="${escapeOcrHtml(t.title)}"><div class="grid"><div><label>Materia</label><input class="ocr-subject" data-i="${i}" value="${escapeOcrHtml(t.subject)}" placeholder="Sin identificar"></div><div><label>Fecha límite</label><input type="date" class="ocr-date" data-i="${i}" value="${escapeOcrHtml(t.due_date)}"></div></div><div class="grid"><div><label>Tipo</label><select class="ocr-type" data-i="${i}">${["Tarea","Examen","Trabajo","Lectura","Personal"].map(x=>`<option ${t.task_type===x?'selected':''}>${x}</option>`).join('')}</select></div><div><label>Hora (si aparece)</label><input class="ocr-time" data-i="${i}" type="time" value="${escapeOcrHtml(t.due_time)}"></div></div>${t.description?`<p class="muted small">${escapeOcrHtml(t.description)}</p>`:''}${t.needs_review?'<p class="notice">Revisar: hay datos incompletos o dudosos.</p>':''}</div>`).join('');
 }
 $("saveOcrTask").addEventListener("click", ()=>{
+  if(!msbOcrReviewContext||msbOcrReviewContext.generation!==msbAccountContextGeneration||msbOcrReviewContext.ownerId!==(cloudUser?.id||null)){ $("ocrReview").classList.add("hidden");msbOcrReviewContext=null;return msbAlert("La sesión cambió mientras revisabas la captura. Vuelve a analizarla para guardar en la cuenta correcta.");}
   const cards=[...$("ocrTaskList").querySelectorAll(".card")];
   const selected=cards.filter(card=>card.querySelector(".ocr-include")?.checked);
   if(!selected.length)return msbAlert("Selecciona al menos una actividad para guardar.");
   const newTasks=[];
   selected.forEach((card,i)=>{
     const name=card.querySelector(".ocr-title")?.value.trim(); if(!name)return;
-    newTasks.push({id:Date.now()+i,client_uid:crypto.randomUUID?crypto.randomUUID():("msb-"+Date.now()+"-"+i),name,subject:card.querySelector(".ocr-subject")?.value.trim()||"",date:card.querySelector(".ocr-date")?.value||"",type:card.querySelector(".ocr-type")?.value||"Tarea",done:false,evidence:ocrEvidenceData,evidenceName:ocrSelectedFile?.name||"captura-analizada"});
+    newTasks.push({id:Date.now()+i,client_uid:crypto.randomUUID?crypto.randomUUID():("msb-"+Date.now()+"-"+i),name,subject:card.querySelector(".ocr-subject")?.value.trim()||"",date:card.querySelector(".ocr-date")?.value||"",due_time:card.querySelector(".ocr-time")?.value||"",description:card.dataset.description||"",needs_review:card.dataset.needsReview==="true",type:card.querySelector(".ocr-type")?.value||"Tarea",done:false,evidence:ocrEvidenceData,evidenceName:ocrSelectedFile?.name||"captura-analizada"});
   });
   if(!newTasks.length)return msbAlert("Añade un nombre a por lo menos una actividad.");
   const previousTasks=tasks.slice();tasks.unshift(...newTasks);if(!write("msb_tasks",tasks)){tasks=previousTasks;renderTasks();return;}renderTasks();scheduleCloudSync(100);
   $("ocrImage").value=""; $("ocrPreview").textContent="Imagen procesada. Puedes subir otra captura.";
-  $("ocrReview").classList.add("hidden"); ocrSelectedFile=null; ocrEvidenceData=null;
+  $("ocrReview").classList.add("hidden"); msbOcrReviewContext=null;ocrSelectedFile=null; ocrEvidenceData=null;
   msbAlert(newTasks.length+" actividad(es) guardada(s) en tus pendientes. Se sincronizarán automáticamente cuando tengas conexión.");
 });
 
@@ -2318,39 +2321,40 @@ async function getMSBOriginal(id){
 }
 function loadExternalScript(src,test){return new Promise((resolve,reject)=>{if(test())return resolve();const old=document.querySelector('script[data-msb-lib="'+src+'"]');if(old){old.addEventListener('load',resolve,{once:true});old.addEventListener('error',()=>reject(new Error('No se pudo cargar el lector de documentos.')),{once:true});return;}const sc=document.createElement('script');sc.src=src;sc.async=true;sc.dataset.msbLib=src;sc.onload=resolve;sc.onerror=()=>reject(new Error('No se pudo cargar el lector necesario. Revisa tu conexión.'));document.head.append(sc);});}
 async function extractMSBFile(file){
- const MAX_FILE_BYTES=25*1024*1024;
- if(file.size>MAX_FILE_BYTES)throw new Error('El archivo '+file.name+' supera el límite de 25 MB por archivo.');
- const ext=(file.name.split('.').pop()||'').toLowerCase();
- if(file.type.startsWith('image/')){
-  const data=await new Promise((resolve,reject)=>{
-   const url=URL.createObjectURL(file),img=new Image();
-   img.onload=()=>{try{const scale=Math.min(1,2400/Math.max(img.width,img.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);URL.revokeObjectURL(url);resolve(canvas.toDataURL('image/jpeg',.84));}catch(e){URL.revokeObjectURL(url);reject(e)}};
-   img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('No se pudo leer la imagen.'))};img.src=url;
-  });
-  return {text:'',image:data,kind:'Imagen'};
- }
- if(ext==='txt'||ext==='md'||ext==='csv'||ext==='rtf'){return {text:(await file.text()).slice(0,90000),kind:ext.toUpperCase()};}
- if(ext==='pdf'){
-  await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',()=>!!window.pdfjsLib);window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-  const pdf=await window.pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;let out=[];
-  for(let n=1;n<=Math.min(pdf.numPages,35);n++){const page=await pdf.getPage(n),content=await page.getTextContent();out.push('\n[Página '+n+']\n'+content.items.map(x=>x.str).join(' '));}
-  return {text:out.join('\n').slice(0,90000),kind:'PDF',pages:pdf.numPages,partial:pdf.numPages>35};
- }
- if(ext==='docx'){
-  await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js',()=>!!window.mammoth);
-  const r=await window.mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});return {text:r.value.slice(0,90000),kind:'Word'};
- }
- if(ext==='xlsx'||ext==='xls'||ext==='pptx'){
-  await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',()=>!!window.JSZip);
-  if(ext==='xlsx'||ext==='xls'){
-   await loadExternalScript('https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',()=>!!window.XLSX);
-   const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});return {text:wb.SheetNames.map(n=>'[Hoja: '+n+']\n'+XLSX.utils.sheet_to_csv(wb.Sheets[n])).join('\n').slice(0,90000),kind:'Excel'};
+  const MAX_FILE_BYTES=25*1024*1024,MAX_TEXT_CHARS=90000;
+  if(file.size>MAX_FILE_BYTES)throw new Error('El archivo '+file.name+' supera el límite de 25 MB por archivo.');
+  const ext=(file.name.split('.').pop()||'').toLowerCase();
+  const result=(text,kind,extra={})=>({text:String(text||'').slice(0,MAX_TEXT_CHARS),kind,partial:!!extra.partial||String(text||'').length>MAX_TEXT_CHARS,...extra});
+  if(file.type.startsWith('image/')){
+   const data=await new Promise((resolve,reject)=>{
+    const url=URL.createObjectURL(file),img=new Image();
+    img.onload=()=>{try{const scale=Math.min(1,2400/Math.max(img.width,img.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));const ctx=canvas.getContext('2d');if(!ctx)throw new Error('No se pudo preparar la imagen.');ctx.drawImage(img,0,0,canvas.width,canvas.height);URL.revokeObjectURL(url);resolve(canvas.toDataURL('image/jpeg',.84));}catch(e){URL.revokeObjectURL(url);reject(e)}};
+    img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('No se pudo leer la imagen.'))};img.src=url;
+   });
+   return {text:'',image:data,kind:'Imagen'};
   }
-  const zip=await JSZip.loadAsync(await file.arrayBuffer());const names=Object.keys(zip.files).filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a,b)=>Number(a.match(/slide(\d+)/)[1])-Number(b.match(/slide(\d+)/)[1]));let slides=[];
-  for(const name of names.slice(0,50)){const xml=new DOMParser().parseFromString(await zip.files[name].async('text'),'application/xml');slides.push('[Diapositiva '+name.match(/slide(\d+)/)[1]+'] '+Array.from(xml.getElementsByTagName('a:t')).map(x=>x.textContent).join(' '));}
-  return {text:slides.join('\n').slice(0,90000),kind:'PowerPoint',partial:names.length>50};
- }
- throw new Error('Formato no compatible todavía: .'+ext+'. Puedes guardar el archivo original en la biblioteca, pero no analizarlo automáticamente.');
+  if(['txt','md','csv','rtf'].includes(ext))return result(await file.text(),ext.toUpperCase());
+  if(ext==='pdf'){
+   await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',()=>!!window.pdfjsLib);window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+   const pdf=await window.pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;let out=[];const pageLimit=Math.min(pdf.numPages,35);
+   for(let n=1;n<=pageLimit;n++){const page=await pdf.getPage(n),content=await page.getTextContent();out.push('\n[Página '+n+']\n'+content.items.map(x=>x.str).join(' '));}
+   return result(out.join('\n'),'PDF',{pages:pdf.numPages,partial:pdf.numPages>pageLimit});
+  }
+  if(ext==='docx'){
+   await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js',()=>!!window.mammoth);
+   const r=await window.mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});return result(r.value,'Word');
+  }
+  if(ext==='xlsx'||ext==='xls'||ext==='pptx'){
+   await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',()=>!!window.JSZip);
+   if(ext==='xlsx'||ext==='xls'){
+    await loadExternalScript('https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',()=>!!window.XLSX);
+    const wb=XLSX.read(await file.arrayBuffer(),{type:'array'}),text=wb.SheetNames.map(n=>'[Hoja: '+n+']\n'+XLSX.utils.sheet_to_csv(wb.Sheets[n])).join('\n');return result(text,'Excel',{sheets:wb.SheetNames.length});
+   }
+   const zip=await JSZip.loadAsync(await file.arrayBuffer()),names=Object.keys(zip.files).filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a,b)=>Number(a.match(/slide(\d+)/)[1])-Number(b.match(/slide(\d+)/)[1]));let slides=[];const slideLimit=50;
+   for(const name of names.slice(0,slideLimit)){const xml=new DOMParser().parseFromString(await zip.files[name].async('text'),'application/xml');if(xml.querySelector('parsererror'))throw new Error('Una diapositiva del PowerPoint está dañada.');slides.push('[Diapositiva '+name.match(/slide(\d+)/)[1]+'] '+Array.from(xml.getElementsByTagName('a:t')).map(x=>x.textContent).join(' '));}
+   return result(slides.join('\n'),'PowerPoint',{slides:names.length,partial:names.length>slideLimit});
+  }
+  throw new Error('Formato no compatible todavía: .'+ext+'. Puedes guardar el archivo original en la biblioteca, pero no analizarlo automáticamente.');
 }
 function renderMSBLibrary(){const host=$('masterLibrary'),libraryOwnerId=cloudUser?.id||null,libraryGeneration=msbAccountContextGeneration;const docs=read('msb_file_library',[]);$('masterLibraryCount').textContent=docs.length+' archivos';host.innerHTML='';if(!docs.length){host.textContent='Todavía no has guardado archivos.';return;}docs.forEach(doc=>{const row=document.createElement('div');row.className='library-item';const icon=document.createElement('div');icon.textContent=doc.kind==='PDF'?'📕':doc.kind==='Imagen'?'🖼️':doc.kind==='Word'?'📝':doc.kind==='PowerPoint'?'📊':doc.kind==='Excel'?'📗':'📄';const meta=document.createElement('div');meta.className='library-meta';const name=document.createElement('b');name.textContent=doc.name;const sub=document.createElement('div');sub.className='muted small';sub.textContent=[doc.kind,Math.max(1,Math.round(doc.size/1024))+' KB',doc.destinationLabel||'Biblioteca',new Date(doc.createdAt).toLocaleDateString('es-HN')].join(' · ');meta.append(name,sub);const del=document.createElement('button');del.className='danger';del.type='button';del.textContent='Quitar';del.onclick=async()=>{
  if(!await msbConfirm('¿Quitar este archivo de todos tus dispositivos?'))return;
