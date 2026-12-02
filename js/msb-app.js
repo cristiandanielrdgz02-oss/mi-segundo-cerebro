@@ -2689,7 +2689,7 @@ $('saveOriginalFiles').onclick=async()=>{
   const filesToSave=masterSelectedFiles.slice(),ownerId=cloudUser?.id||null,contextGeneration=msbAccountContextGeneration;
   const sameAccount=()=>contextGeneration===msbAccountContextGeneration&&(cloudUser?.id||null)===ownerId;
   if(!filesToSave.length)return;
-  const btn=$('saveOriginalFiles');btn.disabled=true;let docs=readForUser('msb_file_library',[],ownerId),saved=0;
+  const btn=$('saveOriginalFiles');btn.disabled=true;let saved=0;const newDocs=[];
   const savedOriginalIds=[];let libraryIndexSaved=false;
   const cleanupOrphans=async()=>{await Promise.all(savedOriginalIds.map(id=>deleteMSBOriginal(id).catch(error=>console.warn('No se pudo limpiar un original sin índice:',error))));};
   try{
@@ -2698,11 +2698,13 @@ $('saveOriginalFiles').onclick=async()=>{
     await saveMSBOriginal(file,{id,createdAt:new Date().toISOString(),owner:ownerId});
     savedOriginalIds.push(id);
     if(!sameAccount()){await cleanupOrphans();return;}
-    docs.unshift({id,client_uid:id,name:file.name,type:file.type,size:file.size,kind:file.type.startsWith('image/')?'Imagen':(file.name.split('.').pop()||'Archivo').toUpperCase(),destination:'library',destinationLabel:'Biblioteca',createdAt:new Date().toISOString(),owner:ownerId});
+    newDocs.unshift({id,client_uid:id,name:file.name,type:file.type,size:file.size,kind:file.type.startsWith('image/')?'Imagen':(file.name.split('.').pop()||'Archivo').toUpperCase(),destination:'library',destinationLabel:'Biblioteca',createdAt:new Date().toISOString(),owner:ownerId});
     saved++;
    }
    if(!sameAccount()){await cleanupOrphans();return;}
-   if(!writeForUser('msb_file_library',docs,ownerId))throw new Error('No se pudo guardar el índice local de la Biblioteca.');
+   const latestDocs=readForUser('msb_file_library',[],ownerId),newIds=new Set(newDocs.flatMap(item=>[String(item.id),String(item.client_uid||item.id)]));
+   const mergedDocs=[...newDocs,...latestDocs.filter(item=>!newIds.has(String(item.id))&&!newIds.has(String(item.client_uid||item.id)))];
+   if(!writeForUser('msb_file_library',mergedDocs,ownerId))throw new Error('No se pudo guardar el índice local de la Biblioteca.');
    libraryIndexSaved=true;
    if(!sameAccount())return;
    renderMSBLibrary();
@@ -2722,7 +2724,7 @@ $('saveMasterContent').onclick=async()=>{
   const saveGeneration=msbAccountContextGeneration,saveOwner=cloudUser?.id||null,analysisSnapshot=masterAnalysis;
   const sameSaveContext=()=>saveGeneration===msbAccountContextGeneration&&(cloudUser?.id||null)===saveOwner&&masterAnalysis===analysisSnapshot;
   const {result,fileMeta}=analysisSnapshot,destination=$('masterDestination').value,title=$('masterTitle').value.trim()||'Material académico',subject=$('masterSubject').value.trim();
-  let docs=readForUser('msb_file_library',[],saveOwner),saved=0;
+  let saved=0;const newDocs=[];
   const savedOriginalIds=[];let libraryIndexSaved=false;
   const cleanupOrphans=async()=>{await Promise.all(savedOriginalIds.map(id=>deleteMSBOriginal(id).catch(error=>console.warn('No se pudo limpiar un original sin índice:',error))));};
   try{
@@ -2730,11 +2732,12 @@ $('saveMasterContent').onclick=async()=>{
     await saveMSBOriginal(item.file,{id:item.id,createdAt:new Date().toISOString(),owner:saveOwner});
     savedOriginalIds.push(item.id);
     if(!sameSaveContext()){await cleanupOrphans();return;}
-    docs=docs.filter(existing=>String(existing.client_uid||existing.id)!==String(item.id));
-    docs.unshift({id:item.id,client_uid:item.id,name:item.file.name,type:item.file.type,size:item.file.size,kind:item.extracted.kind,destination,destinationLabel:({library:'Biblioteca',tasks:'Pendientes',study:'Estudio',agenda:'Agenda'})[destination],createdAt:new Date().toISOString(),subject,title,owner:saveOwner});saved++;
+    newDocs.unshift({id:item.id,client_uid:item.id,name:item.file.name,type:item.file.type,size:item.file.size,kind:item.extracted.kind,destination,destinationLabel:({library:'Biblioteca',tasks:'Pendientes',study:'Estudio',agenda:'Agenda'})[destination],createdAt:new Date().toISOString(),subject,title,owner:saveOwner});saved++;
    }
    if(!sameSaveContext()){await cleanupOrphans();return;}
-   if(!writeForUser('msb_file_library',docs,saveOwner))throw new Error('No se pudo guardar el índice local de la Biblioteca.');
+   const latestDocs=readForUser('msb_file_library',[],saveOwner),newIds=new Set(newDocs.flatMap(item=>[String(item.id),String(item.client_uid||item.id)]));
+   const mergedDocs=[...newDocs,...latestDocs.filter(item=>!newIds.has(String(item.id))&&!newIds.has(String(item.client_uid||item.id)))];
+   if(!writeForUser('msb_file_library',mergedDocs,saveOwner))throw new Error('No se pudo guardar el índice local de la Biblioteca.');
    libraryIndexSaved=true;
    if(!sameSaveContext())return;
    const content=$('masterExtract').value.trim();
