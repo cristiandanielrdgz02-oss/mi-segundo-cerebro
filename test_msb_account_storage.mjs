@@ -217,4 +217,11 @@ assert.ok(app.includes("if(!writeForUser('msb_file_library',docs,saveOwner))"), 
  assert.ok(app.includes("document.querySelectorAll('#classDaysGroup input[name=\"classDays\"]')"));
  assert.ok(app.includes('document.getElementById("evidencePreview")') || app.includes('"evidencePreview"'));
 
+
+ // Manual task entry, calendar and rail must preserve the optional due time.
+ assert.ok(app.includes("due_time:$('taskDueTime').value||''"));
+ assert.ok(app.includes("time:t.due_time||t.dueTime||'Por entregar'"));
+ assert.ok(app.includes("t.due_time||t.dueTime].filter(Boolean).join(' · ')"));
+ assert.ok(app.includes('"taskDueTime"'));
+
 console.log("MSB account-scoped storage and session-boundary checks: OK");
