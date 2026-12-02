@@ -1152,7 +1152,7 @@ async function cloudSyncAcademicData(userId){
       let q=cloudClient.from('class_schedule').delete().eq('user_id',userId);
       if(item.cloudId) q=q.eq('id',item.cloudId);
       else if(item.client_uid) q=q.eq('client_uid',item.client_uid);
-      else continue;
+      else throw new Error('La eliminación pendiente de horario no tiene un identificador verificable; se conservará para revisión.');
       const {error}=await q;if(!isCurrent())return;if(error)throw error;
       // Confirmar que Supabase ya no conserva la sesión antes de retirar el tombstone.
       let verify=cloudClient.from('class_schedule').select('id').eq('user_id',userId);
@@ -3145,6 +3145,38 @@ function msbValidateBackupPayload(payload,userId,allowedKeys) {
  }
  return {ok:true,data};
 }
+function msbWriteBackupAtomically(restored,userId,allowedKeys,storage,keyForUser) {
+  if(!userId)throw new Error("No hay una cuenta identificada para restaurar el respaldo.");
+  if(!Array.isArray(allowedKeys)||!allowedKeys.length)throw new Error("El respaldo no contiene listas restaurables.");
+  if(!storage||typeof storage.getItem!=="function"||typeof storage.setItem!=="function"||typeof storage.removeItem!=="function")throw new Error("El almacenamiento local no está disponible.");
+  const resolveKey=typeof keyForUser==="function"?keyForUser:(key,id)=>key+"::"+id;
+  const writes=allowedKeys.map(key=>{
+    if(!Array.isArray(restored?.[key]))throw new Error("La lista "+key+" no es válida para restauración.");
+    const storageKey=resolveKey(key,userId);
+    return {storageKey,value:JSON.stringify(restored[key]),previous:storage.getItem(storageKey)};
+  });
+  const committed=[];
+  try{
+    for(const entry of writes){
+      storage.setItem(entry.storageKey,entry.value);
+      committed.push(entry);
+      if(storage.getItem(entry.storageKey)!==entry.value)throw new Error("La escritura local no pudo verificarse.");
+    }
+  }catch(error){
+    let rollbackFailed=false;
+    for(let i=committed.length-1;i>=0;i--){
+      const entry=committed[i];
+      try{
+        if(entry.previous===null)storage.removeItem(entry.storageKey);
+        else storage.setItem(entry.storageKey,entry.previous);
+        if(storage.getItem(entry.storageKey)!==entry.previous)rollbackFailed=true;
+      }catch{rollbackFailed=true;}
+    }
+    if(rollbackFailed)throw new Error("La restauración se interrumpió y el navegador no pudo verificar la reversión completa. Revisa los datos locales antes de volver a intentarlo.");
+    throw new Error("La restauración se canceló porque el navegador no pudo guardar todos los datos. Los cambios aplicados se revirtieron y no se confirmó la restauración.");
+  }
+  return true;
+}
 function msbBackupPendingOriginalCount(fileDocs) { return (Array.isArray(fileDocs)?fileDocs:[]).filter(doc=>!doc?.storage_path).length; }
 function msbBackupStatus(message,isError=false) {
  const el=$("msbBackupStatus");
@@ -3160,6 +3192,9 @@ async function msbReadBackupPackage(file) {
  if(!entries.length||entries.length>500)throw new Error("El paquete ZIP está vacío o contiene demasiados archivos (máximo 500).");
  let expanded=0,manifestBytes=null;
  for(const entry of entries){
+  const declaredSize=Number(entry._data?.uncompressedSize||0);
+  if(Number.isFinite(declaredSize)&&declaredSize>200*1024*1024)throw new Error("El contenido extraído supera el límite de 200 MB.");
+  if(Number.isFinite(declaredSize)&&expanded+declaredSize>200*1024*1024)throw new Error("El contenido extraído supera el límite de 200 MB.");
   const path=String(entry.unsafeOriginalName||entry.name||"");
   const normalized=path.split(String.fromCharCode(92)).join("/");
   const parts=normalized.split("/");
@@ -3170,6 +3205,7 @@ async function msbReadBackupPackage(file) {
   if(expanded>200*1024*1024)throw new Error("El contenido extraído supera el límite de 200 MB.");
   if(normalized==="msb-package.json"){
    if(manifestBytes)throw new Error("El ZIP debe contener exactamente un archivo msb-package.json en la raíz.");
+   if(Number.isFinite(declaredSize)&&declaredSize>50*1024*1024)throw new Error("El manifiesto del paquete es demasiado grande.");
    if(bytes.byteLength>50*1024*1024)throw new Error("El manifiesto del paquete es demasiado grande.");
    manifestBytes=bytes;
   }
@@ -3246,8 +3282,8 @@ $("msbBackupFile")?.addEventListener("change",async event=>{
    const current=readForUser(key,[],userId);
    restored[key]=msbMergeBackupRecords(current,validation.data[key]);
    addedCount+=restored[key].length-current.length;
-   writeForUser(key,restored[key],userId);
   }
+  msbWriteBackupAtomically(restored,userId,[...accountScopedKeys],localStorage,localStorageKeyForUser);
   if(!sameAccount())return;
   tasks=restored.msb_tasks;classes=restored.msb_classes;topics=restored.msb_topics;quizzes=restored.msb_quizzes;
   renderTasks();renderClasses();renderTopics();renderQuizList();renderMSBLibrary();
