@@ -18,6 +18,15 @@ const fileUidValidation = extended.indexOf("if(!item?.client_uid)throw new Error
 const storageRemoval = extended.indexOf("cloudClient.storage.from('msb-files').remove([storagePath])");
 assert.ok(fileUidValidation >= 0 && storageRemoval > fileUidValidation,
   "La identidad de la tombstone debe validarse antes de eliminar el original de Storage");
+const recordings = section("async function loadCloudRecordings", '$("uploadExistingAudio").addEventListener', "eliminación de grabaciones de voz");
+const recordingStorageRemoval = recordings.indexOf('cloudClient.storage.from("voice-recordings").remove([rec.file_path])');
+const recordingMetadataDeletion = recordings.indexOf('cloudClient.from("voice_recordings").delete()');
+assert.ok(recordingStorageRemoval >= 0 && recordingMetadataDeletion > recordingStorageRemoval,
+  "La eliminación debe retirar primero el objeto de Storage y conservar metadatos si falla");
+assert.ok(recordings.includes('.eq("user_id",userId)'),
+  "La eliminación de metadatos debe usar el usuario capturado al cargar la lista, no el usuario global actual");
+assert.ok(recordings.includes("if(!isCurrent())return"),
+  "La eliminación debe detenerse si cambia la cuenta durante la confirmación o las operaciones remotas");
 const academic = section("async function cloudSyncAcademicData(userId)", "async function cloudSyncExtendedData(userId)", "eliminación académica");
 assert.match(academic, /else throw new Error\(["']La eliminación pendiente de horario no tiene un identificador verificable/,
   "Una tombstone de horario sin ID no debe descartarse silenciosamente");
