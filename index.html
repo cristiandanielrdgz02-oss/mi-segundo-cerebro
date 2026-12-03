@@ -3104,6 +3104,14 @@ async function saveMSBOriginal(file,meta){const db=await openMSBFileDB();return 
 async function deleteMSBOriginal(id){const db=await openMSBFileDB();return new Promise((resolve,reject)=>{const tx=db.transaction(MSB_FILE_STORE,'readwrite');tx.objectStore(MSB_FILE_STORE).delete(id);tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();reject(tx.error)};});}
 async function getMSBOriginal(id){const db=await openMSBFileDB();return new Promise((resolve,reject)=>{const tx=db.transaction(MSB_FILE_STORE,'readonly');const req=tx.objectStore(MSB_FILE_STORE).get(id);req.onsuccess=()=>{db.close();resolve(req.result||null)};req.onerror=()=>{db.close();reject(req.error||new Error('No se pudo leer el archivo local.'))};});}
 function loadExternalScript(src,test){return new Promise((resolve,reject)=>{if(test())return resolve();const old=document.querySelector('script[data-msb-lib="'+src+'"]');if(old){old.addEventListener('load',resolve,{once:true});old.addEventListener('error',()=>reject(new Error('No se pudo cargar el lector de documentos.')),{once:true});return;}const sc=document.createElement('script');sc.src=src;sc.async=true;sc.dataset.msbLib=src;sc.onload=resolve;sc.onerror=()=>reject(new Error('No se pudo cargar el lector necesario. Revisa tu conexión.'));document.head.append(sc);});}
+function msbFilterFilesWithinSizeLimit(files,maxBytes=25*1024*1024) {
+ const accepted=[],oversized=[];
+ for(const file of Array.from(files||[])){
+  if(!file||!Number.isFinite(file.size)||file.size<0||file.size>maxBytes)oversized.push(file);
+  else accepted.push(file);
+ }
+ return {accepted,oversized};
+}
 async function extractMSBFile(file){
  const MAX_FILE_BYTES=25*1024*1024;
  if(file.size>MAX_FILE_BYTES)throw new Error('El archivo '+file.name+' supera el límite de 25 MB por archivo.');
@@ -3285,7 +3293,13 @@ $("msbProtectStorage")?.addEventListener("click",async()=>{
  finally{button.disabled=false;}
 });
 function msbMergeSelectedFiles(incoming){
- const add=Array.from(incoming||[]);if(!add.length)return;
+ const {accepted:add,oversized}=msbFilterFilesWithinSizeLimit(incoming);
+ if(oversized.length){
+  const names=oversized.slice(0,3).map(file=>file?.name||'archivo sin nombre').join(' · ');
+  const more=oversized.length>3?' y '+(oversized.length-3)+' más':'';
+  $('masterStatus').textContent='No se añadieron '+names+more+'; el máximo es 25 MiB por archivo.';
+ }
+ if(!add.length)return;
  const key=f=>[f.name,f.size,f.lastModified].join('|');const map=new Map(masterSelectedFiles.map(f=>[key(f),f]));add.forEach(f=>map.set(key(f),f));masterSelectedFiles=Array.from(map.values());
  $('masterFileInfo').textContent=masterSelectedFiles.length?masterSelectedFiles.length+' archivo(s): '+masterSelectedFiles.map(f=>f.name).join(' · '):'Aún no has seleccionado archivos.';
  $('analyzeMasterFiles').disabled=!masterSelectedFiles.length;$('saveOriginalFiles').disabled=!masterSelectedFiles.length;
