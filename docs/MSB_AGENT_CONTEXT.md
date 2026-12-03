@@ -61,3 +61,12 @@ MSB (Mi Segundo Cerebro) es una aplicación web de organización académica y pe
 
 ## Estado y límites
 Este documento es contexto operativo compartido dentro del repositorio, no una configuración que se haya insertado dentro de cada complemento de ChatGPT. Las herramientas deben consultarlo cuando sea relevante. Mantenerlo actualizado a partir de evidencia nueva; si hay conflicto, prevalecen el código, la configuración viva y los resultados recientes verificados.
+
+## Hallazgos de auditoría 2026-12-03
+- Supabase reporta 17 tablas públicas; las 17 tienen RLS habilitado. Dos tablas de telemetría no tienen policies y tampoco grants directos a anon/authenticated, lo que parece deliberado para acceso exclusivo del Worker con service role. No añadir policies de cliente a esas tablas.
+- Las tablas principales con policies usan auth.uid() para restringir propiedad; esto es evidencia estática de configuración, no prueba de aislamiento entre dos sesiones reales.
+- Supabase Security Advisor señala dos funciones SECURITY DEFINER ejecutables por authenticated: msb_reserve_ai_usage y msb_finish_ai_usage. Son RPC esperadas del flujo de consumo de IA; revisar sus definiciones, ownership, search_path, validación auth.uid() y argumentos antes de revocar permisos. No revocar a ciegas porque podría romper el consumo de IA.
+- Supabase Auth tiene desactivada la protección de contraseñas filtradas (advertencia del plan/configuración; habilitar cuando el plan lo permita).
+- Historial remoto de Supabase: 13 migraciones aplicadas. En GitHub solo hay 2 archivos de migración en supabase/migrations; faltan 11 archivos de historial para reproducibilidad. No reconstruir ni volver a aplicar migraciones en producción sin recuperar el SQL exacto y reconciliar versiones.
+- Auditoría de eliminación de cuentas: el inventario del Worker ahora cubre las 17 tablas públicas y ambos buckets privados; la identidad Auth se elimina al final. Se añadió una prueba estática que compara el inventario con el esquema observado. Falta ejecutar el flujo con una cuenta sintética en entorno aislado.
+- Browser en modo Chat solo permite leer pestañas abiertas; no permite conducir un navegador ni ejecutar flujos autenticados aquí. La vista previa Pages existe, pero el lector web no pudo acceder al contenido. Las pruebas reales de navegador y aislamiento multiusuario siguen pendientes.
