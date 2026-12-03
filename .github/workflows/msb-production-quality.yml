@@ -1,7 +1,7 @@
 name: MSB production quality
 on:
   push:
-    branches: [main, "fix/production-pwa-updates-2026-12-01", "chore/ponytail-simplify-2026-12-03"]
+    branches: [main, "fix/production-pwa-updates-2026-12-01", "chore/ponytail-simplify-2026-12-03", "chore/msb-audit-control-plane-2026-12-03"]
   pull_request:
     branches: [main]
 jobs:
@@ -30,3 +30,5 @@ jobs:
         run: node test_msb_sync_merge.mjs
       - name: Check deletion queue tombstone retention
         run: node test_msb_delete_queue.mjs
+      - name: Validate centralized audit registry
+        run: node test_msb_audit_registry.mjs
