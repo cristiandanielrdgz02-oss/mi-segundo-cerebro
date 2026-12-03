@@ -23,7 +23,7 @@
       "category": "integrity-recovery",
       "title": "Once migraciones remotas sin archivo SQL en el repositorio",
       "severity": "high",
-      "description": "El historial remoto contiene 13 migraciones aplicadas. El repositorio contiene 2 archivos SQL cuyos timestamps no coinciden con las versiones remotas. Sus nombres son candidatos a corresponder a dos migraciones, pero no se ha probado equivalencia de contenido; ninguna versión remota está mapeada todavía a un archivo exacto.",
+      "description": "El historial remoto contiene 13 migraciones. El repositorio conserva 2 SQL con timestamps diferentes. Sus nombres sugieren dos candidatos, pero la función viva msb_admin_dashboard_metrics no coincide con ninguno: la definición actual incorpora cambios adicionales (incluye severidad warning en errors_30d). Ninguna versión remota está mapeada a un SQL idéntico.",
       "evidence": [
         {
           "type": "supabase-migration-history",
@@ -36,12 +36,20 @@
         {
           "type": "schema-catalog-snapshot",
           "detail": "Inventario de catálogo capturado en supabase/recovery/production_schema_manifest_2026-12-03.json; 17 tablas, 118 columnas, 70 constraints, 50 índices, 21 políticas, 7 funciones, 3 triggers"
+        },
+        {
+          "type": "live-function-comparison",
+          "detail": "Comparación del cuerpo normalizado de msb_admin_dashboard_metrics contra ambos SQL locales: ninguno coincide exactamente; la versión viva incluye warning en errors_30d."
+        },
+        {
+          "type": "catalog-ddl-snapshot",
+          "detail": "Snapshot DDL generado desde catálogos: 17 tablas, 70 constraints, 27 índices no asociados a constraints, 21 políticas, 7 funciones, 3 triggers públicos, trigger Auth y 4 políticas Storage."
         }
       ],
-      "root_cause": "No determinada; el historial remoto conserva versiones/nombres pero no el contenido SQL original. Dos archivos del repositorio son candidatos por nombre, pero no se ha demostrado que reproduzcan las versiones remotas.",
-      "proposed_solution": "Buscar los SQL exactos en ramas, historial, artefactos y respaldos. Si no se recuperan, construir una baseline nueva desde un snapshot DDL completo y verificado, en entorno Supabase aislado, sin recrear ni reaplicar SQL a ciegas.",
+      "root_cause": "No determinada; el historial remoto conserva versiones y nombres pero no los contenidos originales. Los SQL locales son candidatos nominales, no equivalencias demostradas.",
+      "proposed_solution": "Recuperar SQL originales de otras fuentes; en paralelo conservar snapshot DDL derivado del catálogo vivo y probarlo en un entorno limpio Supabase-compatible. No reescribir historial remoto ni aplicar reconstrucciones a producción.",
       "status": "open",
-      "verification_test": "Mapear cada versión remota a SQL exacto o marcarla formalmente como irrecuperable; reconstruir en entorno limpio compatible con Supabase y comparar catálogo, RLS, grants, funciones, triggers, Storage y restauración con datos sintéticos.",
+      "verification_test": "Comparar todas las migraciones con SQL exacto; ejecutar snapshot en Supabase aislado; verificar diff de catálogo, RLS, grants, Auth trigger, Storage y restauración sintética.",
       "owner": "engineering",
       "cost_impact": "Ninguno hasta decidir estrategia."
     },
