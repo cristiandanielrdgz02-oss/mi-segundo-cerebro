@@ -886,7 +886,8 @@ async function listStoragePaths(base, headers, bucket, prefix, depth = 0) {
     }, AUTH_TIMEOUT_MS);
     if (!response.ok) throw new Error("HTTP " + response.status);
     const items = await response.json();
-    if (!Array.isArray(items) || !items.length) break;
+    if (!Array.isArray(items)) throw new Error("Invalid Storage listing response");
+    if (!items.length) break;
     for (const item of items) {
       if (!item?.name) continue;
       const full = prefix + "/" + item.name;
