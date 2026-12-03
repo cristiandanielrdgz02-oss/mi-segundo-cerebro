@@ -2,6 +2,7 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 
 const worker = fs.readFileSync(new URL("./workers/msb-ai-api/worker.js", import.meta.url), "utf8");
+assert.ok(worker.includes('if (depth > 6) throw new Error("Storage folder nesting exceeds the safe deletion limit")'), "No debe declarar éxito si la profundidad supera el límite de borrado");
 
 assert.ok(worker.includes('const APP_ORIGIN = "https://mi-segundo-cerebro-2e2.pages.dev"'), "CORS debe reconocer el origen de producción exacto");
 assert.ok(worker.includes('u.protocol !== "https:" || u.port || u.username || u.password'), "Los previews permitidos deben usar HTTPS y no aceptar puertos ni credenciales");
