@@ -321,7 +321,8 @@
       "auth_users_trigger": 1,
       "storage_object_policies": 4,
       "table_acl_objects": 17,
-      "function_acl_objects": 7
+      "function_acl_objects": 7,
+      "project_event_triggers": 1
     },
     "schema_usage": [
       {
@@ -769,13 +770,14 @@
     ],
     "status": "review_required_not_applied",
     "omissions": [
-      "Supabase-managed schemas and event triggers",
       "extension installation/version pinning",
       "bucket creation/configuration and objects/data",
-      "full remote migration replay"
+      "full remote migration replay",
+      "Supabase-managed event triggers; project-owned ensure_rls event trigger is included"
     ],
     "warnings": [
       "Broad anon table grants are present on some public tables; RLS policies currently limit direct data access. Review separately in security phase."
-    ]
+    ],
+    "included_event_trigger": "ensure_rls ON ddl_command_end WHEN TAG IN (CREATE TABLE, CREATE TABLE AS, SELECT INTO)"
   }
 }
