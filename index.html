@@ -1044,8 +1044,10 @@ function msbQueueVoiceUploadCleanup(userId,path){
 }
 async function msbCleanupVoiceUpload(userId,path,contextGeneration){
   if(cloudUser?.id!==userId||msbAccountContextGeneration!==contextGeneration){msbQueueVoiceUploadCleanup(userId,path);return;}
-  const {error}=await cloudClient.storage.from("voice-recordings").remove([path]);
-  if(error)msbQueueVoiceUploadCleanup(userId,path);
+  try{
+    const {error}=await cloudClient.storage.from("voice-recordings").remove([path]);
+    if(error)msbQueueVoiceUploadCleanup(userId,path);
+  }catch{msbQueueVoiceUploadCleanup(userId,path);}
 }
 const readDeletionQueue = (userId = cloudUser?.id) => readForUser("msb_task_deletions", [], userId);
 const writeDeletionQueue = (items, userId = cloudUser?.id) => writeForUser("msb_task_deletions", items, userId);
