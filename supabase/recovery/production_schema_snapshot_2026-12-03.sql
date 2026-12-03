@@ -171,10 +171,8 @@ ALTER TABLE public.study_topics ADD CONSTRAINT study_topics_progress_check CHECK
 ALTER TABLE public.voice_recordings ADD CONSTRAINT voice_recordings_owner_path_ck CHECK (split_part(file_path, '/'::text, 1) = user_id::text);
 ALTER TABLE public.attachments ADD CONSTRAINT attachments_task_id_fkey FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE;
 ALTER TABLE public.attachments ADD CONSTRAINT attachments_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-ALTER TABLE public.attachments ADD CONSTRAINT attachments_user_task_owner_fk FOREIGN KEY (user_id, task_id) REFERENCES tasks(user_id, id) ON DELETE CASCADE;
 ALTER TABLE public.class_schedule ADD CONSTRAINT class_schedule_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES subjects(id) ON DELETE SET NULL;
 ALTER TABLE public.class_schedule ADD CONSTRAINT class_schedule_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-ALTER TABLE public.class_schedule ADD CONSTRAINT class_schedule_user_subject_owner_fk FOREIGN KEY (user_id, subject_id) REFERENCES subjects(user_id, id) ON DELETE SET NULL (subject_id);
 ALTER TABLE public.msb_admins ADD CONSTRAINT msb_admins_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 ALTER TABLE public.msb_ai_usage_events ADD CONSTRAINT msb_ai_usage_events_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 ALTER TABLE public.msb_files ADD CONSTRAINT msb_files_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
@@ -187,14 +185,11 @@ ALTER TABLE public.msb_voice_transcripts ADD CONSTRAINT msb_voice_transcripts_us
 ALTER TABLE public.profiles ADD CONSTRAINT profiles_id_fkey FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE;
 ALTER TABLE public.study_sessions ADD CONSTRAINT study_sessions_topic_id_fkey FOREIGN KEY (topic_id) REFERENCES study_topics(id) ON DELETE SET NULL;
 ALTER TABLE public.study_sessions ADD CONSTRAINT study_sessions_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-ALTER TABLE public.study_sessions ADD CONSTRAINT study_sessions_user_topic_owner_fk FOREIGN KEY (user_id, topic_id) REFERENCES study_topics(user_id, id) ON DELETE SET NULL (topic_id);
 ALTER TABLE public.study_topics ADD CONSTRAINT study_topics_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES subjects(id) ON DELETE SET NULL;
 ALTER TABLE public.study_topics ADD CONSTRAINT study_topics_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-ALTER TABLE public.study_topics ADD CONSTRAINT study_topics_user_subject_owner_fk FOREIGN KEY (user_id, subject_id) REFERENCES subjects(user_id, id) ON DELETE SET NULL (subject_id);
 ALTER TABLE public.subjects ADD CONSTRAINT subjects_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 ALTER TABLE public.tasks ADD CONSTRAINT tasks_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES subjects(id) ON DELETE SET NULL;
 ALTER TABLE public.tasks ADD CONSTRAINT tasks_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-ALTER TABLE public.tasks ADD CONSTRAINT tasks_user_subject_owner_fk FOREIGN KEY (user_id, subject_id) REFERENCES subjects(user_id, id) ON DELETE SET NULL (subject_id);
 ALTER TABLE public.voice_recordings ADD CONSTRAINT voice_recordings_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 -- 27 non-constraint indexes
 CREATE INDEX attachments_task_id_idx ON public.attachments USING btree (task_id);
@@ -224,6 +219,12 @@ CREATE UNIQUE INDEX tasks_user_client_uid_uidx ON public.tasks USING btree (user
 CREATE UNIQUE INDEX tasks_user_id_id_uq ON public.tasks USING btree (user_id, id);
 CREATE INDEX tasks_user_subject_idx ON public.tasks USING btree (user_id, subject_id);
 CREATE INDEX voice_recordings_user_id_idx ON public.voice_recordings USING btree (user_id);
+-- Composite ownership foreign keys follow creation of their referenced unique indexes.
+ALTER TABLE public.attachments ADD CONSTRAINT attachments_user_task_owner_fk FOREIGN KEY (user_id, task_id) REFERENCES tasks(user_id, id) ON DELETE CASCADE;
+ALTER TABLE public.class_schedule ADD CONSTRAINT class_schedule_user_subject_owner_fk FOREIGN KEY (user_id, subject_id) REFERENCES subjects(user_id, id) ON DELETE SET NULL (subject_id);
+ALTER TABLE public.study_sessions ADD CONSTRAINT study_sessions_user_topic_owner_fk FOREIGN KEY (user_id, topic_id) REFERENCES study_topics(user_id, id) ON DELETE SET NULL (topic_id);
+ALTER TABLE public.study_topics ADD CONSTRAINT study_topics_user_subject_owner_fk FOREIGN KEY (user_id, subject_id) REFERENCES subjects(user_id, id) ON DELETE SET NULL (subject_id);
+ALTER TABLE public.tasks ADD CONSTRAINT tasks_user_subject_owner_fk FOREIGN KEY (user_id, subject_id) REFERENCES subjects(user_id, id) ON DELETE SET NULL (subject_id);
 -- Enable RLS on all 17 tables
 ALTER TABLE public.attachments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.class_schedule ENABLE ROW LEVEL SECURITY;
