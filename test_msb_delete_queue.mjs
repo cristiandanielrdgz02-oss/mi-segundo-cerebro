@@ -13,6 +13,11 @@ assert.match(tasks, /else throw new Error\(["']La eliminación pendiente no tien
   "Una tombstone de tarea sin ID no debe descartarse silenciosamente");
 assert.match(tasks, /catch\s*\(e\)\s*\{\s*if\(!isCurrent\(\)\)return;\s*remaining\.push\(item\)/,
   "La tombstone de tarea inválida debe permanecer en la cola");
+const extended = section("async function cloudSyncExtendedData(userId)", "function msbMergeAcademicRecords", "eliminación de archivos y datos extendidos");
+const fileUidValidation = extended.indexOf("if(!item?.client_uid)throw new Error(\"La eliminación pendiente de archivo no tiene un identificador verificable.\")");
+const storageRemoval = extended.indexOf("cloudClient.storage.from('msb-files').remove([storagePath])");
+assert.ok(fileUidValidation >= 0 && storageRemoval > fileUidValidation,
+  "La identidad de la tombstone debe validarse antes de eliminar el original de Storage");
 const academic = section("async function cloudSyncAcademicData(userId)", "async function cloudSyncExtendedData(userId)", "eliminación académica");
 assert.match(academic, /else throw new Error\(["']La eliminación pendiente de horario no tiene un identificador verificable/,
   "Una tombstone de horario sin ID no debe descartarse silenciosamente");
