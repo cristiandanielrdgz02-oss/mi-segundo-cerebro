@@ -3162,6 +3162,10 @@ function msbValidateBackupPayload(payload,userId,allowedKeys) {
  const data={};
  for(const key of allowedKeys){
   if(!Array.isArray(payload.data[key]))return {ok:false,error:"El respaldo no contiene una lista válida para "+key+"."};
+  for(const record of payload.data[key]){
+   if(!record||typeof record!=="object"||Array.isArray(record))return {ok:false,error:"El respaldo contiene un registro no válido en "+key+"."};
+   if(Object.prototype.hasOwnProperty.call(record,"name")&&record.name!==null&&typeof record.name!=="string")return {ok:false,error:"El respaldo contiene un nombre no válido en "+key+"."};
+  }
   data[key]=payload.data[key];
  }
  return {ok:true,data};
