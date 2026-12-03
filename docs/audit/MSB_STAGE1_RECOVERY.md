@@ -154,3 +154,11 @@ El workflow de calidad ahora ejecuta el validador del manifiesto. Este control c
 Usar el runner gratuito de GitHub Actions para ejecutar el validador estático; después revisar los resultados y reforzar pruebas de esquema. No se creó infraestructura ni se activó ningún plan de pago. La restauración real permanece bloqueada por no disponer de un runtime PostgreSQL 17/Supabase aislado sin coste adicional.
 
 **Estado:** etapa 1 abierta; artefactos consolidados y validador incorporado a CI.
+
+
+### Evidencia de CI y despliegue tras consolidar — 2026-12-03
+
+- GitHub Actions run #407 (commit `cf63eeea737a67f269fad67b5034de4eeaa5889f`): 13 controles, incluido `test_msb_schema_manifest.mjs`, todos completados correctamente.
+- GitHub Actions run #408 (commit `aa689a317935ef2a91a37723d8d440b53fa5c048`): repetición completa; 13 controles aprobados.
+- Cloudflare Pages producción: deployment `044f9e32-b5fd-4b17-9266-634f82c3d374`, commit `aa689a317935ef2a91a37723d8d440b53fa5c048`, etapa deploy finalizada con estado `success`.
+- No se aplicó el SQL de snapshot a producción. No se creó infraestructura ni se incurrió en costos adicionales.
