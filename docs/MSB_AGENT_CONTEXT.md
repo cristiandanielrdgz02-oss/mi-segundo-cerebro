@@ -1,0 +1,62 @@
+# MSB — contexto compartido para herramientas y agentes
+
+Actualizado: 2026-12-03
+
+## Objetivo y prioridades
+MSB (Mi Segundo Cerebro) es una aplicación web de organización académica y personal. La prioridad actual es desarrollar la web estable, segura, funcional y recuperable. No iniciar la etapa APK/Play Store hasta que la web cumpla los criterios de calidad acordados. Objetivo de calidad: avanzar por evidencia hacia 9/10 antes de considerar la siguiente etapa; no declarar 10/10 sin pruebas reales suficientes.
+
+## Reglas no negociables
+- No desplegar, fusionar a main ni modificar producción sin validación explícita de pruebas y revisión del cambio.
+- Trabajar en ramas/preview. Mantener datos reales y cuentas de usuarios fuera de pruebas destructivas.
+- No ejecutar borrados de cuenta, cambios destructivos de base de datos, rotación de secretos ni cambios de permisos sin autorización específica.
+- Proteger autenticación, RLS, aislamiento por usuario, privacidad de archivos, recuperación de datos, colas de eliminación y sincronización concurrente.
+- No añadir dependencias o abstracciones sin necesidad demostrable; preferir lo nativo y reutilizar lo existente (Ponytail).
+- Cada corrección debe tener una comprobación automatizada reproducible cuando sea razonable.
+- Informar siempre qué se inspeccionó, qué se modificó, qué prueba pasó/falló y qué permanece sin verificar. Nunca presentar tests estáticos como pentest o validación real de navegador.
+
+## Arquitectura conocida (verificar antes de cambiar)
+- Repositorio: cristiandanielrdgz02-oss/mi-segundo-cerebro.
+- Frontend principal: index.html; PWA: sw.js, manifest.webmanifest, manifest-test.webmanifest, _headers.
+- Backend: Cloudflare Workers (mi-segundo-cerebro y msb-ai-api).
+- Datos/Auth/Storage: Supabase project ref wgkduvgciqzbvsvwxbvo.
+- Cloudflare account ref: 6a262efa8a5d6823290cdb483e848c32.
+- Main anteriormente mostraba versión 7.3.7 y deploy conocido commit b43f3eee0e36a57674497b4bbd488b0062f4e00d. Son referencias históricas; comprobar el estado vivo antes de afirmarlas.
+- La rama security/msb-web-hardening-2026-12-02 tuvo 13 comprobaciones automatizadas exitosas en run 46951918233; no equivale a pruebas autenticadas de navegador ni a aprobación de producción.
+- Rama de simplificación actual: chore/ponytail-simplify-2026-12-03. Incluye consolidación CSS, retirada de una prueba PWA duplicada (sus aserciones permanecen en test_msb7_static.mjs) y ajuste del workflow. Validación pendiente; no integrar hasta que termine CI.
+
+## Roles por herramienta
+- GitHub: fuente de verdad del código, ramas, commits, PR, workflows, incidencias y revisiones. Inspeccionar diffs y estado CI antes de integrar.
+- Ponytail: revisión de complejidad y simplificación mínima. No quitar validaciones, controles de seguridad, accesibilidad ni recuperación.
+- Postman: contratos HTTP, colecciones, pruebas de endpoints, mocks, monitores y preparación de API para agentes. Nunca ejecutar pruebas destructivas sobre producción.
+- Supabase: esquema, migraciones, RLS, Auth, Storage, RPC, índices y consultas. Primero inspección de solo lectura; migraciones DDL solo tras revisar SQL y alcance.
+- Cloudflare: Workers, Pages, DNS/headers/rutas/configuración y observabilidad. Revisar primero; no publicar ni alterar dominios/secretos sin aprobación.
+- Cloudinary: inventario, metadata, entrega y optimización de medios. No borrar ni transformar originales sin validar referencias y copias.
+- Context7: documentación vigente de librerías y APIs antes de implementar cambios sensibles a versión.
+- GitBook: documentación técnica/guías de operación. Mantener documentación derivada del código y cambios revisables, no publicar automáticamente.
+- Mermaid Chart: diagramas de arquitectura, flujos de autenticación/sincronización y dependencias; los diagramas no sustituyen pruebas.
+- Browser: verificación manual de flujos reales en navegador/preview, solo con cuentas de prueba y sin acciones destructivas.
+- Gateway: operaciones de infraestructura/servidores únicamente si MSB realmente depende de esos servidores; no usar por defecto.
+- OpenAI Developers: documentación/API OpenAI, claves y configuración IA. No exponer claves; secretos solo en almacenes seguros.
+- Gmail: comunicación y notificaciones solo cuando se solicite; no enviar correos por iniciativa propia.
+- Plugin Management: revisar disponibilidad/conexiones/permisos cuando el usuario lo solicite; no cambiar permisos globales ni conectar apps sin aprobación.
+- Plantillas/Template Creator: artefactos auxiliares (informes, hojas, presentaciones), no fuente de verdad del software.
+
+## Flujo de trabajo estándar
+1. Confirmar estado vivo de rama, commit, despliegues, workflows y servicios.
+2. Definir el riesgo y reproducir el problema con la prueba mínima.
+3. Consultar documentación oficial vigente (Context7/documentación del proveedor) si aplica.
+4. Aplicar el cambio mínimo en rama de trabajo.
+5. Ejecutar pruebas automatizadas, revisar diff y seguridad/regresiones.
+6. Ejecutar pruebas de navegador autenticadas con cuentas de prueba cuando aplique.
+7. Documentar resultado, límites y decisión pendiente. Mantener main/producción intactos hasta la aprobación.
+
+## Pendientes de evidencia
+- Confirmar CI de la rama de simplificación y revisar el diff final.
+- Pruebas de navegador autenticadas con dos cuentas para aislamiento de datos.
+- Verificación externa de headers/CSP y pruebas reales de recuperación offline/actualización PWA.
+- Reproducibilidad completa de migraciones desde cero en un entorno aislado.
+- Revisar referencias a HTML históricos, iconos duplicados y manifest-test antes de eliminarlos.
+- Revisar seguridad de Worker/RPC y rutas de IA con pruebas no destructivas.
+
+## Estado y límites
+Este documento es contexto operativo compartido dentro del repositorio, no una configuración que se haya insertado dentro de cada complemento de ChatGPT. Las herramientas deben consultarlo cuando sea relevante. Mantenerlo actualizado a partir de evidencia nueva; si hay conflicto, prevalecen el código, la configuración viva y los resultados recientes verificados.
