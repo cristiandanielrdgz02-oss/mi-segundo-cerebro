@@ -30,3 +30,5 @@ jobs:
         run: node test_msb_delete_queue.mjs
       - name: Check voice upload cleanup isolation
         run: node test_msb_voice_upload_cleanup.mjs
+      - name: Check reviewed production schema recovery manifest
+        run: node test_msb_schema_manifest.mjs
