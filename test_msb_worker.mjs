@@ -17,6 +17,7 @@ assert.ok(worker.includes('const key=String(env.SUPABASE_SERVICE_ROLE_KEY||"").t
 assert.ok(worker.includes('return ["owner","admin"].includes(role) ? role : null'), "Las métricas administrativas deben comprobar rol en la base de datos");
 assert.ok(worker.includes('user_id:auth.user.id'), "La telemetría debe atribuirse al usuario autenticado, no al body");
 assert.ok(worker.includes('if (confirmation?.confirm !== true)'), "La eliminación de cuenta debe requerir confirmación explícita");
+assert.ok(worker.includes('{ name: "msb_telemetry_rate_limits", column: "user_id" }'), "La eliminación de cuenta debe borrar también sus límites de telemetría por usuario");
 assert.ok(worker.includes('const auth = await authenticate(request, env)'), "Las rutas privadas deben autenticar la sesión");
 assert.ok(worker.includes('if (url.pathname === "/account/delete")'), "La eliminación de cuenta debe ser una ruta identificable y revisable");
 assert.ok(worker.includes('if (url.pathname === "/admin/stats") return handleMSBAdminStats(auth,env,origin)'), "El panel admin debe pasar por la autorización administrativa");
