@@ -62,3 +62,9 @@ assert.ok(worker.indexOf('for (const bucket of ["msb-files", "voice-recordings"]
 assert.ok(worker.includes("async function listStoragePaths"), "El borrado de Storage debe enumerar archivos recursivamente y paginar");
 
 console.log("MSB AI Worker security contract checks: OK");
+
+assert.ok(worker.includes("function base64ByteLength(value)"), "Los datos Base64 deben validarse antes de enviarse a proveedores");
+assert.ok(worker.includes("value.length % 4 !== 0"), "Debe rechazarse Base64 truncado o con longitud inválida");
+assert.ok(worker.includes("return (value.length / 4) * 3 - padding"), "El tamaño se debe calcular sobre bytes decodificados, no caracteres Base64");
+assert.equal((worker.match(/base64ByteLength\(body\.data\) > MAX_AUDIO_BYTES/g) || []).length, 2, "Gemini y OpenAI deben aplicar el límite binario de audio");
+assert.ok(worker.includes("base64ByteLength(image.data) > MAX_IMAGE_BYTES"), "Las imágenes deben aplicar el límite binario exacto");
