@@ -553,6 +553,8 @@ CREATE TRIGGER msb_quizzes_updated_at BEFORE UPDATE ON msb_quizzes FOR EACH ROW 
 CREATE TRIGGER msb_voice_transcripts_updated_at BEFORE UPDATE ON msb_voice_transcripts FOR EACH ROW EXECUTE FUNCTION msb_set_updated_at();
 -- Project-specific Auth users trigger
 CREATE TRIGGER on_auth_user_created AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION handle_new_user();
+-- MSB-owned event trigger: enforce RLS for newly created public tables
+CREATE EVENT TRIGGER ensure_rls ON ddl_command_end WHEN TAG IN ('CREATE TABLE', 'CREATE TABLE AS', 'SELECT INTO') EXECUTE FUNCTION public.rls_auto_enable();
 -- Table ACLs as observed; note that broad anon grants exist on some tables and are still constrained by RLS
 GRANT DELETE ON TABLE public."attachments" TO "anon";
 GRANT DELETE ON TABLE public."attachments" TO "authenticated";
