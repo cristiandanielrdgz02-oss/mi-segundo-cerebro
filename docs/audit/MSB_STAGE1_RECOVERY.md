@@ -25,7 +25,7 @@ Cloudflare Pages confirmó compilación y despliegue exitosos de los commits de 
 - 17 tablas públicas con RLS habilitada.
 - Siete verificaciones de relaciones entre tablas y propiedad: cero fallos observados en los conjuntos consultados.
 - Cinco referencias de `msb_files` y una referencia de `attachments` coincidieron con objetos existentes en Storage.
-- Se observó un objeto en `voice-recordings` sin fila coincidente en `public.voice_recordings`; tamaño aproximado 2.6 MB, creado el 2026-11-27. No se eliminó ni se expuso su ruta. La causa no está demostrada. Los registros de Storage del minuto de creación muestran una carga `storage.object.upload` con HTTP 200; no se observó una operación de eliminación en ese intervalo. Los registros disponibles no permiten vincular de forma concluyente esa carga con el objeto ni demostrar qué ocurrió con la inserción de metadatos.
+- Se observó un objeto en `voice-recordings` sin fila coincidente en `public.voice_recordings`; tamaño aproximado 2.6 MB, creado el 2026-11-27. No se eliminó ni se expuso su ruta. La consulta confirmó que existe exactamente un objeto para su propietario, cero filas `voice_recordings` para ese propietario y cero filas que coincidan con la ruta exacta. La revisión ampliada de registros encontró una carga HTTP 200 y, segundos después, múltiples solicitudes de URL firmada y lecturas HTTP 200/206 para el mismo objeto. Esto demuestra que el objeto fue reproducido/descargado tras la carga, pero no explica por qué falta la fila de metadatos. No se observó una eliminación en el intervalo revisado. Se considera potencialmente valioso y queda expresamente excluido de cualquier limpieza automática.
 
 ## Corrección adicional publicada: cargas de voz y cambio de cuenta
 
@@ -65,7 +65,7 @@ Se detectó que los flujos de grabación e importación podían abandonar la ope
 
 La consulta encontró un objeto de Storage sin fila coincidente en `voice_recordings`. El flujo anterior borraba primero la fila y después el objeto, lo que podía dejar un objeto residual si fallaba la segunda operación. Se corrigió el orden del flujo de borrado para nuevas operaciones; no se puede afirmar que esa sea la causa histórica del objeto detectado.
 
-Acción: mantener el objeto intacto hasta rastrear referencias y registros. Definir limpieza solo después de demostrar que no existe una referencia válida. La inspección del código también detectó una ventana de carrera: los dos flujos de carga de audio pueden salir después de una carga exitosa si cambia la cuenta antes de insertar los metadatos. Esto podría dejar objetos residuales; todavía no se modificó el flujo porque la limpieza bajo una sesión ya cambiada debe diseñarse sin cruzar cuentas ni debilitar RLS.
+Acción: mantener el objeto intacto. La evidencia de reproducción posterior impide clasificarlo como descartable. Investigar si la referencia se conservó en estado local, si la inserción de metadatos falló o si hubo un flujo de reproducción que no dependía de la tabla. La inspección del código detectó una ventana de carrera durante el cambio de cuenta; la cola de limpieza por propietario ya fue implementada y publicada, pero todavía necesita E2E autenticada.
 
 ## Bloqueadores para cerrar etapa 1
 
@@ -81,6 +81,16 @@ Acción: mantener el objeto intacto hasta rastrear referencias y registros. Defi
 - Ocho controles del workflow pasaron; no se reportaron pasos fallidos.
 - El despliegue de Pages para ese commit fue confirmado exitoso.
 - La búsqueda exacta del SQL de `20261202155522 msb_telemetry_token_bucket_v2` en el código del repositorio no encontró coincidencias. La reconstrucción histórica sigue sin evidencia suficiente.
+
+
+
+## Seguimiento adicional — 2026-12-03
+
+- Se volvió a consultar directamente `supabase_migrations.schema_migrations`: siguen registradas las 13 versiones históricas; no se modificó el historial.
+- Se volvió a consultar el catálogo de tablas públicas: 17 de 17 tablas tienen RLS habilitada.
+- Se volvió a listar `supabase/migrations` en `main`: siguen presentes solo dos archivos SQL. No se hallaron aquí los 11 scripts restantes ni evidencia para recrearlos con fidelidad.
+- Investigación del objeto de voz residual: en el intervalo 2026-11-27 15:35–15:50 UTC se encontró un POST de carga HTTP 200 seguido de varias solicitudes de URL firmada y lecturas HTTP 200/206 al mismo objeto. La consulta de catálogo confirma un objeto para el propietario, cero filas de metadatos de grabación para ese propietario y cero coincidencias de la ruta exacta. Esta evidencia confirma uso posterior del objeto, no la causa de la ausencia de metadatos. No se eliminó el objeto.
+- Seguridad de datos: los registros consultados incluyen datos sensibles de sesión; no se copian al informe. No se guardan rutas privadas, identificadores de usuario ni tokens.
 
 ## Estado
 
