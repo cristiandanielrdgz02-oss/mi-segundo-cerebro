@@ -28,3 +28,5 @@ jobs:
         run: node test_msb_sync_merge.mjs
       - name: Check deletion queue tombstone retention
         run: node test_msb_delete_queue.mjs
+      - name: Check voice upload cleanup isolation
+        run: node test_msb_voice_upload_cleanup.mjs
