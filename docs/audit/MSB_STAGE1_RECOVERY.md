@@ -1,6 +1,6 @@
 # MSB — seguimiento de etapa 1: integridad y recuperación
 
-Fecha de corte: 2026-12-03
+Fecha de corte: 2026-12-03 (actualización posterior)
 
 ## Alcance y seguridad
 
@@ -16,7 +16,7 @@ Fecha de corte: 2026-12-03
 - `aa93d3c396ef76dffe58ebd8e41c085c333e86f3`: cambia el borrado de grabaciones para retirar primero el objeto de `voice-recordings`; si Storage falla, conserva el registro y permite reintentar. También detiene la operación si cambia la cuenta y usa el `userId` capturado.
 - `dbcb040a0cbb741971c5f87b5aede2f48ec4f531`: añade comprobaciones estáticas para el orden de borrado de grabaciones, la identidad de la cuenta y el cambio de contexto.
 
-Cloudflare Pages confirmó compilación y despliegue exitosos del commit `dbcb040a0cbb741971c5f87b5aede2f48ec4f531` en producción. Esto confirma publicación, no una prueba E2E autenticada ni la ejecución del workflow de GitHub Actions.
+Cloudflare Pages confirmó compilación y despliegue exitosos de los commits de corrección en `main`, incluido `81787cd9425960e83409725fe7342dfe2907d828`. GitHub Actions, ejecución 394 (`47160095281`) para ese commit, terminó `success`: pasaron los ocho controles del workflow, incluido el de retención de tombstones. Esto confirma controles automatizados y publicación, no una prueba E2E autenticada.
 
 ## Comprobaciones de integridad de solo lectura
 
@@ -25,7 +25,7 @@ Cloudflare Pages confirmó compilación y despliegue exitosos del commit `dbcb04
 - 17 tablas públicas con RLS habilitada.
 - Siete verificaciones de relaciones entre tablas y propiedad: cero fallos observados en los conjuntos consultados.
 - Cinco referencias de `msb_files` y una referencia de `attachments` coincidieron con objetos existentes en Storage.
-- Se observó un objeto en `voice-recordings` sin fila coincidente en `public.voice_recordings`; tamaño aproximado 2.6 MB, creado el 2026-11-27. No se eliminó ni se expuso su ruta. La causa no está demostrada.
+- Se observó un objeto en `voice-recordings` sin fila coincidente en `public.voice_recordings`; tamaño aproximado 2.6 MB, creado el 2026-11-27. No se eliminó ni se expuso su ruta. La causa no está demostrada. Los registros de Storage del minuto de creación muestran una carga `storage.object.upload` con HTTP 200; no se observó una operación de eliminación en ese intervalo. Los registros disponibles no permiten vincular de forma concluyente esa carga con el objeto ni demostrar qué ocurrió con la inserción de metadatos.
 
 ## Hallazgos abiertos
 
@@ -49,7 +49,7 @@ Falta una prueba autenticada con dos clientes que cubra desconexión, reintentos
 
 La consulta encontró un objeto de Storage sin fila coincidente en `voice_recordings`. El flujo anterior borraba primero la fila y después el objeto, lo que podía dejar un objeto residual si fallaba la segunda operación. Se corrigió el orden del flujo de borrado para nuevas operaciones; no se puede afirmar que esa sea la causa histórica del objeto detectado.
 
-Acción: mantener el objeto intacto hasta rastrear referencias y registros. Definir limpieza solo después de demostrar que no existe una referencia válida.
+Acción: mantener el objeto intacto hasta rastrear referencias y registros. Definir limpieza solo después de demostrar que no existe una referencia válida. La inspección del código también detectó una ventana de carrera: los dos flujos de carga de audio pueden salir después de una carga exitosa si cambia la cuenta antes de insertar los metadatos. Esto podría dejar objetos residuales; todavía no se modificó el flujo porque la limpieza bajo una sesión ya cambiada debe diseñarse sin cruzar cuentas ni debilitar RLS.
 
 ## Bloqueadores para cerrar etapa 1
 
@@ -57,7 +57,14 @@ Acción: mantener el objeto intacto hasta rastrear referencias y registros. Defi
 2. Ejecutar restauración limpia Supabase-compatible y comprobar diff de catálogo, RLS, grants, triggers, Auth y Storage.
 3. Probar restauración de datos sintéticos y archivos.
 4. Ejecutar E2E de sincronización multi-dispositivo y borrado sin resurrección.
-5. Investigar el objeto de voz residual sin eliminarlo preventivamente.
+5. Investigar el objeto de voz residual sin eliminarlo preventivamente y cerrar la carrera de cambio de cuenta durante las cargas.
+
+## Verificación automatizada adicional
+
+- Commit `81787cd9425960e83409725fe7342dfe2907d828`: ejecución 394 completada con éxito.
+- Ocho controles del workflow pasaron; no se reportaron pasos fallidos.
+- El despliegue de Pages para ese commit fue confirmado exitoso.
+- La búsqueda exacta del SQL de `20261202155522 msb_telemetry_token_bucket_v2` en el código del repositorio no encontró coincidencias. La reconstrucción histórica sigue sin evidencia suficiente.
 
 ## Estado
 
