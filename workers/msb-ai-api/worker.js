@@ -915,6 +915,18 @@ async function deleteUserAccountData(userId, env) {
   const adminHeaders = { apikey: serviceKey, "Content-Type": "application/json" };
   if (!serviceKey.startsWith("sb_secret_")) adminHeaders.Authorization = "Bearer " + serviceKey;
 
+  // Preserve the last owner: transfer ownership before deleting this account.
+  const ownerCheck = await fetchWithTimeout(
+    base + "/rest/v1/msb_admins?select=user_id&role=eq.owner",
+    { headers: adminHeaders }, AUTH_TIMEOUT_MS
+  );
+  if (!ownerCheck.ok) throw Object.assign(new Error("No se pudo verificar la propiedad administrativa; la cuenta se conserva."), { status: 503 });
+  const owners = await ownerCheck.json();
+  if (!Array.isArray(owners)) throw Object.assign(new Error("Respuesta inválida al verificar propietarios; la cuenta se conserva."), { status: 503 });
+  if (owners.some(owner => owner?.user_id === userId) && owners.length <= 1) {
+    throw Object.assign(new Error("No puedes eliminar la única cuenta propietaria. Transfiere la propiedad a otro administrador primero."), { status: 409 });
+  }
+
   // Inventario de tablas contrastado con el esquema Supabase auditado.
   const tables = [
     { name: "attachments", column: "user_id" },
