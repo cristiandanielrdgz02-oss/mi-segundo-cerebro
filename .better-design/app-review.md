@@ -58,3 +58,22 @@ Se identificaron 8 paneles de la aplicación: Inicio, Pendientes, Agenda, Estudi
 - **Pantallas autenticadas/estados vacíos:** requieren acceso a la aplicación ejecutándose y sesión de prueba.
 
 No se declara la interfaz aprobada ni lista para producción. Los hallazgos de copy son candidatos a corregir con cambios pequeños, preservando toda la información necesaria para seguridad, instrucciones y recuperación de datos. No se editó el código de la interfaz durante esta revisión.
+
+
+## Iteración UX 1 — cambios aplicados
+
+Commit de interfaz: `6ccfaf54dfde50422c9982d1f2b9c03672520d91`
+
+- **Pendientes:** el registro rápido mantiene visible la tarea y la fecha; materia, tipo y evidencia pasan a un bloque opcional desplegable. Los identificadores de controles se conservaron para no romper el JavaScript existente.
+- **Agenda:** el calendario permanece como foco. La importación de horario por imagen y el formulario manual de clase quedan plegados hasta que el usuario los necesita; se conservan todos los campos y pasos de revisión de IA.
+- **Memoria de voz:** la instrucción inicial se acortó; privacidad, procesamiento en la nube y permiso docente quedan disponibles en un desplegable junto al flujo.
+- **Captura:** los formatos compatibles quedan en ayuda desplegable. Se cambió “JSON” por “archivo de respaldo” en la explicación visible, sin quitar la advertencia de que los archivos originales aún no sincronizados permanecen solo en el dispositivo.
+- No se alteró la paleta, el tema oscuro, la navegación ni el diseño de marca existente.
+
+## Validación de la iteración
+
+- GitHub Actions, ejecución `47149403951`, terminó **success**.
+- Pasaron sintaxis del Service Worker y del Worker de IA, contrato de seguridad del Worker, sintaxis JavaScript inline, salvaguardas de estabilidad, respaldo/restauración, iconos PWA, aislamiento y merge de sincronización, y cola de borrado.
+- Better Design volvió a leer los paneles modificados. Su comprobador de comprensión es de texto y no interpreta de forma fiable el estado colapsado de elementos HTML `details`; por eso todavía cuenta campos y párrafos que ahora están ocultos hasta que la persona los despliega. No se debe interpretar esa cifra como un recuento visual de campos abiertos.
+- La auditoría visual y de espaciado real sigue pendiente: requiere capturas del navegador en tamaños móvil y escritorio. No se afirma que esta parte esté aprobada.
+- No se desplegó ni se fusionó a producción.
