@@ -1,3 +1,7 @@
+7ee020cc07007deb8671885f5499095bd569b9612ed9460b86c8e6fa3ba
+Content-Disposition: form-data; name="worker.js"
+
+
 // ============================================================
 // MI SEGUNDO CEREBRO — CLOUDFLARE WORKER
 // MSB AI API v7.0-preview — ADMIN + WATCHDOG + AI API
@@ -825,7 +829,567 @@ async function transcribeOpenAI(body, env) {
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    const error = new Error(data?
+    const error = new Error(data?.error?.message || "Error de transcripción OpenAI: " + response.status);
+    Object.assign(error, { status: response.status >= 400 && response.status < 500 ? 502 : 503 });
+    throw error;
+  }
 
---- TRUNCATED ---
-Response was ~11,286 tokens (limit: 6,000). Use more specific queries to reduce response size.
+  if (!data.text) {
+    throw new Error(
+      "OpenAI no devolvió una transcripción."
+    );
+  }
+
+  return {
+    text: data.text,
+    model,
+    language: "es",
+    provider: "openai"
+  };
+}
+
+// ============================================================
+// TRANSCRIPCIÓN CON RESPALDO
+// ============================================================
+
+async function transcribe(body, env) {
+  let geminiError = null;
+
+  if (env.GEMINI_API_KEY) {
+    try {
+      return await transcribeGemini(body, env);
+
+    } catch (error) {
+      geminiError = error;
+    }
+  }
+
+  if (env.OPENAI_API_KEY) {
+    try {
+      return { ...await transcribeOpenAI(body, env), fallback: !!geminiError };
+    } catch (openAIError) {
+      const combined = new Error("No se pudo transcribir. Gemini: " + (geminiError?.message || "no configurado") + ". OpenAI: " + (openAIError?.message || "no configurado"));
+      Object.assign(combined, { status: /** @type {any} */ (openAIError)?.status || /** @type {any} */ (geminiError)?.status || 502 });
+      throw combined;
+    }
+  }
+  if (geminiError) throw geminiError;
+  throw new Error("No hay proveedor de transcripción configurado.");
+}
+
+
+// Supabase Storage borra objetos por ruta exacta: se listan recursivamente bajo <userId>/.
+async function listStoragePaths(base, headers, bucket, prefix, depth = 0) {
+  if (depth > 6) return [];
+  const paths = [];
+  for (let offset = 0; ; offset += 100) {
+    const response = await fetchWithTimeout(base + "/storage/v1/object/list/" + bucket, {
+      method: "POST", headers,
+      body: JSON.stringify({ prefix, limit: 100, offset, sortBy: { column: "name", order: "asc" } })
+    }, AUTH_TIMEOUT_MS);
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const items = await response.json();
+    if (!Array.isArray(items) || !items.length) break;
+    for (const item of items) {
+      if (!item?.name) continue;
+      const full = prefix + "/" + item.name;
+      if (item.id === null || item.id === undefined) paths.push(...await listStoragePaths(base, headers, bucket, full, depth + 1));
+      else paths.push(full);
+    }
+    if (items.length < 100) break;
+  }
+  return paths;
+}
+
+async function deleteUserAccountData(userId, env) {
+  const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
+  const serviceKey = String(env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
+  if (!base || !serviceKey) {
+    const error = new Error("La eliminación de cuentas aún no está habilitada: falta configurar el secreto SUPABASE_SERVICE_ROLE_KEY en Cloudflare.");
+    Object.assign(error, { status: 503 });
+    throw error;
+  }
+
+  const adminHeaders = { apikey: serviceKey, "Content-Type": "application/json" };
+  if (!serviceKey.startsWith("sb_secret_")) adminHeaders.Authorization = "Bearer " + serviceKey;
+
+  // Inventario de tablas visible en Supabase. Verificar las columnas con
+  // preflight_supabase.sql antes de habilitar el borrado en producción.
+  const tables = [
+    { name: "attachments", column: "user_id" },
+    { name: "voice_recordings", column: "user_id" },
+    { name: "msb_voice_transcripts", column: "user_id" },
+    { name: "msb_files", column: "user_id" },
+    { name: "msb_quizzes", column: "user_id" },
+    { name: "class_schedule", column: "user_id" },
+    { name: "study_sessions", column: "user_id" },
+    { name: "study_topics", column: "user_id" },
+    { name: "tasks", column: "user_id" },
+    { name: "msb_user_state", column: "user_id" },
+    { name: "msb_ai_usage_events", column: "user_id" },
+    { name: "msb_user_entitlements", column: "user_id" },
+    { name: "msb_admins", column: "user_id" },
+    { name: "msb_telemetry_events", column: "user_id" },
+    { name: "msb_telemetry_rate_limits", column: "user_id" },
+    { name: "subjects", column: "user_id" },
+    { name: "profiles", column: "id" }
+  ];
+
+  const deletedTables = [];
+  for (const table of tables) {
+    const endpoint = base + "/rest/v1/" + table.name +
+      "?" + table.column + "=eq." + encodeURIComponent(userId);
+    const response = await fetchWithTimeout(endpoint, {
+      method: "DELETE",
+      headers: { ...adminHeaders, Prefer: "return=minimal" }
+    }, AUTH_TIMEOUT_MS);
+
+    if (!response.ok) {
+      const detail = await response.text().catch(() => "");
+      const error = new Error(
+        "No se pudo limpiar " + table.name + " (columna " + table.column + "). " +
+        detail.slice(0, 260) +
+        " La identidad se conserva para permitir revisar y reintentar la limpieza."
+      );
+      Object.assign(error, { status: 503, deletedTables });
+      throw error;
+    }
+    deletedTables.push(table.name);
+  }
+
+  for (const bucket of ["msb-files", "voice-recordings"]) {
+    let paths;
+    try {
+      paths = await listStoragePaths(base, adminHeaders, bucket, userId);
+    } catch (listError) {
+      const error = new Error("No se pudieron listar los archivos de " + bucket + ". " +
+        String(listError?.message || "").slice(0, 200) + " La identidad se conserva para reintentar la limpieza.");
+      Object.assign(error, { status: 503, deletedTables });
+      throw error;
+    }
+    for (let i = 0; i < paths.length; i += 100) {
+      const response = await fetchWithTimeout(
+        base + "/storage/v1/object/" + bucket,
+        { method: "DELETE", headers: adminHeaders, body: JSON.stringify({ prefixes: paths.slice(i, i + 100) }) },
+        AUTH_TIMEOUT_MS
+      );
+      if (!response.ok) {
+        const detail = await response.text().catch(() => "");
+        const error = new Error("No se pudieron eliminar los archivos de " + bucket + ". " +
+          detail.slice(0, 260) + " La identidad se conserva para reintentar la limpieza.");
+        Object.assign(error, { status: 503, deletedTables });
+        throw error;
+      }
+    }
+  }
+
+  // El usuario de Auth se elimina al final, nunca antes de limpiar sus datos.
+  const authResponse = await fetchWithTimeout(
+    base + "/auth/v1/admin/users/" + encodeURIComponent(userId),
+    { method: "DELETE", headers: adminHeaders },
+    AUTH_TIMEOUT_MS
+  );
+  if (!authResponse.ok) {
+    const detail = await authResponse.text().catch(() => "");
+    const error = new Error("Los datos se limpiaron, pero Supabase no pudo eliminar la identidad. " + detail.slice(0, 260));
+    Object.assign(error, { status: 503, deletedTables });
+    throw error;
+  }
+  return { deleted: true, deletedTables };
+}
+
+// ============================================================
+// MSB 7.0 — ADMINISTRACIÓN Y TELEMETRÍA
+// SUPABASE_SERVICE_ROLE_KEY debe existir únicamente como Secret del Worker.
+// ============================================================
+async function adminRest(env, path, options={}) {
+  const key=String(env.SUPABASE_SERVICE_ROLE_KEY||"").trim();
+  if(!key) throw Object.assign(new Error("Falta configurar el secreto SUPABASE_SERVICE_ROLE_KEY."),{status:503});
+  const url=String(env.SUPABASE_URL||"").replace(/\/$/,"")+"/rest/v1/"+path;
+  // Las claves sb_secret_* son opacas, no JWT: deben ir en apikey y NO en Bearer.
+  const headers={apikey:key,"Content-Type":"application/json",...(options.headers||{})};
+  if(!key.startsWith("sb_secret_")) headers.Authorization="Bearer "+key;
+  return fetchWithTimeout(url,{...options,headers},AUTH_TIMEOUT_MS);
+}
+async function requireMSBAdmin(user,env){
+  const r=await adminRest(env,"msb_admins?select=role&user_id=eq."+encodeURIComponent(user.id)+"&limit=1");
+  if(!r.ok) throw Object.assign(new Error("No se pudo verificar el rol administrativo."),{status:503});
+  const rows=await r.json();
+  const role=Array.isArray(rows)?rows[0]?.role:null;
+  return ["owner","admin"].includes(role) ? role : null;
+}
+async function handleMSBTelemetry(request,auth,env,origin){
+  let raw="";
+  try { raw = await readBoundedText(request, 8192); }
+  catch (e) { return fail(e.message || "Evento demasiado grande.", e.status || 400, origin, env); }
+  let b={};try{b=JSON.parse(raw);}catch{return fail("JSON inválido.",400,origin,env);}
+  const allowed=new Set(["session_start","js_error","unhandled_rejection","api_error","sync_error","performance"]);
+  if(!allowed.has(b.event_type))return fail("Tipo de evento no permitido.",400,origin,env);
+  const sev=new Set(["info","warning","error","critical"]);
+  const row={user_id:auth.user.id,event_type:b.event_type,severity:sev.has(b.severity)?b.severity:"error",module:safeText(b.module,40,"app").replace(/[^a-z0-9_-]/gi,""),app_version:"7.0-preview",route:safeText(b.route,120,"/").replace(/[^a-z0-9/_?&=.-]/g,""),http_status:Number.isInteger(b.http_status)?Math.max(100,Math.min(599,b.http_status)):null,duration_ms:Number.isInteger(b.duration_ms)?Math.max(0,Math.min(120000,b.duration_ms)):null};
+  // Límite atómico por usuario/minuto mediante PostgreSQL.
+  const rate=await adminRest(env,"rpc/msb_consume_telemetry_rate_limit",{method:"POST",body:JSON.stringify({p_user_id:auth.user.id,p_limit:20})});
+  if(!rate.ok)return fail("No se pudo verificar el límite de telemetría.",503,origin,env);
+  const rateResult=await rate.json().catch(()=>null);
+  if(rateResult!==true)return fail("Límite de telemetría alcanzado.",429,origin,env);
+  const ins=await adminRest(env,"msb_telemetry_events",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify(row)});
+  if(!ins.ok)return fail("No se pudo registrar el evento técnico.",503,origin,env);
+  return reply({ok:true},202,origin,env);
+}
+async function handleMSBAdminStats(auth,env,origin){
+  let adminRole=null;
+  try{adminRole=await requireMSBAdmin(auth.user,env);}catch(e){return fail(e.message,e.status||503,origin,env);}
+  if(!adminRole)return fail("Acceso administrativo no autorizado.",403,origin,env);
+  try{
+    const since=new Date(Date.now()-30*86400000).toISOString();
+    const r=await adminRest(env,"rpc/msb_admin_dashboard_metrics",{method:"POST",body:JSON.stringify({p_since:since})});
+    if(!r.ok){const detail=await r.text().catch(()=>"");throw new Error("Falló la consulta agregada del tablero. "+detail.slice(0,180));}
+    const data=await r.json();
+    if(!data||typeof data!=="object"||!data.metrics)throw new Error("La respuesta del tablero no tiene el formato esperado.");
+    return reply({ok:true,admin_role:adminRole,generated_at:new Date().toISOString(),metrics:data.metrics,ai_by_provider:Array.isArray(data.ai_by_provider)?data.ai_by_provider:[],ai_by_model:Array.isArray(data.ai_by_model)?data.ai_by_model:[],recent_events:Array.isArray(data.recent_events)?data.recent_events:[]},200,origin,env);
+  }catch(e){return fail(e.message||"No se pudo construir el resumen administrativo.",503,origin,env);}
+}
+
+// ============================================================
+// CONTROLADOR PRINCIPAL
+// ============================================================
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const origin =
+      request.headers.get("Origin") || "";
+
+    // --------------------------------------------------------
+    // RUTA PÚBLICA DE DIAGNÓSTICO
+    // No expone datos ni permite operaciones de IA.
+    // Se procesa antes del filtro CORS para permitir pruebas
+    // desde el panel HTTP de Cloudflare.
+    // --------------------------------------------------------
+
+    if (
+      url.pathname === "/" &&
+      (
+        request.method === "GET" ||
+        request.method === "HEAD"
+      )
+    ) {
+      const response = reply({
+        ok: true,
+        service: "MSB AI API",
+        status: "online",
+      }, 200, origin, env);
+
+      if (request.method === "HEAD") {
+        return new Response(null, {
+          status: response.status,
+          headers: response.headers
+        });
+      }
+
+      return response;
+    }
+
+    // --------------------------------------------------------
+    // HEALTH PÚBLICO
+    // Devuelve únicamente estado básico; no revela secretos,
+    // proveedores, configuración ni datos de usuarios.
+    // --------------------------------------------------------
+    if (
+      url.pathname === "/health" &&
+      (request.method === "GET" || request.method === "HEAD")
+    ) {
+      // Diagnóstico mínimo: no revela proveedores ni configuración interna.
+      const health = { ok: true, service: "MSB API", status: "online" };
+      const response = reply(health, 200, origin, env);
+
+      if (request.method === "HEAD") {
+        return new Response(null, {
+          status: response.status,
+          headers: response.headers
+        });
+      }
+      return response;
+    }
+
+    // --------------------------------------------------------
+    // PRE-FLIGHT CORS
+    // --------------------------------------------------------
+
+    if (request.method === "OPTIONS") {
+      if (
+        origin &&
+        !isAllowedOrigin(origin, env)
+      ) {
+        return new Response(null, {
+          status: 403,
+          headers: {
+            "Vary": "Origin"
+          }
+        });
+      }
+
+      return new Response(null, {
+        status: 204,
+        headers: corsHeaders(origin, env)
+      });
+    }
+
+    // --------------------------------------------------------
+    // VALIDACIÓN DEL ORIGEN PARA LAS RUTAS DE API
+    // --------------------------------------------------------
+
+    if (
+      origin &&
+      !isAllowedOrigin(origin, env)
+    ) {
+      return fail(
+        "Origen no autorizado.",
+        403,
+        "",
+        env
+      );
+    }
+
+    // --------------------------------------------------------
+    // VALIDACIÓN DEL MÉTODO
+    // --------------------------------------------------------
+
+    const isAdminStats = url.pathname === "/admin/stats" && request.method === "GET";
+    const isTelemetry = url.pathname === "/telemetry" && request.method === "POST";
+    if (request.method !== "POST" && !isAdminStats) {
+      return fail("Método no permitido.",405,origin,env);
+    }
+
+    // --------------------------------------------------------
+    // RUTAS DISPONIBLES
+    // --------------------------------------------------------
+
+    const allowedPaths = ["/analyze","/transcribe","/v1/images/extract","/v1/study/generate","/account/delete","/admin/stats","/telemetry"];
+
+    if (!allowedPaths.includes(url.pathname)) {
+      return fail(
+        "Ruta no encontrada.",
+        404,
+        origin,
+        env
+      );
+    }
+
+    // --------------------------------------------------------
+    // AUTENTICACIÓN OBLIGATORIA
+    // --------------------------------------------------------
+
+    const auth = await authenticate(request, env);
+
+    if (!auth.ok) {
+      return fail(
+        auth.error,
+        auth.status,
+        origin,
+        env
+      );
+    }
+
+
+    if (url.pathname === "/admin/stats") return handleMSBAdminStats(auth,env,origin);
+    if (url.pathname === "/telemetry") {
+      if (!String(request.headers.get("Content-Type") || "").toLowerCase().includes("application/json")) return fail("Content-Type debe ser application/json.",415,origin,env);
+      return handleMSBTelemetry(request,auth,env,origin);
+    }
+
+    if (url.pathname === "/account/delete") {
+      if (request.method !== "POST") return fail("Método no permitido.", 405, origin, env);
+      if (!String(request.headers.get("Content-Type") || "").toLowerCase().includes("application/json")) return fail("Content-Type debe ser application/json.",415,origin,env);
+      let confirmation = {};
+      try { confirmation = JSON.parse(await readBoundedText(request,8192)); }
+      catch (e) { return fail(e.status===413?"La solicitud supera el tamaño permitido.":"JSON de confirmación inválido.",e.status||400,origin,env); }
+      if (confirmation?.confirm !== true) return fail("La solicitud debe incluir confirm: true.", 400, origin, env);
+      try {
+        const result = await deleteUserAccountData(auth.user.id, env);
+        return reply({
+          ok: true,
+          message: "Cuenta y datos asociados eliminados.",
+          deletedTableCount: result.deletedTables.length,
+          deletedTables: result.deletedTables
+        }, 200, origin, env);
+      } catch (error) {
+        return reply({
+          ok: false,
+          error: error.message || "No se pudo eliminar la cuenta.",
+          deletedTables: Array.isArray(error.deletedTables) ? error.deletedTables : []
+        }, error.status || 503, origin, env);
+      }
+    }
+
+    if (!String(request.headers.get("Content-Type") || "").toLowerCase().includes("application/json")) {
+      return fail("Content-Type debe ser application/json.", 415, origin, env);
+    }
+
+    // --------------------------------------------------------
+    // LÍMITE DE TAMAÑO
+    // --------------------------------------------------------
+
+    const contentLength = Number(
+      request.headers.get("Content-Length") || 0
+    );
+
+    if (contentLength > MAX_REQUEST_BYTES) {
+      return fail(
+        "La solicitud supera el límite permitido de 30 MB.",
+        413,
+        origin,
+        env
+      );
+    }
+
+    // --------------------------------------------------------
+    // LECTURA DEL CUERPO CON LÍMITE REAL
+    // --------------------------------------------------------
+
+    let rawBody;
+
+    try {
+      if (!request.body) {
+        throw new Error("Cuerpo vacío.");
+      }
+
+      const reader = request.body.getReader();
+      const chunks = [];
+      let total = 0;
+
+      while (true) {
+        const { done, value } = await reader.read();
+
+        if (done) break;
+
+        total += value.byteLength;
+
+        if (total > MAX_REQUEST_BYTES) {
+          await reader.cancel();
+
+          return fail(
+            "La solicitud supera el límite permitido de 30 MB.",
+            413,
+            origin,
+            env
+          );
+        }
+
+        chunks.push(value);
+      }
+
+      const bytes = new Uint8Array(total);
+      let offset = 0;
+
+      for (const chunk of chunks) {
+        bytes.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+
+      rawBody = new TextDecoder().decode(bytes);
+
+    } catch (error) {
+      if (error?.message?.includes("30 MB")) {
+        return fail(
+          error.message,
+          413,
+          origin,
+          env
+        );
+      }
+
+      return fail(
+        "No se pudo leer el cuerpo de la solicitud.",
+        400,
+        origin,
+        env
+      );
+    }
+
+    // --------------------------------------------------------
+    // VALIDACIÓN JSON
+    // --------------------------------------------------------
+
+    let body;
+
+    try {
+      body = JSON.parse(rawBody);
+
+    } catch {
+      return fail(
+        "El cuerpo debe ser JSON válido.",
+        400,
+        origin,
+        env
+      );
+    }
+
+    if (
+      !body ||
+      typeof body !== "object" ||
+      Array.isArray(body)
+    ) {
+      return fail(
+        "La solicitud debe contener un objeto JSON.",
+        400,
+        origin,
+        env
+      );
+    }
+
+    // --------------------------------------------------------
+    // EJECUCIÓN DE FUNCIONES — RESERVA Y CIERRE DE CUOTA
+    // Tanto análisis como transcripción consumen un análisis mensual.
+    // La reserva es atómica en Supabase para evitar superar la cuota.
+    // --------------------------------------------------------
+
+    const rid = requestId();
+    let reservation = null;
+    let providerResult = null;
+    try {
+      if (url.pathname === "/v1/images/extract") body.mode = "tasks";
+      if (url.pathname === "/v1/study/generate") body.mode = "study";
+
+      if (url.pathname === "/transcribe") {
+        reservation = await reserveAnalysis(request, env);
+        providerResult = await transcribe(body, env);
+        await finishAnalysis(request, env, reservation, "completed", providerResult.provider, providerResult.model);
+        return reply({ ok: true, ...providerResult, requestId: rid, usage: {
+          used: reservation.used, limit: reservation.limit,
+          remaining: reservation.remaining, plan: reservation.plan
+        } }, 200, origin, env);
+      }
+
+      reservation = await reserveAnalysis(request, env);
+      providerResult = await analyze(body, env);
+      await finishAnalysis(request, env, reservation, "completed", providerResult.provider, providerResult.model);
+
+      return reply({
+        ok: true,
+        result: providerResult.result,
+        provider: providerResult.provider,
+        model: providerResult.model,
+        fallback: !!providerResult.fallback,
+        requestId: rid,
+        usage: {
+          used: reservation.used,
+          limit: reservation.limit,
+          remaining: reservation.remaining,
+          plan: reservation.plan
+        }
+      }, 200, origin, env);
+
+    } catch (error) {
+      if (reservation) await finishAnalysis(request, env, reservation, "failed");
+      const message = error?.message || "Error procesando la solicitud.";
+      const status = errorStatus(error);
+      console.error("MSB request failed", { requestId: rid, path: url.pathname, status, message: message.slice(0, 300) });
+      const response = { ok: false, error: message, requestId: rid };
+      const quota = /** @type {any} */ (error)?.quota;
+      if (quota) response.quota = quota;
+      return reply(response, status, origin, env);
+    }
+  }
+};
+--9768ecdf46db5b90d6157b5d224dc2f8a89864c6db35357d5875ba963a34--
