@@ -133,9 +133,25 @@
         "public": false,
         "file_size_limit": 26214400,
         "allowed_mime_types": null
+      },
+      {
+        "id": "voice-recordings",
+        "name": "voice-recordings",
+        "public": false,
+        "file_size_limit": null,
+        "allowed_mime_types": null
       }
     ],
-    "note": "Only the MSB files bucket was returned by the exact-name query. Voice storage bucket/configuration must be reconciled separately."
+    "policies": [
+      "msb_files_storage_delete_own",
+      "msb_files_storage_insert_own",
+      "msb_files_storage_select_own",
+      "msb_files_storage_update_own",
+      "voice_storage_delete_own",
+      "voice_storage_insert_own",
+      "voice_storage_select_own"
+    ],
+    "note": "Both observed buckets are private. msb-files has a 25 MiB limit; voice-recordings has no bucket-level size limit. Storage objects are not included in this schema-only snapshot."
   },
   "extensions": [
     {
@@ -319,7 +335,7 @@
       "public_functions": 7,
       "public_triggers": 3,
       "auth_users_trigger": 1,
-      "storage_object_policies": 4,
+      "storage_object_policies": 7,
       "table_acl_objects": 17,
       "function_acl_objects": 7,
       "project_event_triggers": 1

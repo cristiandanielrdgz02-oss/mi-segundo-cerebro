@@ -887,11 +887,14 @@ GRANT EXECUTE ON FUNCTION public."rls_auto_enable"() TO "service_role";
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon, authenticated, service_role;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT SELECT, UPDATE, USAGE ON SEQUENCES TO anon, authenticated, service_role;
--- Four private-bucket storage.objects policies for msb-files
+-- Seven private-bucket storage.objects policies for msb-files and voice-recordings
 CREATE POLICY msb_files_storage_delete_own ON storage.objects AS permissive FOR DELETE TO authenticated USING (((bucket_id = 'msb-files'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text)));
 CREATE POLICY msb_files_storage_insert_own ON storage.objects AS permissive FOR INSERT TO authenticated WITH CHECK (((bucket_id = 'msb-files'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text)));
 CREATE POLICY msb_files_storage_select_own ON storage.objects AS permissive FOR SELECT TO authenticated USING (((bucket_id = 'msb-files'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text)));
 CREATE POLICY msb_files_storage_update_own ON storage.objects AS permissive FOR UPDATE TO authenticated USING (((bucket_id = 'msb-files'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text))) WITH CHECK (((bucket_id = 'msb-files'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text)));
+CREATE POLICY voice_storage_delete_own ON storage.objects AS permissive FOR DELETE TO authenticated USING (((bucket_id = 'voice-recordings'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text)));
+CREATE POLICY voice_storage_insert_own ON storage.objects AS permissive FOR INSERT TO authenticated WITH CHECK (((bucket_id = 'voice-recordings'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text)));
+CREATE POLICY voice_storage_select_own ON storage.objects AS permissive FOR SELECT TO authenticated USING (((bucket_id = 'voice-recordings'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text)));
 COMMIT;
 -- MANUAL: create private bucket msb-files with 25 MiB limit before applying Storage policies.
 -- MANUAL: install/verify extensions: pg_stat_statements 1.11, pgcrypto 1.3, uuid-ossp 1.1, supabase_vault 0.3.2.
