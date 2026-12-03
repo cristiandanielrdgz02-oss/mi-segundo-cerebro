@@ -22,7 +22,7 @@ CREATE TABLE storage.objects (
 );
 CREATE FUNCTION storage.foldername(name text) RETURNS text[]
 LANGUAGE sql IMMUTABLE STRICT
-AS $$ SELECT string_to_array(name, '/') [1:greatest(array_length(string_to_array(name, '/'), 1)-1, 0)] $$;
+AS $$ SELECT (string_to_array(name, '/'))[1:greatest(array_length(string_to_array(name, '/'), 1)-1, 0)] $$;
 GRANT USAGE ON SCHEMA auth, storage TO anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION auth.uid() TO PUBLIC;
 GRANT EXECUTE ON FUNCTION storage.foldername(text) TO PUBLIC;
