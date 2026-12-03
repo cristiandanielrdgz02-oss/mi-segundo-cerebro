@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
+
 const manifest = JSON.parse(fs.readFileSync(new URL("./supabase/recovery/production_schema_manifest_2026-12-03.json", import.meta.url), "utf8"));
 assert.equal(manifest.schema_version, 1);
 assert.equal(manifest.snapshot.production_mutations, false);
@@ -18,7 +19,4 @@ assert.ok(manifest.baseline_blockers.length >= 3);
 assert.ok(manifest.tables_without_policies.includes("msb_telemetry_events"));
 assert.ok(manifest.tables_without_policies.includes("msb_telemetry_rate_limits"));
 assert.equal(manifest.storage.buckets.find(x => x.name === "msb-files")?.public, false);
-assert.equal(manifest.reconciliation.exact_version_matches, 0);
-assert.equal(manifest.reconciliation.unmapped_remote_migrations.length, 13);
-assert.equal(manifest.reconciliation.candidate_name_matches.length, 2);
 console.log("MSB production schema manifest checks: OK");

@@ -26,7 +26,7 @@ No aplicar SQL reconstruido a producción. Conservar el historial remoto, recupe
 
 ## Procedimiento
 
-1. Buscar los 11 scripts no representados en el repositorio dentro de ramas, historial, artefactos, respaldos y archivos de trabajo.
+1. Buscar y mapear las 13 versiones remotas; dos archivos locales son candidatos por nombre, pero no están confirmados en el repositorio dentro de ramas, historial, artefactos, respaldos y archivos de trabajo.
 2. Mapear las 13 versiones remotas contra los archivos SQL disponibles por versión y nombre. No deducir ausencias solo por conteo.
 3. Capturar el DDL completo de tablas, constraints, índices, secuencias, políticas, grants, funciones, triggers, event triggers, tipos, extensiones y Storage.
 4. Excluir datos personales, secretos, claves, tokens, contenido de usuarios y objetos privados del snapshot.
