@@ -281,7 +281,7 @@ begin
   on conflict (id) do nothing;
   return new;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.msb_admin_dashboard_metrics(p_since timestamp with time zone)
  RETURNS jsonb
@@ -347,7 +347,7 @@ AS $function$
     'recent_events', recent.recent_events
   )
   FROM metrics CROSS JOIN recent;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.msb_consume_telemetry_rate_limit(p_user_id uuid, p_limit integer DEFAULT 20)
  RETURNS boolean
@@ -373,7 +373,7 @@ begin
   returning tokens into v_tokens;
   return found;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.msb_finish_ai_usage(p_usage_id uuid, p_status text, p_provider text DEFAULT NULL::text, p_model text DEFAULT NULL::text)
  RETURNS jsonb
@@ -408,7 +408,7 @@ begin
 
   return jsonb_build_object('ok', true);
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.msb_reserve_ai_usage(p_action text DEFAULT 'analysis'::text)
  RETURNS jsonb
@@ -503,7 +503,7 @@ begin
     end
   );
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.msb_set_updated_at()
  RETURNS trigger
@@ -514,7 +514,7 @@ begin
   new.updated_at = now();
   return new;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.rls_auto_enable()
  RETURNS event_trigger
@@ -546,7 +546,7 @@ BEGIN
      END IF;
   END LOOP;
 END;
-$function$
+$function$;
 
 -- Three public table triggers
 CREATE TRIGGER msb_files_updated_at BEFORE UPDATE ON msb_files FOR EACH ROW EXECUTE FUNCTION msb_set_updated_at();
