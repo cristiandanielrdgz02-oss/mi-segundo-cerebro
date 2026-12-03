@@ -22,16 +22,16 @@ MSB (Mi Segundo Cerebro) es una aplicación web de organización académica y pe
 - Cloudflare account ref: 6a262efa8a5d6823290cdb483e848c32.
 - Main anteriormente mostraba versión 7.3.7 y deploy conocido commit b43f3eee0e36a57674497b4bbd488b0062f4e00d. Son referencias históricas; comprobar el estado vivo antes de afirmarlas.
 - La rama security/msb-web-hardening-2026-12-02 tuvo 13 comprobaciones automatizadas exitosas en run 46951918233; no equivale a pruebas autenticadas de navegador ni a aprobación de producción.
-- Rama de simplificación actual: chore/ponytail-simplify-2026-12-03. Incluye consolidación CSS, retirada de una prueba PWA duplicada (sus aserciones permanecen en test_msb7_static.mjs) y ajuste del workflow. Validación pendiente; no integrar hasta que termine CI.
+- Rama de simplificación actual: chore/ponytail-simplify-2026-12-03. Incluye consolidación CSS, retirada de una prueba PWA duplicada (sus aserciones permanecen en test_msb7_static.mjs) y ajuste del workflow. La ejecución CI 47076241311 terminó en éxito; el preview Cloudflare de esa rama también completó build/deploy con éxito. No integrar hasta revisar el diff y las pruebas restantes.
 
-## Roles por herramienta
+## Jerarquía de herramientas y roles
+- Context7 (primera parada técnica): antes de implementar o modificar código que dependa de una librería, framework, API, runtime o estándar web, resolver la librería exacta y consultar documentación vigente para el concepto específico. Usar versiones que coincidan con el proyecto cuando estén identificadas. Contrastar ejemplos con el código real y pruebas del repo; Context7 no sustituye revisión ni ejecución de tests. Prioridad especial: Supabase Auth/RLS/RPC/Storage, Cloudflare Workers, JavaScript/HTML/CSS y Service Workers/IndexedDB/PWA.
 - GitHub: fuente de verdad del código, ramas, commits, PR, workflows, incidencias y revisiones. Inspeccionar diffs y estado CI antes de integrar.
 - Ponytail: revisión de complejidad y simplificación mínima. No quitar validaciones, controles de seguridad, accesibilidad ni recuperación.
 - Postman: contratos HTTP, colecciones, pruebas de endpoints, mocks, monitores y preparación de API para agentes. Nunca ejecutar pruebas destructivas sobre producción.
 - Supabase: esquema, migraciones, RLS, Auth, Storage, RPC, índices y consultas. Primero inspección de solo lectura; migraciones DDL solo tras revisar SQL y alcance.
 - Cloudflare: Workers, Pages, DNS/headers/rutas/configuración y observabilidad. Revisar primero; no publicar ni alterar dominios/secretos sin aprobación.
 - Cloudinary: inventario, metadata, entrega y optimización de medios. No borrar ni transformar originales sin validar referencias y copias.
-- Context7: documentación vigente de librerías y APIs antes de implementar cambios sensibles a versión.
 - GitBook: documentación técnica/guías de operación. Mantener documentación derivada del código y cambios revisables, no publicar automáticamente.
 - Mermaid Chart: diagramas de arquitectura, flujos de autenticación/sincronización y dependencias; los diagramas no sustituyen pruebas.
 - Browser: verificación manual de flujos reales en navegador/preview, solo con cuentas de prueba y sin acciones destructivas.
@@ -44,14 +44,15 @@ MSB (Mi Segundo Cerebro) es una aplicación web de organización académica y pe
 ## Flujo de trabajo estándar
 1. Confirmar estado vivo de rama, commit, despliegues, workflows y servicios.
 2. Definir el riesgo y reproducir el problema con la prueba mínima.
-3. Consultar documentación oficial vigente (Context7/documentación del proveedor) si aplica.
-4. Aplicar el cambio mínimo en rama de trabajo.
-5. Ejecutar pruebas automatizadas, revisar diff y seguridad/regresiones.
-6. Ejecutar pruebas de navegador autenticadas con cuentas de prueba cuando aplique.
-7. Documentar resultado, límites y decisión pendiente. Mantener main/producción intactos hasta la aprobación.
+3. Consultar Context7 primero para la tecnología y el concepto concretos; registrar biblioteca/versión y criterio técnico relevante.
+4. Contrastar recomendación documental con la versión instalada y el código actual. No copiar ejemplos ciegamente ni actualizar dependencias solo porque haya una versión nueva.
+5. Aplicar el cambio mínimo en rama de trabajo.
+6. Ejecutar pruebas automatizadas, revisar diff y seguridad/regresiones.
+7. Ejecutar pruebas de navegador autenticadas con cuentas de prueba cuando aplique.
+8. Documentar resultado, límites y decisión pendiente. Mantener main/producción intactos hasta la aprobación.
 
 ## Pendientes de evidencia
-- Confirmar CI de la rama de simplificación y revisar el diff final.
+- Revisar el diff final de la rama de simplificación antes de integrar.
 - Pruebas de navegador autenticadas con dos cuentas para aislamiento de datos.
 - Verificación externa de headers/CSP y pruebas reales de recuperación offline/actualización PWA.
 - Reproducibilidad completa de migraciones desde cero en un entorno aislado.
