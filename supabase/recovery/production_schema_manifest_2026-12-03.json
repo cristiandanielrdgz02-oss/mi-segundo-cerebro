@@ -225,38 +225,80 @@
   "reconciliation": {
     "remote_migration_count": 13,
     "repository_sql_count": 2,
-    "missing_sql_count": 11,
-    "missing_versions": [
-      "20261201064109",
-      "20261201065130",
-      "20261201065946",
-      "20261201081928",
-      "20261201084515",
-      "20261201084714",
-      "20261201091828",
-      "20261201092955",
-      "20261201093014",
-      "20261201164851",
-      "20261202155220",
-      "20261202155452",
-      "20261202155522"
+    "exact_version_matches": 0,
+    "candidate_name_matches": [
+      {
+        "remote": [
+          "20261201065946",
+          "extend_admin_dashboard_ai_usage_metrics"
+        ],
+        "repository": "20261201072000_extend_admin_dashboard_ai_usage_metrics.sql",
+        "mapping": "candidate_only_not_verified"
+      },
+      {
+        "remote": [
+          "20261201081936",
+          "fix_admin_active_users_counter"
+        ],
+        "repository": "20261201100000_fix_admin_active_users_counter.sql",
+        "mapping": "candidate_only_not_verified"
+      }
     ],
-    "note": "13 remote migrations and 2 repository SQL files were observed. Do not infer that 11 are missing by subtracting these counts: the two repository filenames/versions do not align with remote history. Exact file-by-file mapping is still required.",
-    "missing_sql_names": [
-      "create_msb_admin_dashboard_metrics",
-      "restrict_trigger_function_execution",
-      "extend_admin_dashboard_ai_usage_metrics",
-      "fix_admin_active_users_counter",
-      "allow_session_start_telemetry",
-      "optimize_msb_rls_auth_uid_policies",
-      "allow_session_start_telemetry_events",
-      "admin_recent_incidents_filter",
-      "index_uncovered_foreign_keys",
-      "admin_ai_usage_unlimited",
-      "msb_security_hardening_v1",
-      "msb_harden_ai_usage_function_search_path",
-      "msb_telemetry_token_bucket_v2"
-    ]
+    "unmapped_remote_migrations": [
+      [
+        "20261201064109",
+        "create_msb_admin_dashboard_metrics"
+      ],
+      [
+        "20261201065130",
+        "restrict_trigger_function_execution"
+      ],
+      [
+        "20261201065946",
+        "extend_admin_dashboard_ai_usage_metrics"
+      ],
+      [
+        "20261201081936",
+        "fix_admin_active_users_counter"
+      ],
+      [
+        "20261201084515",
+        "allow_session_start_telemetry"
+      ],
+      [
+        "20261201084714",
+        "optimize_msb_rls_auth_uid_policies"
+      ],
+      [
+        "20261201091828",
+        "allow_session_start_telemetry_events"
+      ],
+      [
+        "20261201092955",
+        "admin_recent_incidents_filter"
+      ],
+      [
+        "20261201093014",
+        "index_uncovered_foreign_keys"
+      ],
+      [
+        "20261201164851",
+        "admin_ai_usage_unlimited"
+      ],
+      [
+        "20261202155220",
+        "msb_security_hardening_v1"
+      ],
+      [
+        "20261202155452",
+        "msb_harden_ai_usage_function_search_path"
+      ],
+      [
+        "20261202155522",
+        "msb_telemetry_token_bucket_v2"
+      ]
+    ],
+    "note": "The two checked-in SQL filenames have different timestamps from remote versions. Their names are plausible matches for two remote migrations, but semantic equivalence is unproven. None of the 13 remote versions is yet mapped to an exact checked-in file."
   },
   "baseline_status": "inventory_captured_not_executable",
   "baseline_blockers": [
