@@ -20,4 +20,9 @@ assert.match(academic, /catch\(e\)\{if\(!isCurrent\(\)\)return;remaining\.push\(
   "La tombstone de horario inválida debe permanecer en la cola");
 assert.match(academic, /if\(remaining\.length\)throw new Error/,
   "La sincronización debe informar las eliminaciones pendientes");
+const fileDeletes = section("const fileDeletes=readForUser('msb_file_deletions'", "writeForUser('msb_file_deletions'", "eliminación de archivos");
+const fileUidValidation = fileDeletes.indexOf('if(!item?.client_uid)throw new Error("La eliminación pendiente de archivo no tiene un identificador verificable.")');
+assert.ok(fileUidValidation >= 0 && fileUidValidation < fileDeletes.indexOf("cloudClient.storage.from('msb-files').remove"),
+  "Una tombstone de archivo sin client_uid debe rechazarse antes de eliminar el original de Storage");
+
 console.log("MSB deletion queue tombstone retention checks: OK");
