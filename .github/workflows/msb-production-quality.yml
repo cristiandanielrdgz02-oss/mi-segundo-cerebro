@@ -1,7 +1,7 @@
 name: MSB production quality
 on:
   push:
-    branches: [main, "fix/production-pwa-updates-2026-12-01"]
+    branches: [main, "fix/production-pwa-updates-2026-12-01", "chore/ponytail-simplify-2026-12-03"]
   pull_request:
     branches: [main]
 jobs:
