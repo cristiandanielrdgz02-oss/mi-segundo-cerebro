@@ -1476,6 +1476,7 @@ async function cloudSyncExtendedData(userId){
   const fileDeletes=readForUser('msb_file_deletions',[],userId),pendingFileDeletes=[];
   for(const item of fileDeletes){
     try{
+      if(!item?.client_uid)throw new Error("La eliminación pendiente de archivo no tiene un identificador verificable.");
       let storagePath=item.storage_path||null;
       if(!storagePath){
         const {data:remoteFile,error:lookupError}=await cloudClient.from('msb_files').select('storage_path').eq('user_id',userId).eq('client_uid',item.client_uid).maybeSingle();
@@ -1484,7 +1485,6 @@ async function cloudSyncExtendedData(userId){
         storagePath=remoteFile?.storage_path||null;
       }
       if(storagePath){const {error:removeError}=await cloudClient.storage.from('msb-files').remove([storagePath]);if(!isCurrent())return;if(removeError)throw removeError;}
-      if(!item?.client_uid)throw new Error("La eliminación pendiente de archivo no tiene un identificador verificable.");
       const {error}=await cloudClient.from('msb_files').delete().eq('user_id',userId).eq('client_uid',item.client_uid);
       if(!isCurrent())return;
       if(error)throw error;
