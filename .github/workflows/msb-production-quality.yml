@@ -15,7 +15,7 @@ jobs:
       - name: Check service worker syntax
         run: node --check sw.js
       - name: Check MSB AI Worker syntax
-        run: node --check workers/msb-ai-api/worker.js
+        run: node --check --input-type=module < workers/msb-ai-api/worker.js
       - name: Check MSB AI Worker security contract
         run: node test_msb_worker.mjs
       - name: Check inline application JavaScript syntax
