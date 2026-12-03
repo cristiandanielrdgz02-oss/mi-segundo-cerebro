@@ -40,6 +40,16 @@ function safeText(value, max, fallback = "") {
   return typeof value === "string" ? value.slice(0, max) : fallback;
 }
 
+// Valida Base64 canónico y calcula el tamaño binario antes de enviar datos a proveedores.
+function base64ByteLength(value) {
+  if (typeof value !== "string" || !value || value.length % 4 !== 0 ||
+      !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value)) {
+    throw new Error("La codificación base64 no es válida.");
+  }
+  const padding = value.endsWith("==") ? 2 : value.endsWith("=") ? 1 : 0;
+  return (value.length / 4) * 3 - padding;
+}
+
 // Lectura acotada para cuerpos pequeños incluso sin Content-Length.
 async function readBoundedText(request, maxBytes) {
   const declared = Number(request.headers.get("Content-Length") || 0);
@@ -350,21 +360,15 @@ function validateImages(body) {
         "image/png",
         "image/webp"
       ].includes(image.mimeType) ||
-      typeof image.data !== "string" ||
-      !/^[A-Za-z0-9+/]*={0,2}$/.test(image.data)
+      typeof image.data !== "string"
     ) {
       throw new Error(
         "Imagen inválida. Usa JPG, PNG o WebP."
       );
     }
 
-    if (
-      image.data.length >
-      Math.ceil(MAX_IMAGE_BYTES * 4 / 3)
-    ) {
-      throw new Error(
-        "Una imagen supera el límite de 8 MB."
-      );
+    if (base64ByteLength(image.data) > MAX_IMAGE_BYTES) {
+      throw new Error("Una imagen supera el límite de 8 MB.");
     }
   }
 
@@ -664,13 +668,8 @@ async function transcribeGemini(body, env) {
     throw new Error("No se recibió el audio.");
   }
 
-  if (
-    body.data.length >
-    Math.ceil(MAX_AUDIO_BYTES * 4 / 3)
-  ) {
-    throw new Error(
-      "El audio supera el límite de 20 MB."
-    );
+  if (base64ByteLength(body.data) > MAX_AUDIO_BYTES) {
+    throw new Error("El audio supera el límite de 20 MB.");
   }
 
   const model =
@@ -767,13 +766,8 @@ async function transcribeOpenAI(body, env) {
     throw new Error("No se recibió el audio.");
   }
 
-  if (
-    body.data.length >
-    Math.ceil(MAX_AUDIO_BYTES * 4 / 3)
-  ) {
-    throw new Error(
-      "El audio supera el límite de 20 MB."
-    );
+  if (base64ByteLength(body.data) > MAX_AUDIO_BYTES) {
+    throw new Error("El audio supera el límite de 20 MB.");
   }
 
   const mime = String(body.mimeType || "audio/webm").toLowerCase().split(";")[0].trim();
