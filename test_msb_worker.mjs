@@ -26,4 +26,33 @@ assert.ok(!/SUPABASE_SERVICE_ROLE_KEY\s*[:=]\s*["'][^"']+["']/.test(worker), "No
 assert.ok(!/OPENAI_API_KEY\s*[:=]\s*["'][^"']+["']/.test(worker), "No debe haber claves OpenAI codificadas en el código");
 assert.ok(!/GEMINI_API_KEY\s*[:=]\s*["'][^"']+["']/.test(worker), "No debe haber claves Gemini codificadas en el código");
 
+
+const deletionInventory = worker.match(/const tables = \[([\s\S]*?)\n  \];/)?.[1];
+assert.ok(deletionInventory, "Debe existir un inventario explícito de tablas para eliminar");
+const deletionEntries = [...deletionInventory.matchAll(/\{ name: "([^"]+)", column: "([^"]+)" \}/g)];
+const deletionColumns = Object.fromEntries(deletionEntries.map(([, table, column]) => [table, column]));
+const expectedDeletionColumns = {
+  attachments: "user_id",
+  class_schedule: "user_id",
+  msb_admins: "user_id",
+  msb_ai_usage_events: "user_id",
+  msb_files: "user_id",
+  msb_quizzes: "user_id",
+  msb_telemetry_events: "user_id",
+  msb_telemetry_rate_limits: "user_id",
+  msb_user_entitlements: "user_id",
+  msb_user_state: "user_id",
+  msb_voice_transcripts: "user_id",
+  profiles: "id",
+  study_sessions: "user_id",
+  study_topics: "user_id",
+  subjects: "user_id",
+  tasks: "user_id",
+  voice_recordings: "user_id"
+};
+assert.deepEqual(deletionColumns, expectedDeletionColumns, "El borrado de cuentas debe cubrir todas las tablas públicas actuales con su columna de propietario");
+assert.ok(worker.includes('for (const bucket of ["msb-files", "voice-recordings"])'), "El borrado de cuentas debe incluir ambos buckets privados");
+assert.ok(worker.indexOf('for (const bucket of ["msb-files", "voice-recordings"])') < worker.indexOf('base + "/auth/v1/admin/users/"'), "La identidad Auth solo debe eliminarse después de limpiar Storage");
+assert.ok(worker.includes("async function listStoragePaths"), "El borrado de Storage debe enumerar archivos recursivamente y paginar");
+
 console.log("MSB AI Worker security contract checks: OK");
