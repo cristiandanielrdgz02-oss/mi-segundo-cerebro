@@ -535,7 +535,7 @@ Opción D"></textarea>
  <p class="muted">Agrega uno o varios archivos desde tu computadora o teléfono. También puedes arrastrarlos directamente a esta pantalla.</p>
  <div class="card" style="border-color:#8e6de866;background:linear-gradient(135deg,#30215a,#17264a)">
   <h3>📥 Centro de captura inteligente</h3>
-  <p class="muted">Puedes seleccionar varios archivos a la vez: PDF, Word, PowerPoint, Excel, texto e imágenes.</p>
+  <details class="capture-format-help"><summary>Tipos de archivo compatibles</summary><p class="muted">Puedes seleccionar varios archivos a la vez: PDF, Word, PowerPoint, Excel, texto e imágenes.</p></details>
   <div id="msbDropZone" class="msb-dropzone" role="button" tabindex="0" aria-label="Arrastra archivos aquí o selecciona archivos">
    <span class="drop-icon">📂</span><strong>Arrastra y suelta tus archivos aquí</strong>
    <small>También puedes seleccionar varios documentos o imágenes desde tu computadora.</small>
@@ -568,7 +568,7 @@ Opción D"></textarea>
    <button type="button" id="msbProtectStorage" class="secondary">Proteger almacenamiento local</button>
    <input type="file" id="msbBackupFile" accept=".json,application/json" hidden>
   </div>
-  <p class="muted small" id="msbBackupStatus" aria-live="polite">El JSON incluye tus datos académicos y metadatos de Biblioteca, pero no los archivos binarios originales. Los archivos que ya tienen copia en la nube se recuperan al sincronizar en otro dispositivo. Los que aún no se hayan sincronizado permanecen solo en este dispositivo: no lo borres ni lo desinstales hasta completar la sincronización.</p>
+  <p class="muted small" id="msbBackupStatus" aria-live="polite">El archivo de respaldo incluye tus datos académicos y los datos descriptivos de Biblioteca, pero no los archivos binarios originales. Los archivos que ya tienen copia en la nube se recuperan al sincronizar en otro dispositivo. Los que aún no se hayan sincronizado permanecen solo en este dispositivo: no lo borres ni lo desinstales hasta completar la sincronización.</p>
   <div id="masterLibrary" class="filelist">Todavía no has guardado archivos.</div>
  </div>
 </section>
@@ -645,17 +645,20 @@ Opción D"></textarea>
  <h2>Mis pendientes</h2><p class="muted">Tus tareas importantes, con su estado siempre visible y sincronizado.</p>
  <div class="card">
   <label for="taskName">¿Qué tienes que hacer?</label><input id="taskName" placeholder="Ej. Estudiar resistencia bacteriana">
-  <div class="grid"><div><label for="taskSubject">Materia</label><input id="taskSubject" placeholder="Microbiología"></div><div><label for="taskDate">Fecha límite</label><input id="taskDate" type="date"></div></div>
-  <label for="taskType">Tipo</label><select id="taskType"><option>Tarea</option><option>Examen</option><option>Trabajo</option><option>Lectura</option><option>Personal</option></select>
-  <label>Adjuntar evidencia a esta tarea</label>
-  <div class="upload-actions">
-   <button type="button" class="upload-choice" id="chooseTaskFile">＋ Agregar evidencia</button>
-   <button type="button" class="upload-choice" id="takeTaskPhoto">📷 Tomar fotografía</button>
-  </div>
-  <input id="taskEvidence" type="file" accept="image/*,.pdf" hidden>
-  <input id="taskCamera" type="file" accept="image/*" capture="environment" hidden>
-  <div class="upload-hint">Puedes elegir una captura, PDF o imagen de tu galería, o abrir directamente la cámara del teléfono.</div>
-  <div id="evidencePreview" class="muted small">Todavía no has adjuntado ningún archivo.</div>
+  <div class="grid"><div><label for="taskDate">Fecha límite</label><input id="taskDate" type="date"></div></div>
+  <details class="task-optional-details"><summary>Detalles opcionales: materia, tipo y evidencia</summary>
+   <label for="taskSubject">Materia</label><input id="taskSubject" placeholder="Microbiología">
+   <label for="taskType">Tipo</label><select id="taskType"><option>Tarea</option><option>Examen</option><option>Trabajo</option><option>Lectura</option><option>Personal</option></select>
+   <label>Adjuntar evidencia a esta tarea</label>
+   <div class="upload-actions">
+    <button type="button" class="upload-choice" id="chooseTaskFile">＋ Agregar evidencia</button>
+    <button type="button" class="upload-choice" id="takeTaskPhoto">📷 Tomar fotografía</button>
+   </div>
+   <input id="taskEvidence" type="file" accept="image/*,.pdf" hidden>
+   <input id="taskCamera" type="file" accept="image/*" capture="environment" hidden>
+   <div class="upload-hint">Puedes elegir una captura, PDF o imagen de tu galería, o abrir directamente la cámara del teléfono.</div>
+   <div id="evidencePreview" class="muted small">Todavía no has adjuntado ningún archivo.</div>
+  </details>
   <button id="addTask">＋ Agregar pendiente</button>
   <details class="task-ocr-details"><summary>📷 Leer captura o fotografía con IA</summary><div class="task-ocr-content">
   <p class="muted">Sube una imagen de la plataforma virtual, WhatsApp, una pizarra o una diapositiva. Antes de leerla, el sistema mejorará el contraste y ampliará el texto para reducir errores.</p><p class="notice">Consejo: recorta la captura para dejar solamente el texto de la actividad. Evita fondos decorativos, fotografías y zonas que no contienen instrucciones.</p>
@@ -710,8 +713,9 @@ Opción D"></textarea>
   </div>
   <p class="muted small" id="calendarEmptyHint">Tus clases y actividades aparecerán aquí cuando las registres.</p>
  </div>
- <div class="card">
-  <div class="row between"><h3>📸 Leer mi horario desde una imagen</h3><span class="pill">IA visual</span></div>
+ <details class="card agenda-import-details">
+  <summary><strong>Importar horario desde una imagen</strong><span class="pill">IA visual</span></summary>
+  <div class="agenda-import-content">
   <p class="muted">Toma una foto de tu horario impreso o selecciona una captura de pantalla. Intentaré reconocer los días, las materias y las horas, tanto en formato de 12 horas (AM/PM) como de 24 horas (militar).</p>
   <div class="upload-actions">
    <button type="button" class="upload-choice" id="chooseScheduleImage">＋ Agregar horario o imagen</button>
@@ -734,9 +738,11 @@ Opción D"></textarea>
    <button id="saveScheduleRows">＋ Guardar clases seleccionadas</button>
   </div>
   <p class="muted small">La IA visual interpreta las filas, columnas, días y horas. Revisa siempre las materias y horas antes de guardarlas.</p>
- </div>
- <div class="card">
-  <h3>＋ Agregar una clase</h3>
+  </div>
+ </details>
+ <details class="card agenda-add-class">
+  <summary><strong>＋ Agregar una clase manualmente</strong><span class="muted small">Materia, días y horas</span></summary>
+  <div class="agenda-class-fields">
   <label for="className">Materia o actividad</label><input id="className" placeholder="Ej. Embriología">
   <div class="grid">
    <div>
@@ -755,7 +761,8 @@ Opción D"></textarea>
   </div>
   <div class="grid"><div><label for="classStart">Hora de inicio</label><input id="classStart" type="time"></div><div><label for="classEnd">Hora de finalización</label><input id="classEnd" type="time"></div></div>
   <button id="addClass">＋ Agregar a mi horario</button>
- </div>
+  </div>
+ </details>
  <div class="card"><div class="row between"><h3>Mi horario</h3><span class="pill" id="classCount">0 sesiones</span></div><p class="muted small">Las sesiones se agrupan por materia. Puedes quitar un día sin eliminar los demás.</p><div id="classList" class="muted">Todavía no has agregado clases.</div></div>
  <div class="notice">Esta versión guarda tu horario, pero todavía no envía notificaciones automáticas al salir del aula. Esa función requiere integración móvil y permisos de notificación.</div>
 </section>
@@ -792,7 +799,7 @@ Opción D"></textarea>
 </section>
 
 <section id="voice" class="panel">
- <h2>Memoria de voz inteligente</h2><p class="muted">Graba un fragmento importante o una clase completa, siempre con autorización del docente.</p>
+ <h2>Memoria de voz inteligente</h2><p class="muted">Graba fragmentos o clases completas con autorización del docente.</p>
  <div class="card">
   <h3>1. Elige el tipo de grabación</h3>
   <div class="grid"><button class="secondary" id="shortMode">🎙️ Fragmento</button><button class="secondary" id="fullMode">🔴 Clase completa</button></div>
@@ -802,7 +809,7 @@ Opción D"></textarea>
   <div id="voiceTranscriptPanel" class="ocr-result hidden"><h3>Transcripción de la grabación</h3><p class="muted small">Revisa y corrige la transcripción antes de guardarla.</p><label for="voiceClassName">¿A qué clase o materia pertenece este audio?</label><input id="voiceClassName" type="text" maxlength="80" placeholder="Ej. Biofísica, Microbiología…"><textarea id="voiceTranscript" rows="9" placeholder="La transcripción aparecerá aquí..."></textarea><div class="row" style="flex-wrap:wrap"><button id="detectVoiceTasks">Detectar tareas mencionadas</button><button id="saveVoiceTranscript" class="secondary">Guardar y sincronizar transcripción</button></div><div id="voiceTaskReview"></div></div>
   <h3>Transcripciones guardadas</h3><input id="voiceTranscriptSearch" type="search" placeholder="Buscar en tus transcripciones…" aria-label="Buscar transcripciones"><div id="savedVoiceTranscripts" class="filelist"><p class="muted small">Tus transcripciones aparecerán aquí.</p></div><div id="cloudRecordings" class="filelist" aria-live="polite"></div><label for="existingAudio">Subir una grabación que ya tenías guardada</label><input id="existingAudio" type="file" accept="audio/*"><button id="uploadExistingAudio" class="secondary">Guardar audio existente en la nube</button>
  </div>
- <div class="notice">La transcripción se procesa en la nube cuando termina la grabación. Puedes revisar el texto y detectar tareas mencionadas. Para grabar clases completas, obtén autorización del docente y respeta las normas de tu universidad. Las grabaciones extensas pueden necesitar dividirse en fragmentos.</div>
+ <details class="notice voice-privacy-details"><summary>Privacidad, procesamiento y permisos</summary><p>La transcripción se procesa en la nube cuando termina la grabación. Puedes revisar el texto y detectar tareas mencionadas. Para grabar clases completas, obtén autorización del docente y respeta las normas de tu universidad. Las grabaciones extensas pueden necesitar dividirse en fragmentos.</p></details>
 </section>
 </main>
 <footer>Mi Segundo Cerebro · MSB 7.3.7 · Organizador académico inteligente.</footer>
