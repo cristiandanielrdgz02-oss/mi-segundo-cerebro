@@ -32,3 +32,34 @@ jobs:
         run: node test_msb_voice_upload_cleanup.mjs
       - name: Check reviewed production schema recovery manifest
         run: node test_msb_schema_manifest.mjs
+
+  schema-restore-smoke:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: msb_restore_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d msb_restore_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Restore snapshot in disposable PostgreSQL 17
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: msb_restore_test
+        run: psql -v ON_ERROR_STOP=1 -f test_msb_schema_restore.sql
