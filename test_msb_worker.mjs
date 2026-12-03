@@ -23,6 +23,7 @@ assert.ok(worker.includes('{ name: "msb_telemetry_rate_limits", column: "user_id
 assert.ok(worker.includes('const auth = await authenticate(request, env)'), "Las rutas privadas deben autenticar la sesión");
 assert.ok(worker.includes('if (url.pathname === "/account/delete")'), "La eliminación de cuenta debe ser una ruta identificable y revisable");
 assert.ok(worker.includes('if (url.pathname === "/admin/stats") return handleMSBAdminStats(auth,env,origin)'), "El panel admin debe pasar por la autorización administrativa");
+assert.ok(worker.includes('(url.pathname === "/admin/stats" && request.method !== "GET")'), "El endpoint admin no debe aceptar POST");
 assert.ok(worker.includes('if (url.pathname === "/telemetry")'), "La telemetría debe tener un manejador separado");
 assert.ok(!/SUPABASE_SERVICE_ROLE_KEY\s*[:=]\s*["'][^"']+["']/.test(worker), "No debe haber claves de servicio codificadas en el código");
 assert.ok(!/OPENAI_API_KEY\s*[:=]\s*["'][^"']+["']/.test(worker), "No debe haber claves OpenAI codificadas en el código");
