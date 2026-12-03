@@ -889,7 +889,11 @@ async function listStoragePaths(base, headers, bucket, prefix, depth = 0) {
     if (!Array.isArray(items)) throw new Error("Invalid Storage listing response");
     if (!items.length) break;
     for (const item of items) {
-      if (!item?.name) continue;
+      if (typeof item?.name !== "string" || !item.name.trim() ||
+          item.name === "." || item.name === ".." ||
+          item.name.includes("/") || item.name.includes("\\")) {
+        throw new Error("Invalid Storage item name");
+      }
       const full = prefix + "/" + item.name;
       if (item.id === null || item.id === undefined) paths.push(...await listStoragePaths(base, headers, bucket, full, depth + 1));
       else paths.push(full);
