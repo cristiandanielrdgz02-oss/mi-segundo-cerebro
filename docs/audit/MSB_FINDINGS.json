@@ -202,6 +202,28 @@
       "verification_test": "Ejecutar test_msb_delete_queue.mjs y el workflow completo; probar en staging con Storage sintético que una tombstone sin client_uid no borra el objeto.",
       "owner": "engineering",
       "cost_impact": "Ninguno; cambio local en rama y prueba estática."
+    },
+    {
+      "id": "MSB-INT-005",
+      "stage": 1,
+      "category": "integrity-recovery",
+      "title": "Objeto de Storage de voz sin metadatos asociados",
+      "severity": "medium",
+      "description": "La comprobación de solo lectura encontró un objeto en el bucket privado voice-recordings sin una fila correspondiente en public.voice_recordings.file_path. El objeto tiene fecha de creación 2026-11-27 y tamaño aproximado de 2.6 MB. No se ha determinado si es un residuo de una eliminación incompleta o si existe otra referencia válida; no debe eliminarse hasta completar la trazabilidad.",
+      "evidence": [
+        {
+          "type": "supabase-read-only-integrity-query",
+          "detail": "2026-12-03: 1 objeto en voice-recordings sin coincidencia exacta en public.voice_recordings; 0 filas en voice_recordings con file_path."
+        },
+        {
+          "type": "storage-object-aggregate",
+          "detail": "Objeto sin referencia creado el 2026-11-27; tamaño agregado observado 2,605,757 bytes. No se expuso ni modificó la ruta."
+        }
+      ],
+      "root_cause": "No determinada; requiere rastrear el flujo de carga/eliminación de grabaciones y las posibles referencias alternativas.",
+      "proposed_solution": "Revisar el código de carga, borrado y recuperación de voice-recordings; comprobar referencias en el estado sincronizado y logs disponibles. Solo clasificar como huérfano definitivo tras verificar que no existe referencia válida. No borrar durante la auditoría.",
+      "status": "investigating",
+      "verification_test": "Demostrar la referencia propietaria o confirmar que no existe en ningún registro soportado; reproducir el ciclo de carga/borrado en staging antes de definir limpieza."
     }
   ]
 }
