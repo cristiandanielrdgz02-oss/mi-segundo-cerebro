@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "product": "Mi Segundo Cerebro (MSB)",
+  "features": [
+    {"id":"inicio","name":"Inicio","description":"Panel principal y acceso a las áreas de organización y estudio.","flows":[{"id":"consultar-resumen","name":"Consultar resumen","steps":[{"name":"Inicio","route":"#home","screen":"home","components":["Resumen","Estadísticas","Accesos rápidos"]}]}]},
+    {"id":"pendientes","name":"Pendientes","description":"Gestión de tareas y compromisos académicos.","flows":[{"id":"gestionar-tareas","name":"Gestionar tareas","steps":[{"name":"Pendientes","route":"#tasks","screen":"tasks","components":["Lista de tareas","Filtros","Formulario de tarea"]}]}]},
+    {"id":"agenda","name":"Agenda","description":"Horario académico y calendario de actividades.","flows":[{"id":"consultar-agenda","name":"Consultar agenda","steps":[{"name":"Agenda","route":"#agenda","screen":"agenda","components":["Calendario","Horario","Eventos"]}]}]},
+    {"id":"estudio","name":"Estudio","description":"Materiales, cursos, herramientas y progreso de estudio.","flows":[{"id":"organizar-estudio","name":"Organizar estudio","steps":[{"name":"Estudio","route":"#study","screen":"study","components":["Cursos","Herramientas","Archivos","Esquemas"]}]}]},
+    {"id":"memoria-de-voz","name":"Memoria de voz","description":"Grabación, transcripción y extracción de compromisos desde voz.","flows":[{"id":"procesar-clase-grabada","name":"Procesar clase grabada","steps":[{"name":"Memoria de voz","route":"#voice","screen":"voice","components":["Grabación","Transcripción","Revisión de tareas"]}]}]},
+    {"id":"captura-inteligente","name":"Captura inteligente","description":"Entrada de documentos y clasificación asistida por IA.","flows":[{"id":"capturar-documento","name":"Capturar documento","steps":[{"name":"Captura","route":"#capture","screen":"capture","components":["Carga de archivos","Revisión","Destino","Biblioteca"]}]}]},
+    {"id":"cuenta-y-administracion","name":"Cuenta y administración","description":"Autenticación, preferencias de cuenta y administración protegida.","flows":[{"id":"gestionar-cuenta","name":"Gestionar cuenta","steps":[{"name":"Cuenta","route":"#account","screen":"account","components":["Autenticación","Configuración"]}]},{"id":"administrar-msb","name":"Administrar MSB","steps":[{"name":"Administración","route":"#msbAdmin","screen":"msbAdmin","components":["Métricas","Telemetría"]}]}]}
+  ]
+}
