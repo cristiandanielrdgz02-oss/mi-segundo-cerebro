@@ -1,0 +1,171 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-03",
+  "project": "MSB 7.0",
+  "severity_levels": [
+    "critical",
+    "high",
+    "medium",
+    "low"
+  ],
+  "statuses": [
+    "open",
+    "investigating",
+    "blocked",
+    "fixed_unverified",
+    "verified",
+    "accepted_risk"
+  ],
+  "findings": [
+    {
+      "id": "MSB-INT-001",
+      "stage": 1,
+      "category": "integrity-recovery",
+      "title": "Once migraciones remotas sin archivo SQL en el repositorio",
+      "severity": "high",
+      "description": "El historial remoto consultado contiene 13 migraciones aplicadas, pero el árbol del repositorio de referencia contiene solo 2 archivos SQL. No se dispone de evidencia suficiente para reconstruir los 11 scripts faltantes.",
+      "evidence": [
+        {
+          "type": "supabase-migration-history",
+          "detail": "13 versiones remotas consultadas el 2026-12-03"
+        },
+        {
+          "type": "github-tree",
+          "detail": "2 archivos en supabase/migrations en main y rama de trabajo inspeccionadas"
+        }
+      ],
+      "root_cause": "No determinada; el historial remoto conserva versiones/nombres pero no el contenido SQL original.",
+      "proposed_solution": "Buscar los SQL exactos en ramas, artefactos, respaldos y repositorios. Si no se recuperan, diseñar una estrategia de baseline/snapshot con reconciliación documentada, nunca recrear ni reaplicar SQL a ciegas.",
+      "status": "open",
+      "verification_test": "Crear una base aislada desde cero y reconciliar schema + migration history con el proyecto remoto sin ejecutar cambios en producción.",
+      "owner": "engineering",
+      "cost_impact": "Ninguno hasta decidir estrategia."
+    },
+    {
+      "id": "MSB-INT-002",
+      "stage": 1,
+      "category": "integrity-recovery",
+      "title": "Restauración completa de base de datos no demostrada",
+      "severity": "high",
+      "description": "Existen pruebas automatizadas de validación/merge de backup en cliente, pero no evidencia de una restauración integral de DB y Storage en un entorno aislado.",
+      "evidence": [
+        {
+          "type": "repository-tests",
+          "detail": "test_msb_backup.mjs y test_msb_sync_merge.mjs presentes; sus pruebas son locales/estáticas"
+        }
+      ],
+      "root_cause": "Prueba end-to-end de restauración aislada pendiente.",
+      "proposed_solution": "Preparar entorno Supabase aislado y datos sintéticos; probar exportación, restauración, integridad referencial y Storage.",
+      "status": "open",
+      "verification_test": "Restaurar backup completo en entorno aislado, comparar conteos/hash/relaciones y verificar archivos."
+    },
+    {
+      "id": "MSB-INT-003",
+      "stage": 1,
+      "category": "integrity-recovery",
+      "title": "Sincronización multi-dispositivo y archivos sin prueba E2E",
+      "severity": "medium",
+      "description": "Hay pruebas de merge y tombstones, pero no evidencia de dos clientes reales sincronizando cambios y archivos bajo desconexión/reintento.",
+      "evidence": [
+        {
+          "type": "repository-tests",
+          "detail": "test_msb_sync_merge.mjs y test_msb_delete_queue.mjs"
+        }
+      ],
+      "root_cause": "No determinada.",
+      "proposed_solution": "Crear dos clientes/cuentas sintéticas en staging; cubrir conflictos, tombstones, reintentos, archivos y pérdida de conectividad.",
+      "status": "open",
+      "verification_test": "E2E con dos clientes y verificación de consistencia final y ausencia de resurrección de borrados."
+    },
+    {
+      "id": "MSB-SEC-001",
+      "stage": 2,
+      "category": "security",
+      "title": "Aislamiento entre cuentas no verificado con sesiones independientes",
+      "severity": "high",
+      "description": "RLS está habilitada en las 17 tablas públicas observadas, pero la configuración estática no prueba que dos sesiones independientes no puedan leer o modificar datos ajenos.",
+      "evidence": [
+        {
+          "type": "supabase-audit",
+          "detail": "17 tablas con RLS enabled; prueba real de dos cuentas pendiente"
+        }
+      ],
+      "root_cause": "Falta de prueba autenticada multiusuario en staging.",
+      "proposed_solution": "Ejecutar pruebas negativas con dos cuentas sintéticas y revisar SELECT/INSERT/UPDATE/DELETE, RPC, Storage y Workers.",
+      "status": "open",
+      "verification_test": "Cuenta A no puede leer, mutar ni descargar datos de B; B tampoco puede acceder a A."
+    },
+    {
+      "id": "MSB-UX-001",
+      "stage": 4,
+      "category": "ux-accessibility",
+      "title": "Auditoría visual y accesibilidad real pendiente",
+      "severity": "medium",
+      "description": "La revisión de copy y estructura de paneles encontró oportunidades, pero no hay evidencia de inspección de espaciado visual, teclado y lector de pantalla en navegador autenticado.",
+      "evidence": [
+        {
+          "type": "better-design-review",
+          "detail": "Revisión text-only previa; inspect_spacing requiere captura/browser autenticado"
+        }
+      ],
+      "root_cause": "No se dispone de sesión de navegador conectada en esta ejecución.",
+      "proposed_solution": "Habilitar navegador de prueba, ejecutar captura por panel y pruebas de teclado/foco/contraste/labels en móvil y escritorio.",
+      "status": "blocked",
+      "verification_test": "Informe por panel con capturas, checklist WCAG aplicable y defectos reproducibles."
+    },
+    {
+      "id": "MSB-OBS-001",
+      "stage": 6,
+      "category": "performance-pwa",
+      "title": "Ingestión de telemetría MSB en Datadog no confirmada",
+      "severity": "low",
+      "description": "La cuenta Datadog expone dashboards generales, pero no se verificó que reciban métricas, logs o trazas de MSB.",
+      "evidence": [
+        {
+          "type": "datadog-account",
+          "detail": "11 dashboards listados; nombres observados corresponden a infraestructura general"
+        }
+      ],
+      "root_cause": "No determinada.",
+      "proposed_solution": "Inspeccionar monitores, fuentes e ingestión existentes antes de instrumentar; calcular costos y evitar duplicar telemetría Cloudflare.",
+      "status": "open",
+      "verification_test": "Encontrar eventos MSB identificados por servicio/entorno y validar retención, alertas y volumen."
+    },
+    {
+      "id": "MSB-TOOL-001",
+      "stage": 3,
+      "category": "tooling",
+      "title": "Pruebas E2E de navegador bloqueadas por contexto de Browser",
+      "severity": "medium",
+      "description": "La herramienta Browser devolvió error indicando que requiere el contexto del navegador de origen; no se pudieron inspeccionar pestañas ni ejecutar flujos autenticados.",
+      "evidence": [
+        {
+          "type": "browser-connector",
+          "detail": "list_tabs devolvió RuntimeException: Browser access requires the originating browser context"
+        }
+      ],
+      "root_cause": "Contexto de extensión/origen no disponible en esta sesión.",
+      "proposed_solution": "Reintentar desde ChatGPT abierto en navegador con extensión conectada o evaluar una alternativa de automatización ya autorizada, sin instalar servicios sin aprobación.",
+      "status": "blocked",
+      "verification_test": "Leer pestañas de preview y completar flujos de prueba con cuentas sintéticas."
+    },
+    {
+      "id": "MSB-TOOL-002",
+      "stage": 5,
+      "category": "tooling",
+      "title": "Resend y BrowserAct no están conectados como integraciones exactas",
+      "severity": "low",
+      "description": "La búsqueda de integraciones no encontró conectores con los nombres Resend ni BrowserAct. Esto no impide integrar APIs oficiales en MSB si se justifica.",
+      "evidence": [
+        {
+          "type": "plugin-discovery",
+          "detail": "Búsqueda de Resend y BrowserAct; BrowserAct no encontrado y Resend tampoco"
+        }
+      ],
+      "root_cause": "No hay integración exacta disponible en el catálogo consultado.",
+      "proposed_solution": "No añadir dependencias ahora. Evaluar API oficial, autenticación, costo, privacidad y beneficio solo cuando el diseño requiera proveedor de correo o automatización E2E.",
+      "status": "open",
+      "verification_test": "Revisión de contrato/API, estimación de costo y prueba en sandbox antes de cualquier adopción."
+    }
+  ]
+}
