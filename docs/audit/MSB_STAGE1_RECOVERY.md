@@ -131,3 +131,26 @@ Las comprobaciones de integridad referencial y propiedad realizadas sobre los da
 Siguen siendo bloqueos reales para certificar recuperación: (1) reconciliar las 13 migraciones con archivos reproducibles; (2) disponer de un PostgreSQL 17/Supabase-compatible aislado para restaurar esquema, RLS, grants, funciones, triggers, Auth y Storage; (3) ejecutar restauración sintética de datos y archivos; (4) prueba E2E autenticada de dos dispositivos y cambio entre dos cuentas. El usuario indicó que las pruebas que requieran sus sesiones/dispositivos se harán conjuntamente en una sola ronda; no se debe simular ni marcar como aprobada esa cobertura.
 
 **Etapa 1 continúa abierta.** No se modificó el esquema, los datos, las políticas ni los objetos de producción en esta auditoría.
+
+
+## Consolidación de artefactos de recuperación en main — 2026-12-03
+
+Se copiaron desde la rama de auditoría a `main` los siguientes artefactos, sin alterar producción:
+- `supabase/recovery/production_schema_manifest_2026-12-03.json`
+- `supabase/recovery/production_schema_snapshot_2026-12-03.sql`
+- `test_msb_schema_manifest.mjs`
+
+El workflow de calidad ahora ejecuta el validador del manifiesto. Este control comprueba coherencia interna del inventario y presencia de componentes del snapshot; **no ejecuta el SQL ni prueba una restauración PostgreSQL**.
+
+### Advertencias de seguridad del snapshot
+
+- El SQL conserva ACL observadas, incluidas concesiones amplias a `anon` en algunas tablas. Aunque RLS estaba habilitada, esto es evidencia histórica y NO una recomendación de seguridad.
+- La instantánea no crea/configura buckets, no instala extensiones, no contiene objetos ni datos y no reconstruye los esquemas internos administrados por Supabase.
+- Incluye políticas sobre `storage.objects`, que solo deben evaluarse en un entorno Supabase compatible.
+- No se debe ejecutar en producción ni tratar como baseline aprobada. Requiere revisión de cada ACL/función y una comparación de catálogo en un entorno limpio.
+
+### Próxima validación sin gasto adicional
+
+Usar el runner gratuito de GitHub Actions para ejecutar el validador estático; después revisar los resultados y reforzar pruebas de esquema. No se creó infraestructura ni se activó ningún plan de pago. La restauración real permanece bloqueada por no disponer de un runtime PostgreSQL 17/Supabase aislado sin coste adicional.
+
+**Estado:** etapa 1 abierta; artefactos consolidados y validador incorporado a CI.
