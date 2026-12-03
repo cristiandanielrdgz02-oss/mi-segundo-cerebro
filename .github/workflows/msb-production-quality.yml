@@ -32,3 +32,5 @@ jobs:
         run: node test_msb_delete_queue.mjs
       - name: Validate centralized audit registry
         run: node test_msb_audit_registry.mjs
+      - name: Validate production schema manifest
+        run: node test_msb_schema_manifest.mjs

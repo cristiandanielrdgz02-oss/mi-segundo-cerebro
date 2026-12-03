@@ -1,0 +1,22 @@
+import fs from "node:fs";
+import assert from "node:assert/strict";
+
+const manifest = JSON.parse(fs.readFileSync(new URL("./supabase/recovery/production_schema_manifest_2026-12-03.json", import.meta.url), "utf8"));
+assert.equal(manifest.schema_version, 1);
+assert.equal(manifest.snapshot.production_mutations, false);
+assert.equal(manifest.snapshot.data_rows_exported, false);
+assert.equal(manifest.inventory.public_tables, 17);
+assert.equal(manifest.inventory.columns, 118);
+assert.equal(manifest.inventory.policies, 21);
+assert.equal(manifest.inventory.all_public_tables_rls_enabled, true);
+assert.equal(manifest.tables.length, manifest.inventory.public_tables);
+assert.equal(new Set(manifest.tables).size, manifest.tables.length);
+assert.equal(manifest.remote_migrations.length, 13);
+assert.equal(manifest.repository_migrations.length, 2);
+assert.equal(manifest.functions.length, manifest.inventory.functions);
+assert.equal(manifest.baseline_status, "inventory_captured_not_executable");
+assert.ok(manifest.baseline_blockers.length >= 3);
+assert.ok(manifest.tables_without_policies.includes("msb_telemetry_events"));
+assert.ok(manifest.tables_without_policies.includes("msb_telemetry_rate_limits"));
+assert.equal(manifest.storage.buckets.find(x => x.name === "msb-files")?.public, false);
+console.log("MSB production schema manifest checks: OK");

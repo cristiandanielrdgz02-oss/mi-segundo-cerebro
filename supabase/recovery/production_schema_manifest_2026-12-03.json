@@ -1,0 +1,268 @@
+{
+  "schema_version": 1,
+  "snapshot": {
+    "captured_at": "2026-12-03",
+    "project_name": "Mi Segundo Cerebro",
+    "postgres_major": 17,
+    "project_status": "ACTIVE_HEALTHY",
+    "source": "Supabase read-only catalog queries",
+    "production_mutations": false,
+    "data_rows_exported": false
+  },
+  "scope": "MSB-owned objects in public schema plus MSB Storage bucket configuration; Supabase-managed auth/storage/realtime internals are not reconstructed here.",
+  "inventory": {
+    "public_tables": 17,
+    "columns": 118,
+    "constraints": 70,
+    "indexes": 50,
+    "policies": 21,
+    "functions": 7,
+    "triggers": 3,
+    "all_public_tables_rls_enabled": true,
+    "rls_forced_tables": [],
+    "tables_without_policies": [
+      "msb_telemetry_events",
+      "msb_telemetry_rate_limits"
+    ],
+    "tables_without_policies_note": "Observed intentionally without direct anon/authenticated grants; service-role/Worker access model. Recheck exact grants on a clean target before baseline approval."
+  },
+  "tables": [
+    "attachments",
+    "class_schedule",
+    "msb_admins",
+    "msb_ai_usage_events",
+    "msb_files",
+    "msb_quizzes",
+    "msb_telemetry_events",
+    "msb_telemetry_rate_limits",
+    "msb_user_entitlements",
+    "msb_user_state",
+    "msb_voice_transcripts",
+    "profiles",
+    "study_sessions",
+    "study_topics",
+    "subjects",
+    "tasks",
+    "voice_recordings"
+  ],
+  "policies_by_table": {
+    "attachments": 1,
+    "class_schedule": 1,
+    "msb_admins": 1,
+    "msb_ai_usage_events": 1,
+    "msb_files": 1,
+    "msb_quizzes": 1,
+    "msb_user_entitlements": 1,
+    "msb_user_state": 3,
+    "msb_voice_transcripts": 1,
+    "profiles": 3,
+    "study_sessions": 1,
+    "study_topics": 1,
+    "subjects": 1,
+    "tasks": 1,
+    "voice_recordings": 3
+  },
+  "functions": [
+    {
+      "name": "handle_new_user",
+      "args": "",
+      "returns": "trigger",
+      "security_definer": true,
+      "search_path": "",
+      "definition_sha256": "ff49926288179466a324f3d8ad0c71ee98abdc06a32ee75c31d8521ba82dfd36"
+    },
+    {
+      "name": "msb_admin_dashboard_metrics",
+      "args": "p_since timestamp with time zone",
+      "returns": "jsonb",
+      "security_definer": true,
+      "search_path": "pg_catalog, public",
+      "definition_sha256": "04c5ff620582e27c2294726bdd89ce7fde93cd224433e27e23b8595bed168d84"
+    },
+    {
+      "name": "msb_consume_telemetry_rate_limit",
+      "args": "p_user_id uuid, p_limit integer",
+      "returns": "boolean",
+      "security_definer": true,
+      "search_path": "pg_catalog, public",
+      "definition_sha256": "1e7a2969b30b65878c830fc5f9c7c3ecbffa963d417cf313d918845460f57e59"
+    },
+    {
+      "name": "msb_finish_ai_usage",
+      "args": "p_usage_id uuid, p_status text, p_provider text, p_model text",
+      "returns": "jsonb",
+      "security_definer": true,
+      "search_path": "pg_catalog, public",
+      "definition_sha256": "da7c68cd2ee1c421741b1545baabdd1f6589e62a8ef79f67b2c3597694111d44"
+    },
+    {
+      "name": "msb_reserve_ai_usage",
+      "args": "p_action text",
+      "returns": "jsonb",
+      "security_definer": true,
+      "search_path": "pg_catalog, public",
+      "definition_sha256": "c40a3f8bd46bb4c2337434abff09660e0b301f38c3adeef0579bacf83a825617"
+    },
+    {
+      "name": "msb_set_updated_at",
+      "args": "",
+      "returns": "trigger",
+      "security_definer": false,
+      "search_path": "public, pg_temp",
+      "definition_sha256": "4512ee4983472463089a3c3a0797ee904737ab737a5565da6d1b5663be1ffcc1"
+    },
+    {
+      "name": "rls_auto_enable",
+      "args": "",
+      "returns": "event_trigger",
+      "security_definer": true,
+      "search_path": "pg_catalog",
+      "definition_sha256": "b21d88816c445d14cef5032c3cd4abaebc1db2001fcb3435022ab6b496182ca4"
+    }
+  ],
+  "triggers": [
+    "public.msb_files_updated_at",
+    "public.msb_quizzes_updated_at",
+    "public.msb_voice_transcripts_updated_at"
+  ],
+  "storage": {
+    "buckets": [
+      {
+        "id": "msb-files",
+        "name": "msb-files",
+        "public": false,
+        "file_size_limit": 26214400,
+        "allowed_mime_types": null
+      }
+    ],
+    "note": "Only the MSB files bucket was returned by the exact-name query. Voice storage bucket/configuration must be reconciled separately."
+  },
+  "extensions": [
+    {
+      "name": "pg_stat_statements",
+      "version": "1.11",
+      "schema": "extensions"
+    },
+    {
+      "name": "pgcrypto",
+      "version": "1.3",
+      "schema": "extensions"
+    },
+    {
+      "name": "plpgsql",
+      "version": "1.0",
+      "schema": "pg_catalog"
+    },
+    {
+      "name": "supabase_vault",
+      "version": "0.3.2",
+      "schema": "vault"
+    },
+    {
+      "name": "uuid-ossp",
+      "version": "1.1",
+      "schema": "extensions"
+    }
+  ],
+  "remote_migrations": [
+    [
+      "20261201064109",
+      "create_msb_admin_dashboard_metrics"
+    ],
+    [
+      "20261201065130",
+      "restrict_trigger_function_execution"
+    ],
+    [
+      "20261201065946",
+      "extend_admin_dashboard_ai_usage_metrics"
+    ],
+    [
+      "20261201081936",
+      "fix_admin_active_users_counter"
+    ],
+    [
+      "20261201084515",
+      "allow_session_start_telemetry"
+    ],
+    [
+      "20261201084714",
+      "optimize_msb_rls_auth_uid_policies"
+    ],
+    [
+      "20261201091828",
+      "allow_session_start_telemetry_events"
+    ],
+    [
+      "20261201092955",
+      "admin_recent_incidents_filter"
+    ],
+    [
+      "20261201093014",
+      "index_uncovered_foreign_keys"
+    ],
+    [
+      "20261201164851",
+      "admin_ai_usage_unlimited"
+    ],
+    [
+      "20261202155220",
+      "msb_security_hardening_v1"
+    ],
+    [
+      "20261202155452",
+      "msb_harden_ai_usage_function_search_path"
+    ],
+    [
+      "20261202155522",
+      "msb_telemetry_token_bucket_v2"
+    ]
+  ],
+  "repository_migrations": [
+    "20261201072000_extend_admin_dashboard_ai_usage_metrics.sql",
+    "20261201100000_fix_admin_active_users_counter.sql"
+  ],
+  "reconciliation": {
+    "remote_migration_count": 13,
+    "repository_sql_count": 2,
+    "missing_sql_count": 11,
+    "missing_versions": [
+      "20261201064109",
+      "20261201065130",
+      "20261201065946",
+      "20261201081928",
+      "20261201084515",
+      "20261201084714",
+      "20261201091828",
+      "20261201092955",
+      "20261201093014",
+      "20261201164851",
+      "20261202155220",
+      "20261202155452",
+      "20261202155522"
+    ],
+    "note": "13 remote migrations and 2 repository SQL files were observed. Do not infer that 11 are missing by subtracting these counts: the two repository filenames/versions do not align with remote history. Exact file-by-file mapping is still required.",
+    "missing_sql_names": [
+      "create_msb_admin_dashboard_metrics",
+      "restrict_trigger_function_execution",
+      "extend_admin_dashboard_ai_usage_metrics",
+      "fix_admin_active_users_counter",
+      "allow_session_start_telemetry",
+      "optimize_msb_rls_auth_uid_policies",
+      "allow_session_start_telemetry_events",
+      "admin_recent_incidents_filter",
+      "index_uncovered_foreign_keys",
+      "admin_ai_usage_unlimited",
+      "msb_security_hardening_v1",
+      "msb_harden_ai_usage_function_search_path",
+      "msb_telemetry_token_bucket_v2"
+    ]
+  },
+  "baseline_status": "inventory_captured_not_executable",
+  "baseline_blockers": [
+    "Exact SQL definitions for all tables, constraints, indexes, policies, functions, triggers, grants, and storage policies must be captured and reviewed.",
+    "Supabase-managed schemas and auth.users references require a clean Supabase-compatible local target, not plain PostgreSQL alone.",
+    "No local Postgres/Docker execution environment has been verified in this run.",
+    "A clean-room restore and catalog diff have not been performed."
+  ]
+}
