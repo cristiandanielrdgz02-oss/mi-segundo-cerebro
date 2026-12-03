@@ -13,7 +13,7 @@ assert.match(tasks, /else throw new Error\(["']La eliminación pendiente no tien
   "Una tombstone de tarea sin ID no debe descartarse silenciosamente");
 assert.match(tasks, /catch\s*\(e\)\s*\{\s*if\(!isCurrent\(\)\)return;\s*remaining\.push\(item\)/,
   "La tombstone de tarea inválida debe permanecer en la cola");
-const extended = section("async function cloudSyncExtendedData(userId)", "function msbMergeAcademicRecords", "eliminación de archivos y datos extendidos");
+const extended = section("async function cloudSyncExtendedData(userId)", "async function cloudSyncAll(", "eliminación de archivos y datos extendidos");
 const fileUidValidation = extended.indexOf("if(!item?.client_uid)throw new Error(\"La eliminación pendiente de archivo no tiene un identificador verificable.\")");
 const storageRemoval = extended.indexOf("cloudClient.storage.from('msb-files').remove([storagePath])");
 assert.ok(fileUidValidation >= 0 && storageRemoval > fileUidValidation,
