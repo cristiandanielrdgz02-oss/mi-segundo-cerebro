@@ -1,0 +1,18 @@
+flowchart LR
+  U[Usuario / navegador] --> PWA[MSB Web PWA]
+  PWA -->|Auth, DB, Storage, Realtime| SB[(Supabase)]
+  PWA -->|API autenticada| CF[Cloudflare Worker]
+  CF --> AI[Proveedor de IA]
+  CF --> SB
+  PWA --> SW[Service Worker / Cache / Offline]
+  SW -. sincronización posterior .-> PWA
+  GH[GitHub: código, ramas, CI] --> CI[Pruebas automatizadas]
+  CI -->|solo tras aprobación| PREVIEW[Preview aislada]
+  POST[Postman: contratos API] -. valida .-> CF
+  DD[Datadog: observabilidad] -. métricas/logs si configurados .-> CF
+  BD[Better Design] -. revisión UX .-> PWA
+  CTX[Context7] -. documentación técnica .-> CI
+  MER[Mermaid Chart] -. diagramas .-> GH
+  GB[GitBook] -. manuales opcionales .-> GH
+  CLD[Cloudinary opcional] -. solo si se justifica .-> PWA
+  RSD[Resend opcional] -. correo transaccional si se adopta .-> CF
