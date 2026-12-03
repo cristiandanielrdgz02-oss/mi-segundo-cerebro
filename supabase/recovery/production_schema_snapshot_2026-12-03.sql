@@ -3,6 +3,7 @@
 -- No user data, secrets, API keys, tokens, or storage objects are included.
 -- Prerequisites: Supabase Auth/Storage schemas and roles, public schema, PostgreSQL 17, extensions.
 BEGIN;
+SET LOCAL search_path = public, auth, storage, extensions, pg_catalog;
 -- Public schema usage
 GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
 -- 17 MSB public tables
