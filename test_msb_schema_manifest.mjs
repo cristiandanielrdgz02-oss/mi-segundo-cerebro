@@ -27,6 +27,8 @@ assert.equal(manifest.ddl_snapshot.captured_sections.public_functions,7);
 assert.equal(manifest.ddl_snapshot.captured_sections.public_triggers,3);
 assert.equal(manifest.ddl_snapshot.captured_sections.auth_users_trigger,1);
 assert.equal(manifest.ddl_snapshot.captured_sections.storage_object_policies,7);
+assert.equal(manifest.storage.buckets.length,2);
+assert.equal(manifest.storage.buckets.find(x=>x.name==="voice-recordings")?.public,false);
 assert.equal(manifest.ddl_snapshot.captured_sections.project_event_triggers,1);
 assert.ok(snapshot.includes("CREATE TABLE public.attachments"));
 assert.ok(snapshot.includes("CREATE POLICY msb_files_storage_insert_own ON storage.objects"));
