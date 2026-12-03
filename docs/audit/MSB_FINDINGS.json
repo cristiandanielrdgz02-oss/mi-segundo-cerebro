@@ -166,6 +166,30 @@
       "proposed_solution": "No añadir dependencias ahora. Evaluar API oficial, autenticación, costo, privacidad y beneficio solo cuando el diseño requiera proveedor de correo o automatización E2E.",
       "status": "open",
       "verification_test": "Revisión de contrato/API, estimación de costo y prueba en sandbox antes de cualquier adopción."
+    },
+    {
+      "id": "MSB-INT-004",
+      "stage": 1,
+      "category": "integrity-recovery",
+      "title": "Validación de tombstone de archivo ocurría después de eliminar el objeto Storage",
+      "severity": "high",
+      "description": "La cola de borrado podía procesar storage_path y eliminar el original privado antes de validar client_uid, aunque después la eliminación de metadatos fallara. Se movió la validación al inicio del bloque para impedir borrar el original con una orden no identificable.",
+      "evidence": [
+        {
+          "type": "source-review",
+          "detail": "index.html: cloudSyncExtendedData; validación client_uid movida antes de storage.from('msb-files').remove"
+        },
+        {
+          "type": "regression-test",
+          "detail": "test_msb_delete_queue.mjs ahora comprueba el orden de validación y eliminación"
+        }
+      ],
+      "root_cause": "Orden incorrecto de validaciones y operación destructiva dentro del procesamiento de tombstones.",
+      "proposed_solution": "Mantener toda validación de identidad y propiedad antes de operaciones destructivas; añadir pruebas de regresión para cada cola de borrado.",
+      "status": "fixed_unverified",
+      "verification_test": "Ejecutar test_msb_delete_queue.mjs y el workflow completo; probar en staging con Storage sintético que una tombstone sin client_uid no borra el objeto.",
+      "owner": "engineering",
+      "cost_impact": "Ninguno; cambio local en rama y prueba estática."
     }
   ]
 }
