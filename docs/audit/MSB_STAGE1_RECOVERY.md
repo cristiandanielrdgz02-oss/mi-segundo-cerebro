@@ -97,3 +97,37 @@ Acción: mantener el objeto intacto. La evidencia de reproducción posterior imp
 **Etapa 1: abierta — no aprobada todavía.**
 
 No se ejecutó DDL sobre producción, no se modificó el historial de migraciones y no se borraron datos ni objetos de Storage durante esta auditoría.
+
+
+## Auditoría real adicional — 2026-12-03 (solo lectura)
+
+Se repitió la consulta de migraciones, el catálogo y los asesores de Supabase directamente contra el proyecto activo. No se ejecutó DDL ni se modificaron datos.
+
+### Integridad referencial y aislamiento observados
+
+- 17 tablas públicas; 17/17 con RLS habilitada.
+- Cero constraints no validadas y cero tablas públicas sin clave primaria.
+- Cero grants directos de tablas de telemetría a `anon` o `authenticated`; las dos tablas de telemetría conservan RLS sin políticas, coherente con acceso exclusivo del Worker/service role.
+- Cero funciones `SECURITY DEFINER` públicas ejecutables por `anon`. Los dos RPC de consumo de IA siguen apareciendo en Advisor porque `authenticated` puede ejecutarlos; el código inspeccionado valida sesión/propietario y el acceso es parte del flujo de consumo. No se revocó a ciegas.
+- Cero objetos Storage públicos.
+- Cero inconsistencias de propietario en las relaciones consultadas: tareas/materias, horarios/materias, temas/materias, sesiones/temas y adjuntos/tareas.
+- Cero archivos registrados en `msb_files` o `attachments` sin objeto Storage.
+- Cero grabaciones con metadatos cuyo objeto falte.
+- Persiste un único objeto de `voice-recordings` sin metadatos. Se mantiene protegido y no se elimina preventivamente.
+- Los constraints de integridad están validados por PostgreSQL (cero constraints no validadas).
+
+### Configuración y asesores
+
+- Health Advisor: sin hallazgos.
+- Security Advisor: protección contra contraseñas filtradas desactivada; dos avisos de funciones SECURITY DEFINER ejecutables por usuarios autenticados; dos avisos informativos de RLS sin políticas en tablas de telemetría.
+- Performance Advisor: siete índices no usados. No se eliminaron; las estadísticas de uso pueden ser insuficientes para justificar una eliminación.
+- Storage: ambos buckets son privados. `msb-files` tiene límite de 25 MiB; `voice-recordings` no tiene límite configurado ni lista MIME permitida. Esto queda como mejora pendiente: el Worker limita el audio enviado a transcripción, pero no demuestra por sí solo un límite equivalente para toda carga directa de grabaciones al bucket. No se modificó la configuración para no bloquear grabaciones legítimas sin validar antes la duración/tamaño real del producto.
+- Historial remoto: 13 migraciones. El repositorio principal todavía conserva solo dos archivos SQL y no se ha demostrado equivalencia con las 13 versiones.
+
+### Estado actualizado de etapa 1
+
+Las comprobaciones de integridad referencial y propiedad realizadas sobre los datos existentes no detectaron cruces de propietarios ni referencias rotas en las relaciones consultadas. Esto mejora la evidencia sobre integridad actual, pero no sustituye una restauración limpia.
+
+Siguen siendo bloqueos reales para certificar recuperación: (1) reconciliar las 13 migraciones con archivos reproducibles; (2) disponer de un PostgreSQL 17/Supabase-compatible aislado para restaurar esquema, RLS, grants, funciones, triggers, Auth y Storage; (3) ejecutar restauración sintética de datos y archivos; (4) prueba E2E autenticada de dos dispositivos y cambio entre dos cuentas. El usuario indicó que las pruebas que requieran sus sesiones/dispositivos se harán conjuntamente en una sola ronda; no se debe simular ni marcar como aprobada esa cobertura.
+
+**Etapa 1 continúa abierta.** No se modificó el esquema, los datos, las políticas ni los objetos de producción en esta auditoría.
