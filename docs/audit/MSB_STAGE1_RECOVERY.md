@@ -1,6 +1,6 @@
 # MSB — seguimiento de etapa 1: integridad y recuperación
 
-Fecha de corte: 2026-12-03 (actualización posterior)
+Fecha de corte: 2026-12-03 (seguimiento de cargas de voz) (actualización posterior)
 
 ## Alcance y seguridad
 
@@ -27,6 +27,18 @@ Cloudflare Pages confirmó compilación y despliegue exitosos de los commits de 
 - Cinco referencias de `msb_files` y una referencia de `attachments` coincidieron con objetos existentes en Storage.
 - Se observó un objeto en `voice-recordings` sin fila coincidente en `public.voice_recordings`; tamaño aproximado 2.6 MB, creado el 2026-11-27. No se eliminó ni se expuso su ruta. La causa no está demostrada. Los registros de Storage del minuto de creación muestran una carga `storage.object.upload` con HTTP 200; no se observó una operación de eliminación en ese intervalo. Los registros disponibles no permiten vincular de forma concluyente esa carga con el objeto ni demostrar qué ocurrió con la inserción de metadatos.
 
+## Corrección adicional publicada: cargas de voz y cambio de cuenta
+
+- `8367d5057b373ebbaa6905e4102fcac4d93c451a`: agrega una cola local de limpieza aislada por usuario para objetos subidos cuyo flujo se interrumpe al cambiar la sesión.
+- `78d32d2cf2b71549da0f84966d9726854648b19c`: asegura que una excepción al retirar el objeto también conserve la limpieza pendiente.
+- `b9b372fcbea9e21839324925b8d64e612af4915a`: añade pruebas de regresión para grabación, importación, aislamiento por cuenta y verificación de metadatos.
+- `72336c317b91b8cd849e6153d12e57ab8ea7d5bd`: integra la prueba nueva al workflow.
+- `6223d8c76b0146a3dfccac4abf18dc2e84a1c094`: endurece la validación de rutas rechazando separadores inversos.
+- GitHub Actions, ejecución 400 (`47163724394`), terminó `success`: pasaron los doce controles, incluida la prueba de limpieza de cargas de voz.
+- Cloudflare Pages confirmó despliegue de producción exitoso para el commit `6223d8c76b0146a3dfccac4abf18dc2e84a1c094`.
+
+La cola se procesa cuando vuelve a cargar la lista de grabaciones la cuenta propietaria. Antes de retirar un objeto comprueba si ya existe una fila de metadatos para esa ruta; si existe, conserva el archivo. Las operaciones permanecen sujetas a la sesión y RLS de esa cuenta. No se modifica ni elimina el objeto histórico detectado durante la auditoría.
+
 ## Hallazgos abiertos
 
 ### MSB-INT-001 — migraciones originales incompletas en el repositorio
@@ -45,6 +57,10 @@ Acción: ejecutar una restauración sintética en un entorno Supabase-compatible
 
 Falta una prueba autenticada con dos clientes que cubra desconexión, reintentos, conflictos, archivos y tombstones.
 
+### MSB-INT-006 — ventana de carrera durante cargas de voz
+
+Se detectó que los flujos de grabación e importación podían abandonar la operación después de subir el objeto y antes de crear sus metadatos, si cambiaba la cuenta. Se añadió una cola local por usuario para limpiar ese objeto cuando vuelva la sesión propietaria. La limpieza verifica primero que no exista una fila válida y conserva el pendiente si Storage falla. La corrección pasó el workflow automatizado y se publicó en producción. La cobertura no sustituye todavía una prueba E2E con dos cuentas reales.
+
 ### MSB-INT-005 — objeto de voz sin metadatos
 
 La consulta encontró un objeto de Storage sin fila coincidente en `voice_recordings`. El flujo anterior borraba primero la fila y después el objeto, lo que podía dejar un objeto residual si fallaba la segunda operación. Se corrigió el orden del flujo de borrado para nuevas operaciones; no se puede afirmar que esa sea la causa histórica del objeto detectado.
@@ -57,7 +73,7 @@ Acción: mantener el objeto intacto hasta rastrear referencias y registros. Defi
 2. Ejecutar restauración limpia Supabase-compatible y comprobar diff de catálogo, RLS, grants, triggers, Auth y Storage.
 3. Probar restauración de datos sintéticos y archivos.
 4. Ejecutar E2E de sincronización multi-dispositivo y borrado sin resurrección.
-5. Investigar el objeto de voz residual sin eliminarlo preventivamente y cerrar la carrera de cambio de cuenta durante las cargas.
+5. Investigar el objeto de voz residual sin eliminarlo preventivamente y validar la nueva cola con una prueba E2E autenticada de cambio entre dos cuentas.
 
 ## Verificación automatizada adicional
 
