@@ -1154,7 +1154,8 @@ export default {
 
     const isAdminStats = url.pathname === "/admin/stats" && request.method === "GET";
     const isTelemetry = url.pathname === "/telemetry" && request.method === "POST";
-    if (request.method !== "POST" && !isAdminStats) {
+    if ((url.pathname === "/admin/stats" && request.method !== "GET") ||
+        (url.pathname !== "/admin/stats" && request.method !== "POST")) {
       return fail("Método no permitido.",405,origin,env);
     }
 
