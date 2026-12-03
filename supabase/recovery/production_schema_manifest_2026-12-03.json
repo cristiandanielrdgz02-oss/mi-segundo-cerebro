@@ -302,11 +302,11 @@
   },
   "baseline_status": "ddl_snapshot_captured_review_required",
   "baseline_blockers": [
+    "No PostgreSQL 17/Supabase local runtime, Docker, Supabase CLI, or configured Gateway server is available in the current execution environment.",
     "Snapshot must be syntax-checked and applied only in a clean Supabase-compatible isolated target.",
-    "Storage bucket configuration and exact object policies require validation against target project.",
-    "Supabase-managed event triggers and auth/storage schemas are intentionally excluded.",
-    "Extension installation and default privileges must be reconciled explicitly.",
-    "Run clean-room restore and catalog diff before approving any baseline."
+    "Storage bucket configuration and object policies require target validation.",
+    "Supabase-managed event triggers, extensions, Auth/Storage schemas and platform defaults are not recreated by this project-owned snapshot.",
+    "Clean-room catalog diff and synthetic restore test remain pending."
   ],
   "ddl_snapshot": {
     "file": "supabase/recovery/production_schema_snapshot_2026-12-03.sql",
@@ -318,7 +318,10 @@
       "public_policies": 21,
       "public_functions": 7,
       "public_triggers": 3,
-      "storage_object_policies": 4
+      "auth_users_trigger": 1,
+      "storage_object_policies": 4,
+      "table_acl_objects": 17,
+      "function_acl_objects": 7
     },
     "schema_usage": [
       {
@@ -344,176 +347,80 @@
     ],
     "default_privileges": [
       {
-        "acl": "{postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
-        "type": "r",
-        "owner": "postgres",
-        "schema": "public"
-      },
-      {
-        "acl": "{postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
-        "type": "f",
-        "owner": "postgres",
-        "schema": "public"
-      },
-      {
-        "acl": "{postgres=rwU/postgres,anon=rwU/postgres,authenticated=rwU/postgres,service_role=rwU/postgres}",
+        "acl": [
+          {
+            "grantee": "postgres",
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "postgres",
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "postgres",
+            "privilege": "USAGE"
+          },
+          {
+            "grantee": "anon",
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "anon",
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "anon",
+            "privilege": "USAGE"
+          },
+          {
+            "grantee": "authenticated",
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "authenticated",
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "authenticated",
+            "privilege": "USAGE"
+          },
+          {
+            "grantee": "service_role",
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "service_role",
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "service_role",
+            "privilege": "USAGE"
+          }
+        ],
         "type": "S",
-        "owner": "postgres",
-        "schema": "public"
+        "owner": "supabase_admin"
       },
       {
-        "acl": "{postgres=rwU/supabase_admin,anon=rwU/supabase_admin,authenticated=rwU/supabase_admin,service_role=rwU/supabase_admin}",
-        "type": "S",
-        "owner": "supabase_admin",
-        "schema": "public"
-      },
-      {
-        "acl": "{postgres=arwdDxtm/supabase_admin,anon=arwdDxtm/supabase_admin,authenticated=arwdDxtm/supabase_admin,service_role=arwdDxtm/supabase_admin}",
-        "type": "r",
-        "owner": "supabase_admin",
-        "schema": "public"
-      },
-      {
-        "acl": "{postgres=X/supabase_admin,anon=X/supabase_admin,authenticated=X/supabase_admin,service_role=X/supabase_admin}",
+        "acl": [
+          {
+            "grantee": "postgres",
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "anon",
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "authenticated",
+            "privilege": "EXECUTE"
+          },
+          {
+            "grantee": "service_role",
+            "privilege": "EXECUTE"
+          }
+        ],
         "type": "f",
-        "owner": "supabase_admin",
-        "schema": "public"
-      }
-    ],
-    "table_acl": [
-      {
-        "acl": [
-          {
-            "grantee": "postgres",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "UPDATE"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "UPDATE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "UPDATE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "UPDATE"
-          }
-        ],
-        "owner": "postgres",
-        "table": "attachments"
+        "owner": "supabase_admin"
       },
       {
         "acl": [
@@ -646,58 +553,34 @@
             "privilege": "UPDATE"
           }
         ],
-        "owner": "postgres",
-        "table": "class_schedule"
+        "type": "r",
+        "owner": "supabase_admin"
       },
       {
         "acl": [
           {
             "grantee": "postgres",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "postgres",
             "privilege": "SELECT"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "TRUNCATE"
           },
           {
             "grantee": "postgres",
             "privilege": "UPDATE"
           },
           {
-            "grantee": "authenticated",
-            "privilege": "DELETE"
+            "grantee": "postgres",
+            "privilege": "USAGE"
           },
           {
-            "grantee": "authenticated",
-            "privilege": "INSERT"
+            "grantee": "anon",
+            "privilege": "SELECT"
           },
           {
-            "grantee": "authenticated",
-            "privilege": "MAINTAIN"
+            "grantee": "anon",
+            "privilege": "UPDATE"
           },
           {
-            "grantee": "authenticated",
-            "privilege": "REFERENCES"
+            "grantee": "anon",
+            "privilege": "USAGE"
           },
           {
             "grantee": "authenticated",
@@ -705,31 +588,11 @@
           },
           {
             "grantee": "authenticated",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "authenticated",
             "privilege": "UPDATE"
           },
           {
-            "grantee": "service_role",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "REFERENCES"
+            "grantee": "authenticated",
+            "privilege": "USAGE"
           },
           {
             "grantee": "service_role",
@@ -737,1643 +600,18 @@
           },
           {
             "grantee": "service_role",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "service_role",
             "privilege": "UPDATE"
+          },
+          {
+            "grantee": "service_role",
+            "privilege": "USAGE"
           }
         ],
-        "owner": "postgres",
-        "table": "msb_admins"
+        "type": "S",
+        "owner": "postgres"
       },
       {
         "acl": [
-          {
-            "grantee": "postgres",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "UPDATE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "UPDATE"
-          }
-        ],
-        "owner": "postgres",
-        "table": "msb_ai_usage_events"
-      },
-      {
-        "acl": [
-          {
-            "grantee": "postgres",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "UPDATE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "UPDATE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "UPDATE"
-          }
-        ],
-        "owner": "postgres",
-        "table": "msb_files"
-      },
-      {
-        "acl": [
-          {
-            "grantee": "postgres",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "UPDATE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "UPDATE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "UPDATE"
-          }
-        ],
-        "owner": "postgres",
-        "table": "msb_quizzes"
-      },
-      {
-        "acl": [
-          {
-            "grantee": "postgres",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "UPDATE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "UPDATE"
-          }
-        ],
-        "owner": "postgres",
-        "table": "msb_telemetry_events"
-      },
-      {
-        "acl": [
-          {
-            "grantee": "postgres",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "UPDATE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "UPDATE"
-          }
-        ],
-        "owner": "postgres",
-        "table": "msb_telemetry_rate_limits"
-      },
-      {
-        "acl": [
-          {
-            "grantee": "postgres",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "UPDATE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "UPDATE"
-          }
-        ],
-        "owner": "postgres",
-        "table": "msb_user_entitlements"
-      },
-      {
-        "acl": [
-          {
-            "grantee": "postgres",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "UPDATE"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "UPDATE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "UPDATE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "UPDATE"
-          }
-        ],
-        "owner": "postgres",
-        "table": "msb_user_state"
-      },
-      {
-        "acl": [
-          {
-            "grantee": "postgres",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "UPDATE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "UPDATE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "UPDATE"
-          }
-        ],
-        "owner": "postgres",
-        "table": "msb_voice_transcripts"
-      },
-      {
-        "acl": [
-          {
-            "grantee": "postgres",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "UPDATE"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "UPDATE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "UPDATE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "UPDATE"
-          }
-        ],
-        "owner": "postgres",
-        "table": "profiles"
-      },
-      {
-        "acl": [
-          {
-            "grantee": "postgres",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "UPDATE"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "UPDATE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "UPDATE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "UPDATE"
-          }
-        ],
-        "owner": "postgres",
-        "table": "study_sessions"
-      },
-      {
-        "acl": [
-          {
-            "grantee": "postgres",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "UPDATE"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "UPDATE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "UPDATE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "UPDATE"
-          }
-        ],
-        "owner": "postgres",
-        "table": "study_topics"
-      },
-      {
-        "acl": [
-          {
-            "grantee": "postgres",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "UPDATE"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "UPDATE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "UPDATE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "UPDATE"
-          }
-        ],
-        "owner": "postgres",
-        "table": "subjects"
-      },
-      {
-        "acl": [
-          {
-            "grantee": "postgres",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "UPDATE"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "UPDATE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "UPDATE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "UPDATE"
-          }
-        ],
-        "owner": "postgres",
-        "table": "tasks"
-      },
-      {
-        "acl": [
-          {
-            "grantee": "postgres",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "postgres",
-            "privilege": "UPDATE"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "anon",
-            "privilege": "UPDATE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "UPDATE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "DELETE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "INSERT"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "MAINTAIN"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "REFERENCES"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "SELECT"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "TRIGGER"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "TRUNCATE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "UPDATE"
-          }
-        ],
-        "owner": "postgres",
-        "table": "voice_recordings"
-      }
-    ],
-    "function_acl": [
-      {
-        "acl": [
-          {
-            "grantee": "postgres",
-            "privilege": "EXECUTE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "EXECUTE"
-          }
-        ],
-        "args": "",
-        "owner": "postgres",
-        "function": "handle_new_user"
-      },
-      {
-        "acl": [
-          {
-            "grantee": "postgres",
-            "privilege": "EXECUTE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "EXECUTE"
-          }
-        ],
-        "args": "p_since timestamp with time zone",
-        "owner": "postgres",
-        "function": "msb_admin_dashboard_metrics"
-      },
-      {
-        "acl": [
-          {
-            "grantee": "postgres",
-            "privilege": "EXECUTE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "EXECUTE"
-          }
-        ],
-        "args": "p_user_id uuid, p_limit integer",
-        "owner": "postgres",
-        "function": "msb_consume_telemetry_rate_limit"
-      },
-      {
-        "acl": [
-          {
-            "grantee": "postgres",
-            "privilege": "EXECUTE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "EXECUTE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "EXECUTE"
-          }
-        ],
-        "args": "p_usage_id uuid, p_status text, p_provider text, p_model text",
-        "owner": "postgres",
-        "function": "msb_finish_ai_usage"
-      },
-      {
-        "acl": [
-          {
-            "grantee": "postgres",
-            "privilege": "EXECUTE"
-          },
-          {
-            "grantee": "authenticated",
-            "privilege": "EXECUTE"
-          },
-          {
-            "grantee": "service_role",
-            "privilege": "EXECUTE"
-          }
-        ],
-        "args": "p_action text",
-        "owner": "postgres",
-        "function": "msb_reserve_ai_usage"
-      },
-      {
-        "acl": [
-          {
-            "grantee": "PUBLIC",
-            "privilege": "EXECUTE"
-          },
           {
             "grantee": "postgres",
             "privilege": "EXECUTE"
@@ -2391,34 +629,153 @@
             "privilege": "EXECUTE"
           }
         ],
-        "args": "",
-        "owner": "postgres",
-        "function": "msb_set_updated_at"
+        "type": "f",
+        "owner": "postgres"
       },
       {
         "acl": [
           {
             "grantee": "postgres",
-            "privilege": "EXECUTE"
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "postgres",
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "postgres",
+            "privilege": "MAINTAIN"
+          },
+          {
+            "grantee": "postgres",
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "postgres",
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "postgres",
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "postgres",
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "postgres",
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "anon",
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "anon",
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "anon",
+            "privilege": "MAINTAIN"
+          },
+          {
+            "grantee": "anon",
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "anon",
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "anon",
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "anon",
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "anon",
+            "privilege": "UPDATE"
+          },
+          {
+            "grantee": "authenticated",
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "authenticated",
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "authenticated",
+            "privilege": "MAINTAIN"
+          },
+          {
+            "grantee": "authenticated",
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "authenticated",
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "authenticated",
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "authenticated",
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "authenticated",
+            "privilege": "UPDATE"
           },
           {
             "grantee": "service_role",
-            "privilege": "EXECUTE"
+            "privilege": "DELETE"
+          },
+          {
+            "grantee": "service_role",
+            "privilege": "INSERT"
+          },
+          {
+            "grantee": "service_role",
+            "privilege": "MAINTAIN"
+          },
+          {
+            "grantee": "service_role",
+            "privilege": "REFERENCES"
+          },
+          {
+            "grantee": "service_role",
+            "privilege": "SELECT"
+          },
+          {
+            "grantee": "service_role",
+            "privilege": "TRIGGER"
+          },
+          {
+            "grantee": "service_role",
+            "privilege": "TRUNCATE"
+          },
+          {
+            "grantee": "service_role",
+            "privilege": "UPDATE"
           }
         ],
-        "args": "",
-        "owner": "postgres",
-        "function": "rls_auto_enable"
+        "type": "r",
+        "owner": "postgres"
       }
     ],
     "status": "review_required_not_applied",
     "omissions": [
-      "Supabase-managed schemas and objects",
-      "event triggers",
-      "default privileges if none/complex",
-      "extension installation/versioning",
-      "bucket creation/configuration SQL",
-      "storage objects/data"
+      "Supabase-managed schemas and event triggers",
+      "extension installation/version pinning",
+      "bucket creation/configuration and objects/data",
+      "full remote migration replay"
+    ],
+    "warnings": [
+      "Broad anon table grants are present on some public tables; RLS policies currently limit direct data access. Review separately in security phase."
     ]
   }
 }

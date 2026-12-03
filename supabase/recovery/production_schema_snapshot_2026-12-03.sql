@@ -1,11 +1,11 @@
--- MSB schema snapshot generated from read-only Supabase catalogs on 2026-12-03.
--- REVIEW/RECONSTRUCTION ARTIFACT ONLY. NOT APPROVED FOR PRODUCTION.
--- Requires a Supabase-compatible target with auth.users, roles, storage schema, and required extensions.
--- Contains no user rows, credentials, API keys, tokens, or storage objects.
--- Does not recreate Supabase-managed schemas, system event triggers, Auth triggers, or default privileges.
+-- MSB catalog-derived schema snapshot, captured 2026-12-03 (read-only production inspection).
+-- REVIEW ONLY: do not run against production. Intended for a clean Supabase-compatible disposable target.
+-- No user data, secrets, API keys, tokens, or storage objects are included.
+-- Prerequisites: Supabase Auth/Storage schemas and roles, public schema, PostgreSQL 17, extensions.
 BEGIN;
-CREATE SCHEMA IF NOT EXISTS public;
--- Tables
+-- Public schema usage
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+-- 17 MSB public tables
 CREATE TABLE public.attachments (id uuid NOT NULL DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL DEFAULT auth.uid(),
   task_id uuid,
@@ -124,78 +124,78 @@ CREATE TABLE public.voice_recordings (id uuid NOT NULL DEFAULT gen_random_uuid()
   duration_seconds integer DEFAULT 0,
   markers jsonb DEFAULT '[]'::jsonb,
   created_at timestamp with time zone NOT NULL DEFAULT now());
--- Constraints (70 observed)
+-- 70 constraints; unique/primary keys are created before dependent foreign keys
 ALTER TABLE public.attachments ADD CONSTRAINT attachments_pkey PRIMARY KEY (id);
+ALTER TABLE public.class_schedule ADD CONSTRAINT class_schedule_pkey PRIMARY KEY (id);
+ALTER TABLE public.msb_admins ADD CONSTRAINT msb_admins_pkey PRIMARY KEY (user_id);
+ALTER TABLE public.msb_ai_usage_events ADD CONSTRAINT msb_ai_usage_events_pkey PRIMARY KEY (id);
+ALTER TABLE public.msb_files ADD CONSTRAINT msb_files_pkey PRIMARY KEY (id);
+ALTER TABLE public.msb_quizzes ADD CONSTRAINT msb_quizzes_pkey PRIMARY KEY (id);
+ALTER TABLE public.msb_telemetry_events ADD CONSTRAINT msb_telemetry_events_pkey PRIMARY KEY (id);
+ALTER TABLE public.msb_telemetry_rate_limits ADD CONSTRAINT msb_telemetry_rate_limits_pkey PRIMARY KEY (user_id);
+ALTER TABLE public.msb_user_entitlements ADD CONSTRAINT msb_user_entitlements_pkey PRIMARY KEY (user_id);
+ALTER TABLE public.msb_user_state ADD CONSTRAINT msb_user_state_pkey PRIMARY KEY (user_id);
+ALTER TABLE public.msb_voice_transcripts ADD CONSTRAINT msb_voice_transcripts_pkey PRIMARY KEY (id);
+ALTER TABLE public.profiles ADD CONSTRAINT profiles_pkey PRIMARY KEY (id);
+ALTER TABLE public.study_sessions ADD CONSTRAINT study_sessions_pkey PRIMARY KEY (id);
+ALTER TABLE public.study_topics ADD CONSTRAINT study_topics_pkey PRIMARY KEY (id);
+ALTER TABLE public.subjects ADD CONSTRAINT subjects_pkey PRIMARY KEY (id);
+ALTER TABLE public.tasks ADD CONSTRAINT tasks_pkey PRIMARY KEY (id);
+ALTER TABLE public.voice_recordings ADD CONSTRAINT voice_recordings_pkey PRIMARY KEY (id);
+ALTER TABLE public.msb_files ADD CONSTRAINT msb_files_user_client_uid_uq UNIQUE (user_id, client_uid);
+ALTER TABLE public.msb_files ADD CONSTRAINT msb_files_user_id_id_uq UNIQUE (user_id, id);
+ALTER TABLE public.msb_quizzes ADD CONSTRAINT msb_quizzes_user_client_uid_uq UNIQUE (user_id, client_uid);
+ALTER TABLE public.msb_quizzes ADD CONSTRAINT msb_quizzes_user_id_id_uq UNIQUE (user_id, id);
+ALTER TABLE public.msb_voice_transcripts ADD CONSTRAINT msb_voice_transcripts_user_client_uid_uq UNIQUE (user_id, client_uid);
+ALTER TABLE public.msb_voice_transcripts ADD CONSTRAINT msb_voice_transcripts_user_id_id_uq UNIQUE (user_id, id);
+ALTER TABLE public.class_schedule ADD CONSTRAINT class_schedule_check CHECK (end_time > start_time);
+ALTER TABLE public.class_schedule ADD CONSTRAINT class_schedule_session_type_ck CHECK (session_type = ANY (ARRAY['Por confirmar'::text, 'Presencial'::text, 'Virtual'::text, 'Laboratorio'::text]));
+ALTER TABLE public.class_schedule ADD CONSTRAINT class_schedule_time_order_ck CHECK (start_time IS NULL OR end_time > start_time);
+ALTER TABLE public.class_schedule ADD CONSTRAINT class_schedule_weekday_check CHECK (weekday >= 0 AND weekday <= 6);
+ALTER TABLE public.class_schedule ADD CONSTRAINT class_schedule_weekday_range_ck CHECK (weekday >= 0 AND weekday <= 6);
+ALTER TABLE public.msb_admins ADD CONSTRAINT msb_admins_role_check CHECK (role = ANY (ARRAY['owner'::text, 'admin'::text]));
+ALTER TABLE public.msb_ai_usage_events ADD CONSTRAINT msb_ai_usage_events_action_check CHECK (action = 'analysis'::text);
+ALTER TABLE public.msb_ai_usage_events ADD CONSTRAINT msb_ai_usage_events_status_check CHECK (status = ANY (ARRAY['reserved'::text, 'completed'::text, 'failed'::text]));
+ALTER TABLE public.msb_files ADD CONSTRAINT msb_files_destination_check CHECK (destination = ANY (ARRAY['library'::text, 'tasks'::text, 'study'::text, 'agenda'::text, 'other'::text]));
+ALTER TABLE public.msb_files ADD CONSTRAINT msb_files_owner_path_ck CHECK (storage_path ~~ (user_id::text || '/%'::text));
+ALTER TABLE public.msb_files ADD CONSTRAINT msb_files_size_bytes_check CHECK (size_bytes >= 0);
+ALTER TABLE public.msb_telemetry_events ADD CONSTRAINT msb_telemetry_events_event_type_check CHECK (event_type = ANY (ARRAY['session_start'::text, 'js_error'::text, 'unhandled_rejection'::text, 'api_error'::text, 'sync_error'::text, 'performance'::text]));
+ALTER TABLE public.msb_telemetry_events ADD CONSTRAINT msb_telemetry_events_severity_check CHECK (severity = ANY (ARRAY['info'::text, 'warning'::text, 'error'::text, 'critical'::text]));
+ALTER TABLE public.msb_telemetry_rate_limits ADD CONSTRAINT msb_telemetry_rate_limits_count_ck CHECK (event_count >= 1 AND event_count <= 20);
+ALTER TABLE public.msb_telemetry_rate_limits ADD CONSTRAINT msb_telemetry_rate_limits_tokens_ck CHECK (tokens >= 0::numeric AND tokens <= 20::numeric);
+ALTER TABLE public.msb_user_entitlements ADD CONSTRAINT msb_entitlements_plan_limit_ck CHECK (plan = 'free'::text AND monthly_analysis_limit = 10 OR plan = 'premium'::text AND monthly_analysis_limit = 100);
+ALTER TABLE public.msb_user_entitlements ADD CONSTRAINT msb_user_entitlements_monthly_analysis_limit_check CHECK (monthly_analysis_limit > 0);
+ALTER TABLE public.msb_user_entitlements ADD CONSTRAINT msb_user_entitlements_plan_check CHECK (plan = ANY (ARRAY['free'::text, 'premium'::text]));
+ALTER TABLE public.study_topics ADD CONSTRAINT study_topics_progress_check CHECK (progress >= 0 AND progress <= 100);
+ALTER TABLE public.voice_recordings ADD CONSTRAINT voice_recordings_owner_path_ck CHECK (split_part(file_path, '/'::text, 1) = user_id::text);
 ALTER TABLE public.attachments ADD CONSTRAINT attachments_task_id_fkey FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE;
 ALTER TABLE public.attachments ADD CONSTRAINT attachments_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 ALTER TABLE public.attachments ADD CONSTRAINT attachments_user_task_owner_fk FOREIGN KEY (user_id, task_id) REFERENCES tasks(user_id, id) ON DELETE CASCADE;
-ALTER TABLE public.class_schedule ADD CONSTRAINT class_schedule_check CHECK (end_time > start_time);
-ALTER TABLE public.class_schedule ADD CONSTRAINT class_schedule_pkey PRIMARY KEY (id);
-ALTER TABLE public.class_schedule ADD CONSTRAINT class_schedule_session_type_ck CHECK (session_type = ANY (ARRAY['Por confirmar'::text, 'Presencial'::text, 'Virtual'::text, 'Laboratorio'::text]));
 ALTER TABLE public.class_schedule ADD CONSTRAINT class_schedule_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES subjects(id) ON DELETE SET NULL;
-ALTER TABLE public.class_schedule ADD CONSTRAINT class_schedule_time_order_ck CHECK (start_time IS NULL OR end_time > start_time);
 ALTER TABLE public.class_schedule ADD CONSTRAINT class_schedule_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 ALTER TABLE public.class_schedule ADD CONSTRAINT class_schedule_user_subject_owner_fk FOREIGN KEY (user_id, subject_id) REFERENCES subjects(user_id, id) ON DELETE SET NULL (subject_id);
-ALTER TABLE public.class_schedule ADD CONSTRAINT class_schedule_weekday_check CHECK (weekday >= 0 AND weekday <= 6);
-ALTER TABLE public.class_schedule ADD CONSTRAINT class_schedule_weekday_range_ck CHECK (weekday >= 0 AND weekday <= 6);
-ALTER TABLE public.msb_admins ADD CONSTRAINT msb_admins_pkey PRIMARY KEY (user_id);
-ALTER TABLE public.msb_admins ADD CONSTRAINT msb_admins_role_check CHECK (role = ANY (ARRAY['owner'::text, 'admin'::text]));
 ALTER TABLE public.msb_admins ADD CONSTRAINT msb_admins_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-ALTER TABLE public.msb_ai_usage_events ADD CONSTRAINT msb_ai_usage_events_action_check CHECK (action = 'analysis'::text);
-ALTER TABLE public.msb_ai_usage_events ADD CONSTRAINT msb_ai_usage_events_pkey PRIMARY KEY (id);
-ALTER TABLE public.msb_ai_usage_events ADD CONSTRAINT msb_ai_usage_events_status_check CHECK (status = ANY (ARRAY['reserved'::text, 'completed'::text, 'failed'::text]));
 ALTER TABLE public.msb_ai_usage_events ADD CONSTRAINT msb_ai_usage_events_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-ALTER TABLE public.msb_files ADD CONSTRAINT msb_files_destination_check CHECK (destination = ANY (ARRAY['library'::text, 'tasks'::text, 'study'::text, 'agenda'::text, 'other'::text]));
-ALTER TABLE public.msb_files ADD CONSTRAINT msb_files_owner_path_ck CHECK (storage_path ~~ (user_id::text || '/%'::text));
-ALTER TABLE public.msb_files ADD CONSTRAINT msb_files_pkey PRIMARY KEY (id);
-ALTER TABLE public.msb_files ADD CONSTRAINT msb_files_size_bytes_check CHECK (size_bytes >= 0);
-ALTER TABLE public.msb_files ADD CONSTRAINT msb_files_user_client_uid_uq UNIQUE (user_id, client_uid);
 ALTER TABLE public.msb_files ADD CONSTRAINT msb_files_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-ALTER TABLE public.msb_files ADD CONSTRAINT msb_files_user_id_id_uq UNIQUE (user_id, id);
-ALTER TABLE public.msb_quizzes ADD CONSTRAINT msb_quizzes_pkey PRIMARY KEY (id);
-ALTER TABLE public.msb_quizzes ADD CONSTRAINT msb_quizzes_user_client_uid_uq UNIQUE (user_id, client_uid);
 ALTER TABLE public.msb_quizzes ADD CONSTRAINT msb_quizzes_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-ALTER TABLE public.msb_quizzes ADD CONSTRAINT msb_quizzes_user_id_id_uq UNIQUE (user_id, id);
-ALTER TABLE public.msb_telemetry_events ADD CONSTRAINT msb_telemetry_events_event_type_check CHECK (event_type = ANY (ARRAY['session_start'::text, 'js_error'::text, 'unhandled_rejection'::text, 'api_error'::text, 'sync_error'::text, 'performance'::text]));
-ALTER TABLE public.msb_telemetry_events ADD CONSTRAINT msb_telemetry_events_pkey PRIMARY KEY (id);
-ALTER TABLE public.msb_telemetry_events ADD CONSTRAINT msb_telemetry_events_severity_check CHECK (severity = ANY (ARRAY['info'::text, 'warning'::text, 'error'::text, 'critical'::text]));
 ALTER TABLE public.msb_telemetry_events ADD CONSTRAINT msb_telemetry_events_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE SET NULL;
-ALTER TABLE public.msb_telemetry_rate_limits ADD CONSTRAINT msb_telemetry_rate_limits_count_ck CHECK (event_count >= 1 AND event_count <= 20);
-ALTER TABLE public.msb_telemetry_rate_limits ADD CONSTRAINT msb_telemetry_rate_limits_pkey PRIMARY KEY (user_id);
-ALTER TABLE public.msb_telemetry_rate_limits ADD CONSTRAINT msb_telemetry_rate_limits_tokens_ck CHECK (tokens >= 0::numeric AND tokens <= 20::numeric);
 ALTER TABLE public.msb_telemetry_rate_limits ADD CONSTRAINT msb_telemetry_rate_limits_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-ALTER TABLE public.msb_user_entitlements ADD CONSTRAINT msb_entitlements_plan_limit_ck CHECK (plan = 'free'::text AND monthly_analysis_limit = 10 OR plan = 'premium'::text AND monthly_analysis_limit = 100);
-ALTER TABLE public.msb_user_entitlements ADD CONSTRAINT msb_user_entitlements_monthly_analysis_limit_check CHECK (monthly_analysis_limit > 0);
-ALTER TABLE public.msb_user_entitlements ADD CONSTRAINT msb_user_entitlements_pkey PRIMARY KEY (user_id);
-ALTER TABLE public.msb_user_entitlements ADD CONSTRAINT msb_user_entitlements_plan_check CHECK (plan = ANY (ARRAY['free'::text, 'premium'::text]));
 ALTER TABLE public.msb_user_entitlements ADD CONSTRAINT msb_user_entitlements_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-ALTER TABLE public.msb_user_state ADD CONSTRAINT msb_user_state_pkey PRIMARY KEY (user_id);
 ALTER TABLE public.msb_user_state ADD CONSTRAINT msb_user_state_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-ALTER TABLE public.msb_voice_transcripts ADD CONSTRAINT msb_voice_transcripts_pkey PRIMARY KEY (id);
-ALTER TABLE public.msb_voice_transcripts ADD CONSTRAINT msb_voice_transcripts_user_client_uid_uq UNIQUE (user_id, client_uid);
 ALTER TABLE public.msb_voice_transcripts ADD CONSTRAINT msb_voice_transcripts_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-ALTER TABLE public.msb_voice_transcripts ADD CONSTRAINT msb_voice_transcripts_user_id_id_uq UNIQUE (user_id, id);
 ALTER TABLE public.profiles ADD CONSTRAINT profiles_id_fkey FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE;
-ALTER TABLE public.profiles ADD CONSTRAINT profiles_pkey PRIMARY KEY (id);
-ALTER TABLE public.study_sessions ADD CONSTRAINT study_sessions_pkey PRIMARY KEY (id);
 ALTER TABLE public.study_sessions ADD CONSTRAINT study_sessions_topic_id_fkey FOREIGN KEY (topic_id) REFERENCES study_topics(id) ON DELETE SET NULL;
 ALTER TABLE public.study_sessions ADD CONSTRAINT study_sessions_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 ALTER TABLE public.study_sessions ADD CONSTRAINT study_sessions_user_topic_owner_fk FOREIGN KEY (user_id, topic_id) REFERENCES study_topics(user_id, id) ON DELETE SET NULL (topic_id);
-ALTER TABLE public.study_topics ADD CONSTRAINT study_topics_pkey PRIMARY KEY (id);
-ALTER TABLE public.study_topics ADD CONSTRAINT study_topics_progress_check CHECK (progress >= 0 AND progress <= 100);
 ALTER TABLE public.study_topics ADD CONSTRAINT study_topics_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES subjects(id) ON DELETE SET NULL;
 ALTER TABLE public.study_topics ADD CONSTRAINT study_topics_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 ALTER TABLE public.study_topics ADD CONSTRAINT study_topics_user_subject_owner_fk FOREIGN KEY (user_id, subject_id) REFERENCES subjects(user_id, id) ON DELETE SET NULL (subject_id);
-ALTER TABLE public.subjects ADD CONSTRAINT subjects_pkey PRIMARY KEY (id);
 ALTER TABLE public.subjects ADD CONSTRAINT subjects_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-ALTER TABLE public.tasks ADD CONSTRAINT tasks_pkey PRIMARY KEY (id);
 ALTER TABLE public.tasks ADD CONSTRAINT tasks_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES subjects(id) ON DELETE SET NULL;
 ALTER TABLE public.tasks ADD CONSTRAINT tasks_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 ALTER TABLE public.tasks ADD CONSTRAINT tasks_user_subject_owner_fk FOREIGN KEY (user_id, subject_id) REFERENCES subjects(user_id, id) ON DELETE SET NULL (subject_id);
-ALTER TABLE public.voice_recordings ADD CONSTRAINT voice_recordings_owner_path_ck CHECK (split_part(file_path, '/'::text, 1) = user_id::text);
-ALTER TABLE public.voice_recordings ADD CONSTRAINT voice_recordings_pkey PRIMARY KEY (id);
 ALTER TABLE public.voice_recordings ADD CONSTRAINT voice_recordings_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
--- Non-constraint indexes (27 observed; constraint-backed indexes are created above)
+-- 27 non-constraint indexes
 CREATE INDEX attachments_task_id_idx ON public.attachments USING btree (task_id);
 CREATE UNIQUE INDEX attachments_user_task_path_uq ON public.attachments USING btree (user_id, task_id, storage_path);
 CREATE INDEX class_schedule_subject_id_idx ON public.class_schedule USING btree (subject_id);
@@ -223,7 +223,7 @@ CREATE UNIQUE INDEX tasks_user_client_uid_uidx ON public.tasks USING btree (user
 CREATE UNIQUE INDEX tasks_user_id_id_uq ON public.tasks USING btree (user_id, id);
 CREATE INDEX tasks_user_subject_idx ON public.tasks USING btree (user_id, subject_id);
 CREATE INDEX voice_recordings_user_id_idx ON public.voice_recordings USING btree (user_id);
--- RLS enabled on all 17 observed public tables
+-- Enable RLS on all 17 tables
 ALTER TABLE public.attachments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.class_schedule ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.msb_admins ENABLE ROW LEVEL SECURITY;
@@ -241,7 +241,7 @@ ALTER TABLE public.study_topics ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.subjects ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.tasks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.voice_recordings ENABLE ROW LEVEL SECURITY;
--- Public-schema RLS policies (21 observed)
+-- 21 public policies
 CREATE POLICY user_owns_rows ON public.attachments AS permissive FOR ALL TO authenticated USING ((user_id = ( SELECT auth.uid() AS uid))) WITH CHECK ((user_id = ( SELECT auth.uid() AS uid)));
 CREATE POLICY user_owns_rows ON public.class_schedule AS permissive FOR ALL TO authenticated USING ((user_id = ( SELECT auth.uid() AS uid))) WITH CHECK ((user_id = ( SELECT auth.uid() AS uid)));
 CREATE POLICY msb_admins_select_self ON public.msb_admins AS permissive FOR SELECT TO authenticated USING ((user_id = ( SELECT auth.uid() AS uid)));
@@ -263,7 +263,7 @@ CREATE POLICY user_owns_rows ON public.tasks AS permissive FOR ALL TO authentica
 CREATE POLICY voice_delete_own ON public.voice_recordings AS permissive FOR DELETE TO authenticated USING ((user_id = ( SELECT auth.uid() AS uid)));
 CREATE POLICY voice_insert_own ON public.voice_recordings AS permissive FOR INSERT TO authenticated WITH CHECK ((user_id = ( SELECT auth.uid() AS uid)));
 CREATE POLICY voice_select_own ON public.voice_recordings AS permissive FOR SELECT TO authenticated USING ((user_id = ( SELECT auth.uid() AS uid)));
--- Public functions (7 observed; review SECURITY DEFINER ownership/search_path/grants before use)
+-- Seven public functions, including the project Auth hook and trigger helpers
 CREATE OR REPLACE FUNCTION public.handle_new_user()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -546,11 +546,13 @@ BEGIN
 END;
 $function$
 
--- Public table triggers (3 observed)
+-- Three public table triggers
 CREATE TRIGGER msb_files_updated_at BEFORE UPDATE ON msb_files FOR EACH ROW EXECUTE FUNCTION msb_set_updated_at();
 CREATE TRIGGER msb_quizzes_updated_at BEFORE UPDATE ON msb_quizzes FOR EACH ROW EXECUTE FUNCTION msb_set_updated_at();
 CREATE TRIGGER msb_voice_transcripts_updated_at BEFORE UPDATE ON msb_voice_transcripts FOR EACH ROW EXECUTE FUNCTION msb_set_updated_at();
--- Exact observed non-owner table privileges; SECURITY REVIEW REQUIRED (anon grants are retained as observed)
+-- Project-specific Auth users trigger
+CREATE TRIGGER on_auth_user_created AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION handle_new_user();
+-- Table ACLs as observed; note that broad anon grants exist on some tables and are still constrained by RLS
 GRANT DELETE ON TABLE public."attachments" TO "anon";
 GRANT DELETE ON TABLE public."attachments" TO "authenticated";
 GRANT DELETE ON TABLE public."attachments" TO "service_role";
@@ -865,7 +867,7 @@ GRANT UPDATE ON TABLE public."tasks" TO "service_role";
 GRANT UPDATE ON TABLE public."voice_recordings" TO "anon";
 GRANT UPDATE ON TABLE public."voice_recordings" TO "authenticated";
 GRANT UPDATE ON TABLE public."voice_recordings" TO "service_role";
--- Exact observed non-owner function EXECUTE privileges
+-- Function EXECUTE ACLs as observed
 GRANT EXECUTE ON FUNCTION public."handle_new_user"() TO "service_role";
 GRANT EXECUTE ON FUNCTION public."msb_admin_dashboard_metrics"(p_since timestamp with time zone) TO "service_role";
 GRANT EXECUTE ON FUNCTION public."msb_consume_telemetry_rate_limit"(p_user_id uuid, p_limit integer) TO "service_role";
@@ -878,12 +880,17 @@ GRANT EXECUTE ON FUNCTION public."msb_set_updated_at"() TO "authenticated";
 GRANT EXECUTE ON FUNCTION public."msb_set_updated_at"() TO "service_role";
 GRANT EXECUTE ON FUNCTION public."msb_set_updated_at"() TO PUBLIC;
 GRANT EXECUTE ON FUNCTION public."rls_auto_enable"() TO "service_role";
--- Storage object policies for MSB private bucket
+-- PostgreSQL-owned future object default privileges observed in public schema
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT SELECT, UPDATE, USAGE ON SEQUENCES TO anon, authenticated, service_role;
+-- Four private-bucket storage.objects policies for msb-files
 CREATE POLICY msb_files_storage_delete_own ON storage.objects AS permissive FOR DELETE TO authenticated USING (((bucket_id = 'msb-files'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text)));
 CREATE POLICY msb_files_storage_insert_own ON storage.objects AS permissive FOR INSERT TO authenticated WITH CHECK (((bucket_id = 'msb-files'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text)));
 CREATE POLICY msb_files_storage_select_own ON storage.objects AS permissive FOR SELECT TO authenticated USING (((bucket_id = 'msb-files'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text)));
 CREATE POLICY msb_files_storage_update_own ON storage.objects AS permissive FOR UPDATE TO authenticated USING (((bucket_id = 'msb-files'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text))) WITH CHECK (((bucket_id = 'msb-files'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text)));
 COMMIT;
--- MANUAL FOLLOW-UP: configure private storage bucket msb-files (25 MiB limit) before applying its object policies.
--- MANUAL FOLLOW-UP: restore extension versions and schema usage/default privileges from the manifest.
--- MANUAL FOLLOW-UP: Supabase-managed event triggers/functions are intentionally not recreated.
+-- MANUAL: create private bucket msb-files with 25 MiB limit before applying Storage policies.
+-- MANUAL: install/verify extensions: pg_stat_statements 1.11, pgcrypto 1.3, uuid-ossp 1.1, supabase_vault 0.3.2.
+-- MANUAL: do not recreate Supabase-managed event triggers or schemas from this project snapshot.
+-- MANUAL: review broad table grants to anon; snapshot preserves observed ACL, it does not endorse it.
