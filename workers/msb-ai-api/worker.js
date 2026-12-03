@@ -877,7 +877,7 @@ async function transcribe(body, env) {
 
 // Supabase Storage borra objetos por ruta exacta: se listan recursivamente bajo <userId>/.
 async function listStoragePaths(base, headers, bucket, prefix, depth = 0) {
-  if (depth > 6) return [];
+  if (depth > 6) throw new Error("Storage folder nesting exceeds the safe deletion limit");
   const paths = [];
   for (let offset = 0; ; offset += 100) {
     const response = await fetchWithTimeout(base + "/storage/v1/object/list/" + bucket, {
