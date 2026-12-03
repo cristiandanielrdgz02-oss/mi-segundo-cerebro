@@ -1022,7 +1022,7 @@ const getTaskUid = (task) => {
   if (!task.client_uid) task.client_uid = (crypto.randomUUID ? crypto.randomUUID() : "msb-" + Date.now() + "-" + Math.random().toString(16).slice(2));
   return task.client_uid;
 };
-const accountScopedKeys = new Set(["msb_tasks","msb_classes","msb_topics","msb_task_deletions","msb_class_deletions","msb_voice_transcripts","msb_quizzes","msb_file_library","msb_quiz_deletions","msb_file_deletions"]);
+const accountScopedKeys = new Set(["msb_tasks","msb_classes","msb_topics","msb_task_deletions","msb_class_deletions","msb_voice_transcripts","msb_quizzes","msb_file_library","msb_quiz_deletions","msb_file_deletions","msb_voice_upload_cleanup"]);
 const localStorageKeyForUser = (key, userId) => accountScopedKeys.has(key) && userId
   ? key + "::" + userId
   : key;
@@ -1036,6 +1036,17 @@ const writeForUser = (key, value, userId) => {
   try { localStorage.setItem(localStorageKeyForUser(key, userId), JSON.stringify(value)); }
   catch (e) { console.warn("No se pudo guardar el almacenamiento local de MSB:", e); }
 };
+const msbVoiceCleanupPathIsOwned = (userId,path) => typeof path==="string" && path.length<=1024 && path.startsWith(userId+"/") && !path.includes("..") && !path.includes("\\\\") && !path.includes("//");
+function msbQueueVoiceUploadCleanup(userId,path){
+  if(!userId||!msbVoiceCleanupPathIsOwned(userId,path))return;
+  const queue=readForUser("msb_voice_upload_cleanup",[],userId);
+  if(!queue.some(item=>item?.path===path))writeForUser("msb_voice_upload_cleanup",[...queue,{path,queued_at:new Date().toISOString()}],userId);
+}
+async function msbCleanupVoiceUpload(userId,path,contextGeneration){
+  if(cloudUser?.id!==userId||msbAccountContextGeneration!==contextGeneration){msbQueueVoiceUploadCleanup(userId,path);return;}
+  const {error}=await cloudClient.storage.from("voice-recordings").remove([path]);
+  if(error)msbQueueVoiceUploadCleanup(userId,path);
+}
 const readDeletionQueue = (userId = cloudUser?.id) => readForUser("msb_task_deletions", [], userId);
 const writeDeletionQueue = (items, userId = cloudUser?.id) => writeForUser("msb_task_deletions", items, userId);
 const matchesDeletion = (record, item) => Boolean(
@@ -2057,12 +2068,13 @@ $('recordStart').onclick=async()=>{
    if(ownerId&&isCurrentRecording()){
     try{
      const path=ownerId+'/'+crypto.randomUUID()+'.webm';
+     const uploadContext=msbAccountContextGeneration;
      const {error:upErr}=await cloudClient.storage.from('voice-recordings').upload(path,blob,{contentType:blob.type||'audio/webm',upsert:false});
-     if(!isCurrentRecording())return;
      if(upErr)throw upErr;
+     if(!isCurrentRecording()){msbQueueVoiceUploadCleanup(ownerId,path);return;}
      const {error:metaErr}=await cloudClient.from('voice_recordings').insert({user_id:ownerId,file_path:path,file_name:filename,recording_mode:modeAtStart,duration_seconds:duration,markers:recordingMarks});
+     if(metaErr){await msbCleanupVoiceUpload(ownerId,path,uploadContext);throw metaErr;}
      if(!isCurrentRecording())return;
-     if(metaErr){await cloudClient.storage.from('voice-recordings').remove([path]);throw metaErr;}
      $('recordStatus').textContent='Grabación guardada en la nube. Ya podrás escucharla desde tu teléfono y computadora.';
      await loadCloudRecordings(ownerId);
     }catch(err){if(isCurrentRecording())$('recordStatus').textContent='No se pudo guardar en la nube: '+err.message+' Puedes descargar el audio como respaldo.';}
@@ -2505,6 +2517,19 @@ async function loadCloudRecordings(userId = cloudUser?.id){
   const box=$("cloudRecordings");
   if(!box)return;
   if(!userId || !isCurrent()){box.innerHTML='<p class="muted small">Inicia sesión para ver tus grabaciones sincronizadas.</p>';return;}
+  const cleanupQueue=readForUser("msb_voice_upload_cleanup",[],userId),pendingCleanup=[];
+  for(const item of cleanupQueue){
+    if(!msbVoiceCleanupPathIsOwned(userId,item?.path)){pendingCleanup.push(item);continue;}
+    const {data:metadata,error:lookupError}=await cloudClient.from("voice_recordings").select("file_path").eq("user_id",userId).eq("file_path",item.path).maybeSingle();
+    if(!isCurrent())return;
+    if(lookupError){pendingCleanup.push(item);continue;}
+    if(metadata)continue;
+    const {error:removeError}=await cloudClient.storage.from("voice-recordings").remove([item.path]);
+    if(!isCurrent())return;
+    if(removeError)pendingCleanup.push(item);
+  }
+  if(!isCurrent())return;
+  writeForUser("msb_voice_upload_cleanup",pendingCleanup,userId);
   box.innerHTML="";
   const {data,error}=await cloudClient.from("voice_recordings").select("*").eq("user_id",userId).order("created_at",{ascending:false});
   if(!isCurrent())return;
@@ -2536,13 +2561,13 @@ $("uploadExistingAudio").addEventListener("click",async()=>{
     const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
     const path=userId+"/"+crypto.randomUUID()+"-"+safeName;
     const {error:upErr}=await cloudClient.storage.from("voice-recordings").upload(path,file,{contentType:file.type||"audio/webm",upsert:false});
-    if(!sameAccount())return;
     if(upErr)throw upErr;
+    if(!sameAccount()){msbQueueVoiceUploadCleanup(userId,path);return;}
     const {error:metaErr}=await cloudClient.from("voice_recordings").insert({
       user_id:userId,file_path:path,file_name:file.name,recording_mode:"audio importado",duration_seconds:0,markers:[]
     });
+    if(metaErr){await msbCleanupVoiceUpload(userId,path,contextGeneration);throw metaErr;}
     if(!sameAccount())return;
-    if(metaErr){await cloudClient.storage.from("voice-recordings").remove([path]);throw metaErr;}
     $("existingAudio").value="";
     await loadCloudRecordings(userId);
     if(!sameAccount())return;
