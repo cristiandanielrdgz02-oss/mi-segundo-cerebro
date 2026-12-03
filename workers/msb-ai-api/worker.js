@@ -1,6 +1,3 @@
-32aa8dec998630faea1588df6fc4b2d3e5fadb59f3a9509fa47297eb678
-Content-Disposition: form-data; name="worker.js"
-
 
 // ============================================================
 // MI SEGUNDO CEREBRO — CLOUDFLARE WORKER
@@ -1392,4 +1389,3 @@ export default {
     }
   }
 };
---3027265140b9be85392173db3cffd6c8c5ee53769d6ccbf76b950d8d6cf8--
