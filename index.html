@@ -1036,7 +1036,7 @@ const writeForUser = (key, value, userId) => {
   try { localStorage.setItem(localStorageKeyForUser(key, userId), JSON.stringify(value)); }
   catch (e) { console.warn("No se pudo guardar el almacenamiento local de MSB:", e); }
 };
-const msbVoiceCleanupPathIsOwned = (userId,path) => typeof path==="string" && path.length<=1024 && path.startsWith(userId+"/") && !path.includes("..") && !path.includes("\\\\") && !path.includes("//");
+const msbVoiceCleanupPathIsOwned = (userId,path) => typeof path==="string" && path.length<=1024 && path.startsWith(userId+"/") && !path.includes("..") && !path.includes("\\") && !path.includes("//");
 function msbQueueVoiceUploadCleanup(userId,path){
   if(!userId||!msbVoiceCleanupPathIsOwned(userId,path))return;
   const queue=readForUser("msb_voice_upload_cleanup",[],userId);
