@@ -911,8 +911,7 @@ async function deleteUserAccountData(userId, env) {
   const adminHeaders = { apikey: serviceKey, "Content-Type": "application/json" };
   if (!serviceKey.startsWith("sb_secret_")) adminHeaders.Authorization = "Bearer " + serviceKey;
 
-  // Inventario de tablas visible en Supabase. Verificar las columnas con
-  // preflight_supabase.sql antes de habilitar el borrado en producción.
+  // Inventario de tablas contrastado con el esquema Supabase auditado.
   const tables = [
     { name: "attachments", column: "user_id" },
     { name: "voice_recordings", column: "user_id" },
