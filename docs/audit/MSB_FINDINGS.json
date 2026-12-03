@@ -23,7 +23,7 @@
       "category": "integrity-recovery",
       "title": "Once migraciones remotas sin archivo SQL en el repositorio",
       "severity": "high",
-      "description": "El historial remoto consultado contiene 13 migraciones aplicadas, pero el árbol del repositorio de referencia contiene solo 2 archivos SQL. No se dispone de evidencia suficiente para reconstruir los 11 scripts faltantes.",
+      "description": "El historial remoto contiene 13 migraciones aplicadas. El repositorio contiene 2 archivos SQL cuyos timestamps no coinciden con las versiones remotas. Sus nombres son candidatos a corresponder a dos migraciones, pero no se ha probado equivalencia de contenido; ninguna versión remota está mapeada todavía a un archivo exacto.",
       "evidence": [
         {
           "type": "supabase-migration-history",
@@ -31,13 +31,17 @@
         },
         {
           "type": "github-tree",
-          "detail": "2 archivos en supabase/migrations en main y rama de trabajo inspeccionadas"
+          "detail": "2 archivos SQL en supabase/migrations; timestamps distintos de los remotos"
+        },
+        {
+          "type": "schema-catalog-snapshot",
+          "detail": "Inventario de catálogo capturado en supabase/recovery/production_schema_manifest_2026-12-03.json; 17 tablas, 118 columnas, 70 constraints, 50 índices, 21 políticas, 7 funciones, 3 triggers"
         }
       ],
-      "root_cause": "No determinada; el historial remoto conserva versiones/nombres pero no el contenido SQL original.",
-      "proposed_solution": "Buscar los SQL exactos en ramas, artefactos, respaldos y repositorios. Si no se recuperan, diseñar una estrategia de baseline/snapshot con reconciliación documentada, nunca recrear ni reaplicar SQL a ciegas.",
+      "root_cause": "No determinada; el historial remoto conserva versiones/nombres pero no el contenido SQL original. Dos archivos del repositorio son candidatos por nombre, pero no se ha demostrado que reproduzcan las versiones remotas.",
+      "proposed_solution": "Buscar los SQL exactos en ramas, historial, artefactos y respaldos. Si no se recuperan, construir una baseline nueva desde un snapshot DDL completo y verificado, en entorno Supabase aislado, sin recrear ni reaplicar SQL a ciegas.",
       "status": "open",
-      "verification_test": "Crear una base aislada desde cero y reconciliar schema + migration history con el proyecto remoto sin ejecutar cambios en producción.",
+      "verification_test": "Mapear cada versión remota a SQL exacto o marcarla formalmente como irrecuperable; reconstruir en entorno limpio compatible con Supabase y comparar catálogo, RLS, grants, funciones, triggers, Storage y restauración con datos sintéticos.",
       "owner": "engineering",
       "cost_impact": "Ninguno hasta decidir estrategia."
     },
