@@ -1,0 +1,17 @@
+flowchart LR
+  Dev[Engineer] --> Branch[GitHub work branch]
+  Branch --> CI[GitHub Actions]
+  CI --> PR[Reviewed pull request]
+  PR -. approval required .-> Main[main]
+  Main --> Pages[Cloudflare Pages]
+  Pages --> App[MSB PWA]
+  App --> SB[Supabase Auth, Postgres, Storage]
+  App --> AI[Cloudflare AI Worker]
+  AI --> Providers[OpenAI or Gemini]
+  App -. sanitized telemetry .-> Admin[Admin metrics RPC]
+  Admin -. future optional integration .-> DD[Datadog]
+  Postman[Postman contract collection] -. safe preview tests .-> App
+  Context7[Current library docs] -. implementation reference .-> Branch
+  Better[Better Design review] -. design review .-> Branch
+  Mermaid[Mermaid source in GitHub] -. architecture diagram .-> Branch
+  GitBook[Optional docs site, access unverified] -. approved docs sync .-> Branch
