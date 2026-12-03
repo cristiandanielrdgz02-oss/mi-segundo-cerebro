@@ -66,14 +66,14 @@ SET ROLE authenticated;
 SET request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
 INSERT INTO public.subjects(name) VALUES ('synthetic-user-a');
 SET request.jwt.claim.sub = '22222222-2222-4222-8222-222222222222';
-DO $ BEGIN
+DO $rls_check$ BEGIN
   IF auth.uid() IS DISTINCT FROM '22222222-2222-4222-8222-222222222222'::uuid THEN
     RAISE EXCEPTION 'Auth claim did not switch to synthetic user B';
   END IF;
   IF EXISTS (SELECT 1 FROM public.subjects WHERE name='synthetic-user-a') THEN
     RAISE EXCEPTION 'RLS exposed user A subject to user B';
   END IF;
-END $;
+END $rls_check$;
 INSERT INTO public.subjects(name) VALUES ('synthetic-user-b');
 RESET ROLE;
 DO $$ BEGIN
