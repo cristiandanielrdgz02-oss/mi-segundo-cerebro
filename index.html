@@ -633,10 +633,10 @@ Opción D"></textarea>
  <h2>Tu centro de control</h2>
  
  <div class="grid">
-  <div class="tile" onclick="showTab('tasks')">📋<b>Pendientes</b><span class="muted">Tareas, trabajos y fechas.</span></div>
-  <div class="tile" onclick="showTab('agenda')">📅<b>Agenda</b><span class="muted">Clases y recordatorios.</span></div>
-  <div class="tile" onclick="showTab('study')">📚<b>Estudio inteligente</b><span class="muted">Materias y cuestionarios.</span></div>
-  <div class="tile" onclick="showTab('voice')">🎙️<b>Memoria de voz</b><span class="muted">Graba fragmentos o clases.</span></div>
+  <button class="tile home-action-card" type="button" data-home-tab="tasks"><span class="home-action-icon" aria-hidden="true">📋</span><b>Pendientes</b><span class="muted">Tareas, trabajos y fechas.</span><span class="home-action-meta">VER PENDIENTES ↗</span></button>
+  <button class="tile home-action-card" type="button" data-home-tab="agenda"><span class="home-action-icon" aria-hidden="true">📅</span><b>Agenda</b><span class="muted">Clases y recordatorios.</span><span class="home-action-meta">VER AGENDA ↗</span></button>
+  <button class="tile home-action-card" type="button" data-home-tab="study"><span class="home-action-icon" aria-hidden="true">📚</span><b>Estudio inteligente</b><span class="muted">Materias y cuestionarios.</span><span class="home-action-meta">IR A ESTUDIO ↗</span></button>
+  <button class="tile home-action-card" type="button" data-home-tab="voice"><span class="home-action-icon" aria-hidden="true">🎙️</span><b>Memoria de voz</b><span class="muted">Graba fragmentos o clases.</span><span class="home-action-meta">ABRIR MEMORIA ↗</span></button>
  </div>
  <div class="card"><h3>Un recordatorio amable</h3><p class="muted">Un día difícil no borra tu progreso. Puedes reorganizar tus pendientes cuando lo necesites.</p></div>
 </section>
@@ -3551,5 +3551,60 @@ renderTasks();renderClasses();renderTopics();showTimer();calendarRender();
  const sync=()=>{if(media.matches){mobileCourses.appendChild(courses);mobileTools.appendChild(tools);tools.open=false;}else{desktopCourses.appendChild(courses);desktopTools.appendChild(tools);tools.open=true;}};
  sync();if(media.addEventListener)media.addEventListener('change',sync);else media.addListener(sync);
 })();
+</script>
+
+<style id="msb-mente-viva-design">
+/* MSB · Mente Viva — identidad visual y accesibilidad de la experiencia */
+:root{
+ --msb-void:#090d1c;--msb-night:#10172b;--msb-panel:#151e35;
+ --msb-violet:#9b7cff;--msb-cyan:#63d8d0;--msb-lilac:#d7c8ff;
+ --msb-glass:rgba(24,33,57,.78);--msb-glass-line:rgba(177,190,255,.14);
+ --msb-focus:#d7c8ff;
+}
+body{background:radial-gradient(ellipse at 54% -18%,#44307866 0,transparent 42%),linear-gradient(155deg,#0a1020 0%,#10172b 48%,#0c1527 100%)}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.15;background-image:radial-gradient(#b9b6ff 0.65px,transparent .65px);background-size:24px 24px;mask-image:linear-gradient(to bottom,#000,transparent 72%)}
+header{background:linear-gradient(115deg,#171d3a 0%,#25214a 52%,#12313d 100%);border:1px solid #b9a5ff24;box-shadow:0 18px 60px #03081755}
+header .logo{box-shadow:0 0 0 6px #9b7cff18,0 8px 28px #05081788}
+nav{background:rgba(10,16,31,.9);border-color:#b7c4ff18;backdrop-filter:blur(22px)}
+.nav-primary button,.nav-secondary button{transition:background .2s,border-color .2s,transform .2s,color .2s}
+.nav-primary button.active{background:linear-gradient(105deg,#8d6bf044,#55c9c022);border-color:#a78bfa55;box-shadow:inset 3px 0 #c4adff,0 8px 24px #03081755}
+.panel h2{letter-spacing:-.7px}
+.card,.tile{border-color:var(--msb-glass-line);box-shadow:0 14px 40px #02071535}
+.card{background:linear-gradient(145deg,rgba(25,35,59,.92),rgba(17,26,46,.92))}
+#home{position:relative}
+#home>h2{font-size:clamp(27px,3vw,38px);line-height:1.12;letter-spacing:-1.1px;margin:5px 0 20px}
+#home .grid{gap:14px}
+#home .home-action-card{position:relative;isolation:isolate;overflow:hidden;appearance:none;-webkit-appearance:none;width:100%;min-height:172px;padding:19px 18px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:8px;text-align:left;font:inherit;color:#f5f3ff;border:1px solid #b6a5ff28;border-radius:20px;background:linear-gradient(145deg,rgba(34,39,75,.96),rgba(17,34,54,.97));cursor:pointer;box-shadow:0 16px 38px #03081755;transition:transform .22s,border-color .22s,box-shadow .22s,background .22s}
+#home .home-action-card:before{content:"";position:absolute;z-index:-1;width:150px;height:150px;right:-50px;top:-60px;border-radius:50%;background:radial-gradient(circle,#8e78ed55,transparent 70%);filter:blur(3px)}
+#home .home-action-card:after{content:"";position:absolute;inset:auto 0 0;height:3px;background:linear-gradient(90deg,#a78bfa,#55d5c9);opacity:.7}
+#home .home-action-icon{font-size:27px;line-height:1.1;filter:drop-shadow(0 5px 12px #a78bfa55)}
+#home .home-action-card b{font-size:17px;letter-spacing:-.25px;color:#fff}
+#home .home-action-card .muted{font-size:12px;line-height:1.5;color:#b7c3dc}
+#home .home-action-meta{margin-top:auto;padding-top:8px;font-size:9px;font-weight:800;letter-spacing:1.25px;color:#9be4dd}
+#home .home-action-card:hover{transform:translateY(-4px);border-color:#b49bff88;box-shadow:0 22px 48px #03081788;background:linear-gradient(145deg,#30295b,#143448)}
+#home .home-action-card:active{transform:translateY(-1px) scale(.995)}
+#home .card:first-of-type{background:linear-gradient(115deg,#31245a,#1d3151 62%,#123a42);border-color:#a78bfa55}
+#home .card:first-of-type p{max-width:62ch;color:#d0d8ec}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,[role="button"]:focus-visible{outline:3px solid var(--msb-focus);outline-offset:3px}
+@media(max-width:1119px){
+ nav{scrollbar-width:thin;scrollbar-color:#59618a transparent;overscroll-behavior-x:contain}
+ .nav-primary button,.nav-secondary button{min-height:46px;padding-inline:12px}
+}
+@media(max-width:620px){
+ header{padding:18px 15px 20px}
+ main{padding:17px 12px calc(100px + env(safe-area-inset-bottom))}
+ #home .grid{gap:11px}
+ #home .home-action-card{min-height:154px;padding:15px;border-radius:17px}
+ #home .home-action-card b{font-size:15px}
+ #home .home-action-meta{font-size:8px;letter-spacing:.9px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
+<script id="msb-home-action-navigation">
+document.querySelectorAll('[data-home-tab]').forEach(button=>{
+ button.addEventListener('click',()=>showTab(button.dataset.homeTab));
+});
 </script>
 </body></html>
