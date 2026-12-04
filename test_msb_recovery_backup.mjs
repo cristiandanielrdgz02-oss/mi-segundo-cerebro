@@ -10,7 +10,7 @@ assert.match(workflow, /permissions:\s+contents: read/);
 assert.match(workflow, /retention-days: 90/);
 assert.match(workflow, /--cipher-algo AES256/);
 assert.match(workflow, /passphrase-fd 0/);
-assert.match(workflow, /450000000/);
+assert.match(workflow, /30000000/);
 assert.match(workflow, /MSB_BACKUP_DB_URL/);
 assert.match(workflow, /MSB_BACKUP_SUPABASE_URL/);
 assert.match(workflow, /MSB_BACKUP_SERVICE_ROLE_KEY/);
