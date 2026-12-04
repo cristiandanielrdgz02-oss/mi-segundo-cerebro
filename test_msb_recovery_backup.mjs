@@ -5,7 +5,7 @@ const workflow = await readFile(".github/workflows/msb-encrypted-recovery-backup
 const storageScript = await readFile("scripts/backup_supabase_storage.mjs", "utf8");
 
 assert.match(workflow, /workflow_dispatch:/);
-assert.match(workflow, /cron: "17 8 \* \* \*"/);
+assert.match(workflow, /cron: "17 8 \\* \\* 0"/);
 assert.match(workflow, /permissions:\s+contents: read/);
 assert.match(workflow, /retention-days: 90/);
 assert.match(workflow, /--cipher-algo AES256/);
