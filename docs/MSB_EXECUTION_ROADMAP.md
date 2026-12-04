@@ -154,3 +154,17 @@ Revisar diffs y CI de las PRs en grupos por dependencia, empezando por la cadena
 - Decisión técnica: consolidar el helper de persistencia de #28 con la salvaguarda de tombstone inválida de #26 y el flujo de sincronización confirmado de #29, pero solo tras aplicar esos cambios puntualmente a una rama nueva desde main y ejecutar CI actualizado. No cerrar #26/#28/#29 aún.
 - Hallazgo a revisar en #28: el test de orden verifica la presencia de los helpers antes de los filtros locales, pero no sustituye una prueba de integración de la cola completa, ni prueba física de cuota real del navegador. La prueba de #29 usa mocks y no demuestra sincronización entre dispositivos.
 - No se cambió código de producción en esta revisión.
+
+### Consolidación completada — 2026-12-04 (PR #35)
+
+- Rama limpia creada desde main (sin commits detrás); PR #35 revisado y fusionado mediante squash en 55ada5af7d48317cc0bca449b7517f175f647ec4.
+- CI de PR #35, ejecución 47401235208: ambos trabajos completados con éxito. Pasaron sintaxis JavaScript, contrato PWA, estabilidad, backups, tamaño de archivos, iconos, aislamiento y fusión de sincronización, retención de tombstones, persistencia verificable de borrados, espera/confirmación de Biblioteca, limpieza de voz y restauración de esquema PostgreSQL 17.
+- cloudSyncAll() ahora devuelve resultado explícito; el guardado de originales y contenido de Biblioteca espera una sincronización libre y comprueba metadatos locales y presencia de storage_path antes de mostrar confirmación de copia en nube.
+- Los borrados de tareas, horarios, exámenes y Biblioteca persisten y verifican la tombstone local antes de retirar el registro; si cambia la cuenta o falla el almacenamiento, se conserva el elemento.
+- La protección de tombstones sin identificador ya estaba en main; se mantuvo sin duplicar el cambio apilado de PR #26.
+- PR #26, #28 y #29 cerrados como supersedidos por la consolidación #35. PR #6 y #11 cerrados como supersedidos: calendario con hora escapada, confirmación de actualización PWA, cabeceras de seguridad y versión de telemetría 7.3.7 ya estaban en main. No se aplicaron sus parches antiguos porque contenían cadenas literales \\n y/o versiones obsoletas.
+- PR #35 quedó integrado en main. CI post-merge de producción iniciado: ejecución 47401466434, pendiente al registrar esta nota. No declarar el despliegue validado hasta que termine.
+- Límite aún abierto: no hay prueba real en navegador con cuota agotada ni sincronización entre dos dispositivos físicos; las pruebas actuales simulan el almacenamiento y la sincronización.
+- No se modificaron datos, esquema, políticas ni secretos de Supabase. No se borraron ramas GitHub: la conexión no expone una operación de eliminación de refs.
+
+Estado de limpieza: progreso real; PRs históricos cerrados por redundancia/sustitución (#6, #11, #25, #26, #28, #29) y #33 por decisión de diseño. #35 integrado. Continuar revisión de #13, #17, #19, #23, #24, #30 y #34 antes de cerrar la limpieza.
