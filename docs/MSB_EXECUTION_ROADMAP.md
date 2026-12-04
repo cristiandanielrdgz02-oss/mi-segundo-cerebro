@@ -199,3 +199,18 @@ Estado de limpieza: progreso real; PRs históricos cerrados por redundancia/sust
 4. Investigar los dos objetos sin referencia; conservarlos hasta demostrar que no son recuperables/propiedad de un usuario activo.
 5. Ejecutar una restauración integral en un proyecto Supabase aislado, comparar catálogo y comprobar descargas de objetos y aislamiento por cuenta.
 6. Repetir pruebas de recuperación tras reinicio/cambio de cuenta y validar el ciclo completo con evidencia.
+
+### Respaldo externo cifrado — implementación inicial — 2026-12-04
+
+- Se eligió GitHub Actions sobre habilitar R2, evitando crear recursos o aceptar cargos en Cloudflare.
+- Repo privado y plan GitHub Free: 500 MB de almacenamiento de Actions artifacts compartidos con Packages (documentación GitHub: https://docs.github.com/en/actions/reference/limits). Para proteger la cuota, respaldo semanal domingo 08:17 UTC, retención 90 días, límite estricto 30 MB por artifact y 13 copias teóricas (~390 MB). Si el archivo supera 30 MB, el job falla sin truncar ni subir datos parciales.
+- Creado `.github/workflows/msb-encrypted-recovery-backup.yml`: exporta roles personalizados, esquema y datos de public usando Supabase CLI; exporta binarios de `msb-files` y `voice-recordings`; guarda configuración privada, rutas, metadatos y tamaños; calcula SHA-256; cifra con GPG AES-256; solo publica el archivo cifrado como artifact privado.
+- Creado `scripts/backup_supabase_storage.mjs`, con paginación recursiva, validación contra traversal de rutas, escritura exclusiva y solo lectura de Storage. No elimina ni modifica objetos.
+- Añadido `test_msb_recovery_backup.mjs` al CI para revisar contrato de workflow, cifrado, secretos, retención, límites y seguridad del script; CI también ejecuta `node --check` al script.
+- El dump CLI excluye los esquemas administrados `auth` y `storage`; el respaldo implementado incluye datos de `public` y los binarios de Storage, pero todavía NO incluye identidades/credenciales Auth, secrets, proveedores OAuth/SMTP ni Edge Functions. No declarar recuperación completa.
+- La consulta de Storage en vivo registró 7 objetos / 2.41 MiB en `msb-files` y 1 objeto / 2.49 MiB en `voice-recordings` (total ~4.90 MiB), por debajo del presupuesto inicial. La ejecución real debe confirmar el tamaño comprimido.
+- La automatización todavía requiere configurar manualmente cuatro GitHub Actions secrets: `MSB_BACKUP_DB_URL` (usar Session Pooler), `MSB_BACKUP_SUPABASE_URL`, `MSB_BACKUP_SERVICE_ROLE_KEY` y `MSB_BACKUP_PASSPHRASE` (mínimo 24 caracteres; guardar una copia fuera de GitHub). La conexión GitHub no permite crear/leer secretos; nunca enviar valores al chat.
+- Primera ejecución pendiente de esos secretos. Debe ejecutarse manualmente desde Actions, verificar el artifact, descifrarlo y validar SHA256SUMS antes de considerar el respaldo operativo. La prueba automatizada del contrato no equivale a un backup real.
+- No se ha creado R2 ni ningún recurso de pago. Etapa 1 permanece en 6.0/10 hasta verificar la primera copia y resolver Auth/restauración integral.
+
+**Siguiente paso:** configurar los cuatro secretos de forma privada en GitHub y ejecutar manualmente `MSB encrypted recovery backup`; después ensayar la restauración en un proyecto aislado, incluida la recuperación de Storage y la estrategia independiente para Auth.
