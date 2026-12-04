@@ -79,3 +79,10 @@ No avanzar a APK hasta cumplir el umbral de calidad acordado.
 ## Registro de sesiones
 
 - 2026-12-04: creada la hoja maestra para preservar el orden y la continuidad. Auditoría inicial de inventario realizada; no se borró ni refactorizó código.
+
+### Nota de continuidad — 2026-12-04, revisión de PR
+
+- Se confirmó que siguen abiertos PR #33 y #34, ambos sin integración; no asumir que sus ramas están al día ni que pasaron CI.
+- También hay PR históricos abiertos (#19, #23–#30 y otros) relacionados con iconos, recuperación, borrado, paquetes y sincronización. Antes de integrar cualquier diseño o refactor, revisar dependencias, base SHA, cambios solapados y checks de cada PR. No fusionar en lote.
+- Tras crear esta hoja en main (commit `daadb3c07212d1188b2b32aebaef8e2dae765b88`), la consulta de ejecuciones por commit/evento push no devolvió runs. Por tanto, no declarar CI ejecutado para ese commit; comprobar Actions directamente en la siguiente sesión.
+- Siguiente acción inmediata: inventario de referencias a los 28 HTML históricos y revisión de scripts de pruebas; no borrar nada hasta completar el rastreo.
