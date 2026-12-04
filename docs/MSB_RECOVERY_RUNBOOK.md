@@ -15,8 +15,8 @@ Región: us-west-2 · PostgreSQL 17.12 · Plan de organización: Free
 - Los buckets `msb-files` y `voice-recordings` son privados. Se encontró un objeto sin referencia en los metadatos de Biblioteca/adjuntos y otro sin referencia en grabaciones. Ambos se conservaron; no se borró ningún objeto.
 - La exportación JSON de MSB protege datos por cuenta y se restaura con escritura verificable/atómica, pero no incluye los binarios originales de Biblioteca.
 - El proyecto está en el plan Free. Según la documentación de Supabase, los respaldos automáticos diarios se ofrecen en Pro, Team y Enterprise; para Free se recomienda exportar periódicamente con Supabase CLI y mantener copias fuera de Supabase.
-- Precaución adicional: la referencia actual del CLI v3 indica que `supabase db dump` excluye por defecto los esquemas administrados `auth` y `storage`, mientras que la guía de migración de Supabase afirma que `auth.users` queda incluido. La documentación no es consistente; hasta probar el comando y la restauración real, no se debe dar por respaldada la identidad de las cuentas.
-- Cloudflare R2 no está habilitado en la cuenta conectada (la consulta de buckets devolvió que debe habilitarse desde el Dashboard). No se creó ningún bucket ni recurso de pago.
+- Alcance verificado del CLI: `supabase db dump` excluye los esquemas administrados `auth` y `storage`; el flujo automatizado exporta roles personalizados, esquema y datos de `public`. Por tanto, no respalda las cuentas de Auth ni la configuración/metadatos internos de Storage. La restauración de identidades sigue siendo una brecha explícita.
+- Se eligió GitHub Actions en lugar de habilitar R2 o crear un servicio de pago. El repositorio es privado. GitHub Free incluye 500 MB de almacenamiento de artifacts compartidos con Packages; el respaldo queda limitado a un archivo cifrado de 30 MB por ejecución, semanal, con 90 días de retención (máximo teórico de ~390 MB para 13 copias, sin contar otros artifacts/packages). Si supera el límite, el workflow falla de forma segura; no se trunca el respaldo.
 - Los respaldos de base de datos de Supabase no incluyen los objetos binarios de Storage API. Estos requieren un respaldo separado.
 
 ## Capas de recuperación
@@ -40,7 +40,7 @@ No guardar contraseñas, cadenas de conexión ni claves de servicio en el reposi
 
 El contenido de `storage.objects` es metadato; el binario real no viaja dentro del dump de base de datos. Debe existir una exportación separada de los buckets privados `msb-files` y `voice-recordings`, preservando rutas, tipo MIME y metadatos necesarios. Nunca publicar objetos ni usar una clave service-role desde el navegador.
 
-La automatización de este respaldo queda pendiente hasta definir un destino externo cifrado y las credenciales de acceso. No se debe crear un destino de pago ni añadir secretos sin una decisión explícita.
+Se creó `.github/workflows/msb-encrypted-recovery-backup.yml` para descargar y preservar ambos buckets privados con `@supabase/supabase-js`, guardar manifiesto y metadatos, calcular SHA-256, cifrar con GPG AES-256 y publicar solo el archivo cifrado como artifact privado de GitHub durante 90 días. Se ejecuta semanalmente (domingo 08:17 UTC) y manualmente. El script nunca elimina ni modifica objetos. La automatización requiere que se configuren los secretos indicados abajo antes de poder completar la primera ejecución.
 
 ### 4. Restauración de ensayo
 
@@ -53,14 +53,27 @@ La automatización de este respaldo queda pendiente hasta definir un destino ext
 
 No ejecutar una restauración destructiva sobre producción como prueba.
 
+## Activación de los respaldos automatizados
+
+En GitHub, abre Settings → Secrets and variables → Actions → New repository secret y configura estos cuatro secretos. No los pegues en el chat ni en el repositorio:
+
+- `MSB_BACKUP_DB_URL`: cadena de conexión PostgreSQL del proyecto, preferiblemente el Session Pooler (no Transaction Pooler), con la contraseña URL-encoded.
+- `MSB_BACKUP_SUPABASE_URL`: URL HTTPS del proyecto `https://wgkduvgciqzbvsvwxbvo.supabase.co`.
+- `MSB_BACKUP_SERVICE_ROLE_KEY`: clave service-role/secret del proyecto; solo se utiliza dentro del runner para leer Storage. Nunca se incorpora al archivo de respaldo ni al navegador.
+- `MSB_BACKUP_PASSPHRASE`: frase aleatoria fuerte de al menos 24 caracteres. Guardar una copia fuera de GitHub en un gestor de contraseñas; sin ella no se puede descifrar el respaldo.
+
+Después, abre Actions → MSB encrypted recovery backup → Run workflow. La primera ejecución debe terminar en verde y generar `msb-encrypted-recovery-<run_id>`. Descarga el artifact y verifica que se pueda descifrar y que `SHA256SUMS` pase antes de considerar el respaldo operativo.
+
+**Límites:** el dump CLI cubre roles personalizados, esquema y datos públicos; excluye `auth` y `storage`. Los objetos binarios de los dos buckets sí se copian, pero no se restauran automáticamente. No hay respaldo de usuarios/credenciales de Auth, configuración de proveedores OAuth/SMTP, secrets ni funciones edge. El artifact de GitHub es una retención temporal de 90 días, no un archivo histórico permanente. GitHub Free permite 500 MB compartidos entre Actions artifacts y Packages; el workflow falla si el archivo cifrado supera 30 MB para evitar consumir toda la cuota.
+
 ## Hallazgos pendientes
 
-1. **Respaldo automático fuera de Supabase:** no está configurado ni probado. Falta un destino externo cifrado y un secreto de conexión protegido.
-2. **Respaldo de Storage:** no hay evidencia de una copia independiente de los binarios de ambos buckets.
+1. **Activación del respaldo:** el workflow y el script están versionados, pero la primera ejecución está bloqueada hasta configurar los cuatro secretos de GitHub y verificar el artifact cifrado.
+2. **Restauración de Storage:** se ha implementado la exportación cifrada, pero falta ejecutar y verificar la primera copia y ensayar la restauración de los objetos en un entorno aislado.
 3. **Objetos sin referencia:** uno en `msb-files` y uno en `voice-recordings`; investigar su origen y propietario antes de cualquier limpieza.
 4. **Ensayo de restauración integral:** la prueba CI es un smoke test PostgreSQL 17 con shims; falta un ensayo completo en un proyecto Supabase aislado y una comparación del catálogo en limpio.
-5. **Identidad/Auth:** validar explícitamente cómo exportar y restaurar `auth.users` y los identificadores asociados; no asumir que el dump estándar del CLI v3 lo contiene.
-5. **Manifiesto DDL:** sigue marcado como revisión requerida; no recrea por sí solo los valores de producción, secretos, objetos binarios ni toda la configuración administrada por Supabase.
+5. **Identidad/Auth:** exportar y ensayar la restauración de `auth.users` e identificadores asociados sin asumir que el CLI los incluye.
+6. **Manifiesto DDL:** sigue marcado como revisión requerida; no recrea por sí solo los valores de producción, secretos, objetos binarios ni toda la configuración administrada por Supabase.
 
 ## Regla de seguridad
 
