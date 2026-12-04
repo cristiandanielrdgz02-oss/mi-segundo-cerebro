@@ -86,3 +86,27 @@ No avanzar a APK hasta cumplir el umbral de calidad acordado.
 - También hay PR históricos abiertos (#19, #23–#30 y otros) relacionados con iconos, recuperación, borrado, paquetes y sincronización. Antes de integrar cualquier diseño o refactor, revisar dependencias, base SHA, cambios solapados y checks de cada PR. No fusionar en lote.
 - Tras crear esta hoja en main (commit `daadb3c07212d1188b2b32aebaef8e2dae765b88`), la consulta de ejecuciones por commit/evento push no devolvió runs. Por tanto, no declarar CI ejecutado para ese commit; comprobar Actions directamente en la siguiente sesión.
 - Siguiente acción inmediata: inventario de referencias a los 28 HTML históricos y revisión de scripts de pruebas; no borrar nada hasta completar el rastreo.
+
+## Limpieza de GitHub — plan y estado (2026-12-04)
+
+- Inventario consultado: 48 ramas listadas en la primera página (incluye `main`) y 14 PR abiertos.
+- **No se han borrado ramas ni cerrado PRs.** La lista contiene ramas de backup, seguridad, recuperación, sincronización, iconos, administración, ZIP y diseño.
+- PRs abiertos inspeccionados: #6, #11, #13, #17, #19, #23, #24, #25, #26, #28, #29, #30, #33, #34. Varios tienen `mergeable=false`; no deben fusionarse directamente.
+- Dependencias apiladas observadas: #23 apunta a `work/msb-main-admin-audit-2026-12-01`; #24 se basa en la rama de #23; #26 se basa en la rama de #24. No cambiar base ni borrar estas ramas antes de reconstruir la cadena de commits.
+- #33 y #34 son dos propuestas visuales diferentes, ambas de un archivo y ambas no fusionables en su estado consultado. No integrar ambas sin consolidar primero el diseño elegido.
+- #25 y #29 abordan verificación de sincronización de Biblioteca en ramas separadas; #28 y #26 abordan persistencia de tombstones. Requieren comparación por contenido antes de decidir duplicación o integración.
+- #6 y #11 tocan telemetría/calendario; #19 iconos; #17 backups; #13 preparación Capacitor; #30 documentación. Ninguno se elimina por antigüedad.
+- Limitación operativa: la integración GitHub disponible permite listar/buscar ramas y PRs, comparar refs, fusionar PRs y cerrar PRs, pero no expone una operación de borrar refs de ramas. La eliminación final deberá hacerse en GitHub UI o con una herramienta autorizada que soporte borrar refs.
+
+### Procedimiento de limpieza aprobado
+1. Mantener `main` como única rama estable de referencia y protegerla.
+2. Para cada PR abierto: comparar head contra main, revisar diff, CI, dependencias y si su contenido ya está en main.
+3. Clasificar cada PR como integrar, rebase/consolidar, cerrar por duplicado/sustituido o conservar bloqueado.
+4. Para PR apilados (#23 → #24 → #26), consolidar la cadena en una rama limpia basada en main, preservando commits y pruebas; después cerrar PRs viejos y retirar ramas solo cuando el sucesor esté validado.
+5. Fusionar un PR por vez, preferiblemente squash cuando no se requiera conservar la secuencia, con CI verde y head SHA esperado.
+6. Después de merge, borrar únicamente la rama fuente si ya no es necesaria y el PR está merged; conservar backups etiquetados y tags de release.
+7. Archivar HTML históricos en Git (no borrar la historia); decidir después si mantenerlos bajo `archive/` o sacarlos del árbol activo, solo tras verificar referencias y respaldo.
+8. Repetir inventario hasta dejar únicamente `main`, ramas activas de trabajo y backups/releases claramente identificados.
+
+### Siguiente acción
+Revisar diffs y CI de las PRs en grupos por dependencia, empezando por la cadena #23/#24/#26 y las correcciones de sincronización #25/#29/#28. No borrar ni fusionar a ciegas.
