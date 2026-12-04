@@ -349,6 +349,33 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
 #voice .row button{min-height:42px}
 @media(max-width:800px){.rail-study-details{margin-top:10px}.rail-course-select{padding:10px}}
 </style>
+
+<style id="msb-design-finish-01">
+/* Pulido de diseño accesible: conserva la identidad visual y las funciones existentes. */
+:root{--msb-focus:#c4a8ff;--msb-surface-hover:#ffffff12}
+button:focus-visible,[role="button"]:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--msb-focus);outline-offset:3px}
+button:disabled{filter:saturate(.55)}
+.home-action-card{appearance:none;-webkit-appearance:none;width:100%;min-height:124px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:7px;text-align:left;font:inherit;color:var(--ink);cursor:pointer;box-shadow:0 12px 32px #0002}
+.home-action-card>span:first-child{font-size:25px;line-height:1.15}
+.home-action-card b{font-size:15px;color:#fff}
+.home-action-card .muted{font-size:12px;line-height:1.45}
+.home-action-card:hover{border-color:#a78bfa77;background:linear-gradient(145deg,#29244f,#172c43);transform:translateY(-2px)}
+.home-action-card:active{transform:translateY(0) scale(.99)}
+@media(max-width:1119px){
+ nav{scrollbar-width:thin;scrollbar-color:#59618a transparent;overscroll-behavior-x:contain}
+ .nav-primary button,.nav-secondary button{min-height:46px;padding-inline:12px}
+}
+@media(max-width:620px){
+ main{padding:16px 12px calc(92px + env(safe-area-inset-bottom))}
+ header{padding:19px 15px 21px}
+ .hello{font-size:clamp(21px,6vw,25px)}
+ .card{padding:15px;border-radius:18px}
+ .home-action-card{min-height:112px;padding:14px}
+ #msbCaptureFab{bottom:calc(18px + env(safe-area-inset-bottom));right:16px;width:58px;height:58px}
+ #msbHelpFab{bottom:calc(24px + env(safe-area-inset-bottom));left:14px}
+}
+@media(prefers-reduced-motion:reduce){.panel,.card,.tile,nav button,.home-action-card{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
 </head>
 <body>
 <div id="authGate" class="auth-gate">
@@ -633,10 +660,10 @@ Opción D"></textarea>
  <h2>Tu centro de control</h2>
  
  <div class="grid">
-  <div class="tile" onclick="showTab('tasks')">📋<b>Pendientes</b><span class="muted">Tareas, trabajos y fechas.</span></div>
-  <div class="tile" onclick="showTab('agenda')">📅<b>Agenda</b><span class="muted">Clases y recordatorios.</span></div>
-  <div class="tile" onclick="showTab('study')">📚<b>Estudio inteligente</b><span class="muted">Materias y cuestionarios.</span></div>
-  <div class="tile" onclick="showTab('voice')">🎙️<b>Memoria de voz</b><span class="muted">Graba fragmentos o clases.</span></div>
+  <button class="tile home-action-card" type="button" data-home-tab="tasks"><span aria-hidden="true">📋</span><b>Pendientes</b><span class="muted">Tareas, trabajos y fechas.</span></button>
+  <button class="tile home-action-card" type="button" data-home-tab="agenda"><span aria-hidden="true">📅</span><b>Agenda</b><span class="muted">Clases y recordatorios.</span></button>
+  <button class="tile home-action-card" type="button" data-home-tab="study"><span aria-hidden="true">📚</span><b>Estudio inteligente</b><span class="muted">Materias y cuestionarios.</span></button>
+  <button class="tile home-action-card" type="button" data-home-tab="voice"><span aria-hidden="true">🎙️</span><b>Memoria de voz</b><span class="muted">Graba fragmentos o clases.</span></button>
  </div>
  <div class="card"><h3>Un recordatorio amable</h3><p class="muted">Un día difícil no borra tu progreso. Puedes reorganizar tus pendientes cuando lo necesites.</p></div>
 </section>
