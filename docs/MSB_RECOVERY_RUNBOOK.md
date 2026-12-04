@@ -15,6 +15,8 @@ Región: us-west-2 · PostgreSQL 17.12 · Plan de organización: Free
 - Los buckets `msb-files` y `voice-recordings` son privados. Se encontró un objeto sin referencia en los metadatos de Biblioteca/adjuntos y otro sin referencia en grabaciones. Ambos se conservaron; no se borró ningún objeto.
 - La exportación JSON de MSB protege datos por cuenta y se restaura con escritura verificable/atómica, pero no incluye los binarios originales de Biblioteca.
 - El proyecto está en el plan Free. Según la documentación de Supabase, los respaldos automáticos diarios se ofrecen en Pro, Team y Enterprise; para Free se recomienda exportar periódicamente con Supabase CLI y mantener copias fuera de Supabase.
+- Precaución adicional: la referencia actual del CLI v3 indica que `supabase db dump` excluye por defecto los esquemas administrados `auth` y `storage`, mientras que la guía de migración de Supabase afirma que `auth.users` queda incluido. La documentación no es consistente; hasta probar el comando y la restauración real, no se debe dar por respaldada la identidad de las cuentas.
+- Cloudflare R2 no está habilitado en la cuenta conectada (la consulta de buckets devolvió que debe habilitarse desde el Dashboard). No se creó ningún bucket ni recurso de pago.
 - Los respaldos de base de datos de Supabase no incluyen los objetos binarios de Storage API. Estos requieren un respaldo separado.
 
 ## Capas de recuperación
@@ -57,6 +59,7 @@ No ejecutar una restauración destructiva sobre producción como prueba.
 2. **Respaldo de Storage:** no hay evidencia de una copia independiente de los binarios de ambos buckets.
 3. **Objetos sin referencia:** uno en `msb-files` y uno en `voice-recordings`; investigar su origen y propietario antes de cualquier limpieza.
 4. **Ensayo de restauración integral:** la prueba CI es un smoke test PostgreSQL 17 con shims; falta un ensayo completo en un proyecto Supabase aislado y una comparación del catálogo en limpio.
+5. **Identidad/Auth:** validar explícitamente cómo exportar y restaurar `auth.users` y los identificadores asociados; no asumir que el dump estándar del CLI v3 lo contiene.
 5. **Manifiesto DDL:** sigue marcado como revisión requerida; no recrea por sí solo los valores de producción, secretos, objetos binarios ni toda la configuración administrada por Supabase.
 
 ## Regla de seguridad
