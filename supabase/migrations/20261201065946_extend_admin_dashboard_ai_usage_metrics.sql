@@ -1,5 +1,3 @@
--- Extiende el panel administrativo con métricas reales de uso de IA por proveedor y modelo.
--- No estima importes: solo cuenta solicitudes registradas en msb_ai_usage_events.
 
 CREATE OR REPLACE FUNCTION public.msb_admin_dashboard_metrics(p_since timestamptz)
 RETURNS jsonb

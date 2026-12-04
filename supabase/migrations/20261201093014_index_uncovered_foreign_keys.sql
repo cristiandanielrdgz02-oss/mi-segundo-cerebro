@@ -1,0 +1,10 @@
+CREATE INDEX IF NOT EXISTS attachments_task_id_idx ON public.attachments (task_id);
+CREATE INDEX IF NOT EXISTS class_schedule_subject_id_idx ON public.class_schedule (subject_id);
+CREATE INDEX IF NOT EXISTS class_schedule_user_subject_idx ON public.class_schedule (user_id, subject_id);
+CREATE INDEX IF NOT EXISTS study_sessions_topic_id_idx ON public.study_sessions (topic_id);
+CREATE INDEX IF NOT EXISTS study_sessions_user_id_idx ON public.study_sessions (user_id);
+CREATE INDEX IF NOT EXISTS study_sessions_user_topic_idx ON public.study_sessions (user_id, topic_id);
+CREATE INDEX IF NOT EXISTS study_topics_subject_id_idx ON public.study_topics (subject_id);
+CREATE INDEX IF NOT EXISTS tasks_subject_id_idx ON public.tasks (subject_id);
+CREATE INDEX IF NOT EXISTS tasks_user_subject_idx ON public.tasks (user_id, subject_id);
+CREATE INDEX IF NOT EXISTS voice_recordings_user_id_idx ON public.voice_recordings (user_id);
