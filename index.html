@@ -2129,6 +2129,14 @@ const setAuthRegistrationMode = (enabled) => {
   $("cloudSignIn").classList.toggle("hidden", enabled);
   $("cloudSignUp").textContent = enabled ? "Crear mi cuenta" : "Crear cuenta";
   $("cloudPassword").autocomplete = enabled ? "new-password" : "current-password";
+  // Exigir 8 caracteres solo al crear cuenta; no bloquear el acceso de cuentas antiguas.
+  if (enabled) {
+    $("cloudPassword").minLength = 8;
+    $("cloudPasswordConfirm").minLength = 8;
+  } else {
+    $("cloudPassword").removeAttribute("minlength");
+    $("cloudPasswordConfirm").removeAttribute("minlength");
+  }
   $("cloudPasswordConfirm").value = "";
   $("cloudPasswordConfirm").required = enabled;
   authFeedback(enabled
