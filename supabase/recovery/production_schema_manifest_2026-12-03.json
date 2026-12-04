@@ -270,9 +270,10 @@
   "baseline_status": "ddl_snapshot_captured_review_required",
   "baseline_blockers": [
     "No full Supabase-compatible clean-room target has yet been restored and compared against the live catalog; the PostgreSQL 17 smoke test uses Auth/Storage shims.",
-    "Storage bucket configuration and object policies require clean-target validation; live audit found one unreferenced object in each private bucket, preserved for investigation.",
+    "Storage bucket configuration and object policies require clean-target validation; live audit found one unreferenced object in each private bucket, with no owner matching a current Auth user. Both objects are preserved for investigation.",
     "Supabase-managed event triggers, extensions, Auth/Storage schemas and platform defaults are not recreated by this project-owned snapshot.",
-    "No verified off-site backup-and-restore cycle exists yet for both database data and Storage API binary objects."
+    "No verified off-site backup-and-restore cycle exists yet for database, Auth identity data and Storage API binary objects.",
+    "The current Supabase CLI v3 reference says db dump excludes auth/storage by default, while a migration guide says auth.users is included; this documentation mismatch must be resolved by an actual export/restore test."
   ],
   "ddl_snapshot": {
     "file": "supabase/recovery/production_schema_snapshot_2026-12-03.sql",
@@ -775,7 +776,11 @@
     "storage_orphan_audit": {
       "unreferenced_msbf_files_objects": 1,
       "unreferenced_voice_recording_objects": 1,
-      "action": "quarantined_for_review_no_objects_deleted"
+      "action": "quarantined_for_review_no_objects_deleted",
+      "owner_matches_current_auth_users": {
+        "msb_files": 0,
+        "voice_recordings": 0
+      }
     }
   },
   "restore_smoke": {
