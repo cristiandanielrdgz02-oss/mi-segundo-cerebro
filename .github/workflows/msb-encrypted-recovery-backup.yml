@@ -1,0 +1,84 @@
+name: MSB encrypted recovery backup
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 8 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: msb-encrypted-recovery-backup
+  cancel-in-progress: false
+
+jobs:
+  encrypted-backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      SUPABASE_DB_URL: ${{ secrets.MSB_BACKUP_DB_URL }}
+      SUPABASE_URL: ${{ secrets.MSB_BACKUP_SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.MSB_BACKUP_SERVICE_ROLE_KEY }}
+      MSB_BACKUP_PASSPHRASE: ${{ secrets.MSB_BACKUP_PASSPHRASE }}
+      BACKUP_ROOT: msb-recovery
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate required secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in SUPABASE_DB_URL SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY MSB_BACKUP_PASSPHRASE; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Missing required GitHub Actions secret for $name"
+              exit 1
+            fi
+          done
+          if [[ "${MSB_BACKUP_PASSPHRASE}" == *$'\n'* || ${#MSB_BACKUP_PASSPHRASE} -lt 24 ]]; then
+            echo "::error::MSB_BACKUP_PASSPHRASE must be at least 24 characters and one line."
+            exit 1
+          fi
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Export PostgreSQL roles, schema and data
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$BACKUP_ROOT/database"
+          supabase db dump --db-url "$SUPABASE_DB_URL" --role-only -f "$BACKUP_ROOT/database/roles.sql"
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$BACKUP_ROOT/database/schema.sql"
+          supabase db dump --db-url "$SUPABASE_DB_URL" --data-only --use-copy -f "$BACKUP_ROOT/database/data.sql"
+          test -s "$BACKUP_ROOT/database/roles.sql"
+          test -s "$BACKUP_ROOT/database/schema.sql"
+          test -s "$BACKUP_ROOT/database/data.sql"
+
+      - name: Export private Storage objects
+        run: |
+          npm install --no-save --no-package-lock @supabase/supabase-js
+          node scripts/backup_supabase_storage.mjs "$BACKUP_ROOT/storage"
+
+      - name: Create checksums and encrypted archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'MSB encrypted recovery backup\nCreated UTC: %s\nProject ref: wgkduvgciqzbvsvwxbvo\n' "$(date -u +%FT%TZ)" > "$BACKUP_ROOT/README.txt"
+          find "$BACKUP_ROOT" -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > "$BACKUP_ROOT/SHA256SUMS"
+          tar -czf msb-recovery.tar.gz "$BACKUP_ROOT"
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$MSB_BACKUP_PASSPHRASE" --symmetric --cipher-algo AES256 --output msb-recovery.tar.gz.gpg msb-recovery.tar.gz
+          test -s msb-recovery.tar.gz.gpg
+          rm -rf "$BACKUP_ROOT" msb-recovery.tar.gz
+          unset MSB_BACKUP_PASSPHRASE SUPABASE_SERVICE_ROLE_KEY SUPABASE_DB_URL
+
+      - name: Upload encrypted backup (90-day retention)
+        uses: actions/upload-artifact@v4
+        with:
+          name: msb-encrypted-recovery-${{ github.run_id }}
+          path: msb-recovery.tar.gz.gpg
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
