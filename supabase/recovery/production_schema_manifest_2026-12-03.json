@@ -269,11 +269,10 @@
   },
   "baseline_status": "ddl_snapshot_captured_review_required",
   "baseline_blockers": [
-    "No PostgreSQL 17/Supabase local runtime, Docker, Supabase CLI, or configured Gateway server is available in the current execution environment.",
-    "Snapshot must be syntax-checked and applied only in a clean Supabase-compatible isolated target.",
-    "Storage bucket configuration and object policies require target validation.",
+    "No full Supabase-compatible clean-room target has yet been restored and compared against the live catalog; the PostgreSQL 17 smoke test uses Auth/Storage shims.",
+    "Storage bucket configuration and object policies require clean-target validation; live audit found one unreferenced object in each private bucket, preserved for investigation.",
     "Supabase-managed event triggers, extensions, Auth/Storage schemas and platform defaults are not recreated by this project-owned snapshot.",
-    "Clean-room catalog diff and synthetic restore test remain pending."
+    "No verified off-site backup-and-restore cycle exists yet for both database data and Storage API binary objects."
   ],
   "ddl_snapshot": {
     "file": "supabase/recovery/production_schema_snapshot_2026-12-03.sql",
@@ -747,5 +746,44 @@
     ],
     "included_event_trigger": "ensure_rls ON ddl_command_end WHEN TAG IN (CREATE TABLE, CREATE TABLE AS, SELECT INTO)"
   },
-  "migration_inventory_checked_at": "2026-12-04"
+  "migration_inventory_checked_at": "2026-12-04",
+  "verification": {
+    "live_catalog_verified_at": "2026-12-04",
+    "live_catalog_counts": {
+      "public_tables": 17,
+      "columns": 118,
+      "constraints": 70,
+      "indexes": 50,
+      "policies": 21,
+      "functions": 7,
+      "public_triggers": 3,
+      "storage_object_policies": 7,
+      "rls_event_triggers": 1,
+      "rls_enabled_tables": 17,
+      "unvalidated_foreign_keys": 0,
+      "invalid_or_not_ready_indexes": 0
+    },
+    "relational_orphan_audit": {
+      "orphan_subjects": 0,
+      "orphan_tasks": 0,
+      "cross_owner_task_subjects": 0,
+      "cross_owner_class_subjects": 0,
+      "cross_owner_topic_subjects": 0,
+      "cross_owner_attachments": 0,
+      "cross_owner_study_sessions": 0
+    },
+    "storage_orphan_audit": {
+      "unreferenced_msbf_files_objects": 1,
+      "unreferenced_voice_recording_objects": 1,
+      "action": "quarantined_for_review_no_objects_deleted"
+    }
+  },
+  "restore_smoke": {
+    "status": "passed",
+    "postgres_major": 17,
+    "workflow_run_id": 47401466434,
+    "post_merge_workflow_run_id": 47401577756,
+    "test_file": "test_msb_schema_restore.sql",
+    "scope": "isolated PostgreSQL 17 with Auth/Storage shims and synthetic two-user RLS isolation; not a full Supabase platform restore"
+  }
 }
