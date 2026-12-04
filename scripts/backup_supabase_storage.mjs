@@ -18,7 +18,19 @@ const client = createClient(supabaseUrl, serviceKey, {
   auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
 });
 const buckets = ["msb-files", "voice-recordings"];
-const manifest = { created_at: new Date().toISOString(), buckets: [] };
+const { data: configuredBuckets, error: bucketError } = await client.storage.listBuckets();
+if (bucketError) throw new Error("Could not inspect Storage bucket configuration: " + bucketError.message);
+const manifest = {
+  created_at: new Date().toISOString(),
+  project_ref: new URL(supabaseUrl).hostname.split(".")[0],
+  bucket_configuration: (configuredBuckets || []).filter(bucket => buckets.includes(bucket.name)).map(bucket => ({
+    name: bucket.name,
+    public: bucket.public,
+    file_size_limit: bucket.fileSizeLimit ?? null,
+    allowed_mime_types: bucket.allowedMimeTypes ?? null,
+  })),
+  buckets: [],
+};
 
 function safeRelativePath(value) {
   const normalized = String(value).replaceAll("\\", "/");
