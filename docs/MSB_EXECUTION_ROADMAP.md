@@ -120,3 +120,26 @@ Revisar diffs y CI de las PRs en grupos por dependencia, empezando por la cadena
 - PR #33/#34 son alternativas visuales no fusionadas. Se conserva ambas temporalmente para no perder trabajo, pero se debe escoger una dirección y reimplementar en una sola rama limpia basada en main.
 - No se ha cerrado ninguna PR ni eliminado rama. La integración GitHub conectada no expone delete-ref ni delete-branch; no se debe fingir que se limpiaron refs. Para borrar ramas se necesitará la interfaz GitHub o una conexión con permiso/operación explícita de eliminación.
 - Próximo paso seguro: reconstruir en rama limpia desde main solo los cambios aún necesarios de PR #23/#24/#26 y #25/#29/#28, uno por uno con pruebas. Luego cerrar PR antiguos reemplazados y retirar ramas fuente desde GitHub.
+
+
+### Limpieza realizada — 2026-12-04 (continuación)
+
+- Confirmado el commit actual de `main`: `16930789d2426de0afaf9123c97c8a47703120dc`.
+- Confirmado CI de producción en ese commit: ejecución `47394409348`, estado `completed`, conclusión `success`.
+- Inventario de ramas: 48 ramas en total (primera página 48 y segunda página vacía).
+- Cerrado PR #25 como supersedido por PR #29, que contiene el mismo objetivo de sincronización de Biblioteca y pruebas de espera/confirmación. La rama fuente queda preservada hasta validar e integrar el sucesor.
+- Cerrado PR #33 porque la dirección visual elegida es Neural Space; no se mezclarán las propuestas Mente Viva y Neural Space. Su rama queda preservada.
+- PR #34 permanece abierto como referencia visual de Neural Space, pero solo cubre Inicio y aún requiere extensión y validación visual.
+- Ponytail: leído el flujo oficial, la auditoría repo-wide y las reglas de simplificación. La auditoría Ponytail enumera hallazgos pero no aplica cambios automáticamente. Principio aplicado: entender primero, simplificar solo con equivalencia demostrable y prueba.
+- No se eliminaron archivos, código ni ramas. No se fusionó ningún PR en esta sesión: los candidatos de sincronización/borrado contienen cambios de seguridad de datos y requieren consolidación en una rama limpia con pruebas completas.
+- Limitación confirmada: el conector GitHub no expone una operación de borrar refs de ramas. Sí permite cerrar PRs, crear/actualizar ramas, comparar y fusionar; no se debe afirmar que las ramas fueron borradas.
+
+### Próximos pasos exactos de limpieza
+1. Consolidar #26 y #28 como dos salvaguardas complementarias (tombstone inválida no se descarta + persistencia local verificable); revisar el código completo y tests antes de integrar.
+2. Revalidar #29 sobre el `main` actual y confirmar que la versión más completa de la corrección de Biblioteca no está ya incorporada.
+3. Revisar #23/#24 y su dependencia apilada, incluyendo el impacto de la migración de cuota administrativa y el importador ZIP; no fusionar sin validación de seguridad.
+4. Revisar #6/#11: #6 incluye corrección de escape del tiempo del calendario y endurecimiento de cabeceras; #11 solo actualiza telemetría. Verificar qué quedó en `main` antes de cerrar cualquiera.
+5. Mantener #13, #17, #19 y #30 hasta determinar si su contenido ya está integrado o aún aporta cambios útiles.
+6. Repetir CI después de cada consolidación. Solo entonces cerrar PR supersedidos y retirar ramas desde una herramienta con permiso de borrar refs.
+
+**Estado de limpieza:** parcial y segura. Dos PR redundantes/alternativos cerrados; 12 PR siguen abiertos. Las 48 ramas siguen presentes. No se han tocado datos ni producción.
