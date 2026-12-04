@@ -845,6 +845,33 @@ const cloudStatus = (label, ok=false) => {
   el.className = ok ? "pill" : "pill amber";
 };
 const cloudMessage = (message) => { const el=document.getElementById("cloudHint"); if(el) el.textContent=message; };
+
+// Estado durable de sincronización por cuenta. Si el navegador se cierra o se
+// recarga durante una operación, la siguiente sesión sabe que debe reintentarla.
+const msbSyncStateKey = userId => "msb_sync_state::" + userId;
+function msbReadSyncState(userId){
+  if(!userId)return null;
+  try{
+    const value=JSON.parse(localStorage.getItem(msbSyncStateKey(userId))||"null");
+    return value&&Number.isSafeInteger(value.revision)&&value.revision>=0?value:null;
+  }catch(_){return null;}
+}
+function msbMarkSyncPending(userId){
+  if(!userId)return null;
+  const previous=msbReadSyncState(userId);
+  const state={revision:(previous?.revision||0)+1,pending:true,updated_at:new Date().toISOString()};
+  try{localStorage.setItem(msbSyncStateKey(userId),JSON.stringify(state));}
+  catch(e){console.warn("No se pudo registrar el estado pendiente de sincronización:",e);}
+  return state.revision;
+}
+function msbClearSyncPending(userId,revision){
+  if(!userId||!Number.isSafeInteger(revision))return false;
+  const current=msbReadSyncState(userId);
+  // No borrar el aviso si el usuario generó cambios nuevos durante esta vuelta.
+  if(!current||current.revision!==revision)return false;
+  try{localStorage.removeItem(msbSyncStateKey(userId));return true;}
+  catch(e){console.warn("No se pudo confirmar el estado de sincronización:",e);return false;}
+}
 async function ensureCloudProfile(user = cloudUser) {
   if (!cloudClient || !user?.id) return { ok: false, skipped: true };
   // Solo se llama cuando Supabase ya entregó una sesión autenticada.
@@ -980,7 +1007,9 @@ async function cloudRefreshSession() {
   document.getElementById("cloudLogged").classList.toggle("hidden", !cloudUser);
   if (cloudUser) {
     const userId = nextUserId;
-    cloudStatus("Conectado", true);
+    const interruptedSync = msbReadSyncState(userId)?.pending === true;
+    cloudStatus(interruptedSync ? "Recuperando sincronización…" : "Conectado", !interruptedSync);
+    if(interruptedSync) cloudMessage("Se detectó una sincronización pendiente de la sesión anterior. MSB la reintentará automáticamente; tus datos locales se conservaron.");
     const profileName = String(cloudUser.user_metadata?.full_name || "").trim();
     const profileInput = document.getElementById("profileFullName");
     if (profileInput && document.activeElement !== profileInput) profileInput.value = profileName;
@@ -1655,6 +1684,7 @@ async function cloudSyncAll() {
   }
   cloudSyncBusy = true;
   cloudSyncOwnerId = userId;
+  const syncStateRevision = msbMarkSyncPending(userId);
   // Capturar eliminaciones antes de procesar la cola para filtrar cualquier snapshot antiguo.
   const taskTombstonesAtStart = readDeletionQueue(userId);
   const taskSnapshot = JSON.parse(JSON.stringify(readForUser("msb_tasks", [], userId)))
@@ -1683,6 +1713,7 @@ async function cloudSyncAll() {
       +readForUser('msb_quiz_deletions',[],userId).length
       +readForUser('msb_file_deletions',[],userId).length;
     if(lateDeletionCount)throw new Error('Se añadieron '+lateDeletionCount+' eliminación(es) durante la sincronización. Se reintentará para confirmar que no reaparezcan.');
+    msbClearSyncPending(userId,syncStateRevision);
     cloudStatus("Conectado", true);
     cloudMessage("Sincronización activa para esta cuenta. Los datos de otras cuentas no se mezclan.");
   } catch (e) {
@@ -1704,6 +1735,7 @@ async function cloudSyncAll() {
 
 function scheduleCloudSync(delay = 900) {
   if (!cloudUser || applyingCloudChanges) return;
+  msbMarkSyncPending(cloudUser.id);
   clearTimeout(cloudSyncTimer);
   cloudSyncTimer = setTimeout(() => {
     if (!navigator.onLine) { cloudStatus("Sin conexión · cambios pendientes"); return; }
