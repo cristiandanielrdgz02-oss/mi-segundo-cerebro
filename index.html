@@ -1078,6 +1078,29 @@ async function msbCleanupVoiceUpload(userId,path,contextGeneration){
     if(error)msbQueueVoiceUploadCleanup(userId,path);
   }catch{msbQueueVoiceUploadCleanup(userId,path);}
 }
+function msbPersistDeletionTombstones(key, items, userId, storage=localStorage, keyForUser=localStorageKeyForUser) {
+  if(!userId)throw new Error("Inicia sesión para registrar una eliminación sincronizable.");
+  if(!Array.isArray(items)||!items.length)return true;
+  const storageKey=keyForUser(key,userId);
+  let current=[];
+  try { const raw=storage.getItem(storageKey); current=raw?JSON.parse(raw):[]; }
+  catch { throw new Error("No se pudo leer la cola de eliminaciones de esta cuenta."); }
+  if(!Array.isArray(current))throw new Error("La cola de eliminaciones local no tiene un formato válido.");
+  const next=current.slice();
+  for(const item of items){
+    if(!item||(!item.client_uid&&!item.cloudId))throw new Error("La eliminación no tiene un identificador verificable.");
+    const duplicate=next.some(existing=>existing&&typeof existing==="object"&&((item.client_uid&&existing.client_uid===item.client_uid)||(item.cloudId&&String(existing.cloudId||"")===String(item.cloudId))));
+    if(!duplicate)next.push(item);
+  }
+  const serialized=JSON.stringify(next);
+  try {
+    storage.setItem(storageKey,serialized);
+    if(storage.getItem(storageKey)!==serialized)throw new Error("La cola guardada no coincide con la orden solicitada.");
+  } catch(error) {
+    throw new Error("No se pudo guardar y verificar la eliminación pendiente. El elemento se conservará sin cambios. "+(error?.message||""));
+  }
+  return true;
+}
 const readDeletionQueue = (userId = cloudUser?.id) => readForUser("msb_task_deletions", [], userId);
 const writeDeletionQueue = (items, userId = cloudUser?.id) => writeForUser("msb_task_deletions", items, userId);
 const matchesDeletion = (record, item) => Boolean(
@@ -1676,11 +1699,11 @@ async function cloudSyncAll() {
   const userId = cloudUser?.id;
   const contextGeneration=msbAccountContextGeneration;
   const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;
-  if (!userId || !cloudClient) return;
+  if (!userId || !cloudClient) return false;
   if (cloudSyncBusy) {
     if (cloudSyncOwnerId === userId) cloudSyncQueued = true;
     else cloudSyncQueued = true;
-    return;
+    return false;
   }
   cloudSyncBusy = true;
   cloudSyncOwnerId = userId;
@@ -1695,19 +1718,19 @@ async function cloudSyncAll() {
       if (isCurrent() && cloudSyncBusy) cloudStatus("Sincronizando…");
     }, 900);
     await cloudProcessDeletions(userId);
-    if (!isCurrent()) return;
+    if (!isCurrent()) return false;
     // El snapshot se toma antes de procesar la cola; filtrar tombstones evita resucitar tareas borradas.
     const safeTaskSnapshot = taskSnapshot.filter(t => !isTaskTombstoned(t, userId));
     await cloudUploadTasks(userId, safeTaskSnapshot);
-    if (!isCurrent()) return;
+    if (!isCurrent()) return false;
     await cloudDownloadTasks(userId, safeTaskSnapshot);
-    if (!isCurrent()) return;
+    if (!isCurrent()) return false;
     await cloudSyncAcademicData(userId);
-    if (!isCurrent()) return;
+    if (!isCurrent()) return false;
     await loadCloudRecordings(userId);
-    if (!isCurrent()) return;
+    if (!isCurrent()) return false;
     await cloudSyncExtendedData(userId);
-    if (!isCurrent()) return;
+    if (!isCurrent()) return false;
     const lateDeletionCount=readDeletionQueue(userId).length
       +readForUser('msb_class_deletions',[],userId).length
       +readForUser('msb_quiz_deletions',[],userId).length
@@ -1716,12 +1739,14 @@ async function cloudSyncAll() {
     msbClearSyncPending(userId,syncStateRevision);
     cloudStatus("Conectado", true);
     cloudMessage("Sincronización activa para esta cuenta. Los datos de otras cuentas no se mezclan.");
+    return true;
   } catch (e) {
     if (isCurrent()) {
       cloudStatus("Pendiente de sincronizar");
       cloudMessage("No se pudo completar la sincronización: " + (e.message || String(e)) + ". Comprueba las políticas RLS y la estructura de Supabase.");
       void msb7SendTelemetry("sync_error","error","cloud_sync");
     }
+    return false;
   } finally {
     clearTimeout(syncIndicatorTimer);
     cloudSyncBusy = false;
@@ -1805,7 +1830,7 @@ function renderTasks(){
  let box=document.createElement('div');box.style.flex='1';let name=document.createElement('div');name.className='taskname';name.textContent=t.name;let meta=document.createElement('div');meta.className='muted small';meta.textContent=[t.subject,t.type,t.date].filter(Boolean).join(' · ');box.append(name,meta);
  if(t.evidenceName){let ev=document.createElement('div');ev.className='muted small';ev.textContent='📎 '+t.evidenceName;box.append(ev)}
  if(t.evidence){let view=document.createElement('button');view.className='secondary';view.textContent='Ver captura';view.style.marginTop='6px';view.onclick=()=>{if(!/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(String(t.evidence)))return msbAlert('La evidencia guardada no es una imagen válida.');let w=window.open('','_blank','noopener');if(w){const img=w.document.createElement('img');img.style.cssText='max-width:100%;height:auto';img.src=t.evidence;w.document.body.append(img);w.document.title='Evidencia de tarea'}};box.append(view)}
- let del=document.createElement('button');del.className='danger';del.textContent='Eliminar';del.title='Eliminar tarea';del.onclick=async()=>{if(!await msbConfirm('¿Eliminar definitivamente esta tarea de todos tus dispositivos?'))return;const tombstones=readDeletionQueue();if(t.cloudId||t.client_uid)tombstones.push({cloudId:t.cloudId||null,client_uid:t.client_uid||null});writeDeletionQueue(tombstones);tasks=tasks.filter(x=>x.id!==t.id);selectedTaskIds.delete(String(t.id));write('msb_tasks',tasks);renderTasks();if(cloudUser){await cloudSyncAll();}else cloudMessage('Tarea eliminada de este dispositivo. Se borrará de la nube al volver a conectarte.')};d.append(pick,c,box,del);$('taskList').append(d)});
+ let del=document.createElement('button');del.className='danger';del.textContent='Eliminar';del.title='Eliminar tarea';del.onclick=async()=>{const deletionUserId=cloudUser?.id||null;if(!await msbConfirm('¿Eliminar definitivamente esta tarea de todos tus dispositivos?'))return;if((cloudUser?.id||null)!==deletionUserId)return msbAlert('La cuenta cambió; no se eliminó la tarea.');if(deletionUserId){try{const uid=t.client_uid||getTaskUid(t);msbPersistDeletionTombstones('msb_task_deletions',[{cloudId:t.cloudId||null,client_uid:uid}],deletionUserId);}catch(error){return msbAlert(error.message||'No se pudo registrar la eliminación. La tarea se conservará.');}}tasks=tasks.filter(x=>x.id!==t.id);selectedTaskIds.delete(String(t.id));write('msb_tasks',tasks);renderTasks();if(cloudUser){await cloudSyncAll();}else cloudMessage('Tarea eliminada de este dispositivo. No se modificó ninguna copia en la nube.')};d.append(pick,c,box,del);$('taskList').append(d)});
  const rail=$("railTaskList");if(rail){rail.innerHTML='';const pending=tasks.filter(t=>!t.done).slice(0,8);if(!pending.length)rail.innerHTML='<p class="muted small">No tienes pendientes abiertos. ¡Buen trabajo!</p>';else pending.forEach(t=>{const item=document.createElement('div');item.className='rail-task';const title=document.createElement('b');title.textContent=t.name;const meta=document.createElement('small');meta.textContent=[t.subject,t.date].filter(Boolean).join(' · ')||'Sin fecha límite';item.append(title,meta);rail.append(item)})}
  updateTaskSelectionUI();
 }
@@ -1823,12 +1848,13 @@ $('taskEvidence').onchange=async()=>{const file=$('taskEvidence').files[0];evide
 $('addTask').onclick=()=>{let name=$('taskName').value.trim();if(!name)return msbAlert('Escribe el nombre del pendiente.');tasks.unshift({id:Date.now(),client_uid:crypto.randomUUID?crypto.randomUUID():('msb-'+Date.now()),name,subject:$('taskSubject').value.trim(),date:$('taskDate').value,type:$('taskType').value,done:false,evidence:evidenceData,evidenceName});write('msb_tasks',tasks);scheduleCloudSync();$('taskName').value='';$('taskSubject').value='';$('taskDate').value='';$('taskEvidence').value='';$('evidencePreview').textContent='Puedes subir una captura de la plataforma virtual, WhatsApp, una pizarra o un documento.';evidenceData=null;evidenceName='';renderTasks()};
 const classDayOrder=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
 function classKind(c){return c.type||c.modality||'Por confirmar'}
-function queueClassDeletion(c){
- if(c.cloudId||c.client_uid){
-  const q=readForUser('msb_class_deletions',[],cloudUser?.id);
-  q.push({cloudId:c.cloudId||null,client_uid:c.client_uid||null});
-  writeForUser('msb_class_deletions',q,cloudUser?.id);
- }
+function queueClassDeletion(sessions){
+ const userId=cloudUser?.id||null;
+ if(!userId)return true;
+ const items=sessions.filter(c=>c.cloudId||c.client_uid).map(c=>({cloudId:c.cloudId||null,client_uid:c.client_uid||null}));
+ if(items.length!==sessions.length){msbAlert('Una o más sesiones no tienen identificador verificable. No se eliminó ninguna.');return false;}
+ try { msbPersistDeletionTombstones('msb_class_deletions',items,userId); return true; }
+ catch(error) { msbAlert(error.message||'No se pudo registrar la eliminación. Las sesiones se conservarán.'); return false; }
 }
 function renderClasses(){
  if(typeof calendarRender==='function')calendarRender();
@@ -1856,8 +1882,10 @@ function renderClasses(){
   const remove=document.createElement('button');remove.className='danger';remove.textContent='Eliminar materia';
   actions.append(edit,remove);card.append(actions);
   remove.onclick=async()=>{
+   const deletionUserId=cloudUser?.id||null;
    if(!await msbConfirm('¿Eliminar '+(first.name||'esta materia')+' y todas sus sesiones ('+sessions.length+')?'))return;
-   sessions.forEach(queueClassDeletion);
+   if((cloudUser?.id||null)!==deletionUserId)return msbAlert('La cuenta cambió; no se eliminaron las sesiones.');
+   if(!queueClassDeletion(sessions))return;
    const ids=new Set(sessions.map(c=>c.id));classes=classes.filter(c=>!ids.has(c.id));
    write('msb_classes',classes);renderClasses();if(cloudUser)scheduleCloudSync(0);
   };
@@ -3090,7 +3118,7 @@ function renderQuizDraft(){
 function renderQuizList(){
  const host=$("quizList");host.innerHTML="";
  if(!quizzes.length){host.textContent="Todavía no has creado exámenes.";return;}
- quizzes.forEach((quiz,index)=>{const box=document.createElement("div");box.className="ocr-result";const title=document.createElement("b");title.textContent=quiz.title;const meta=document.createElement("p");meta.className="muted small";meta.textContent=(quiz.subject||"Sin materia")+" · "+quiz.questions.length+" preguntas"+(quiz.lastScore!=null?" · Último resultado: "+quiz.lastScore+"%":"");const start=document.createElement("button");start.type="button";start.textContent="Resolver examen";start.onclick=()=>startQuizAttempt(quiz.id);const remove=document.createElement("button");remove.type="button";remove.className="danger";remove.style.marginLeft="7px";remove.textContent="Eliminar";remove.onclick=async()=>{if(!await msbConfirm("¿Eliminar este examen de todos tus dispositivos?"))return;const q=readForUser("msb_quiz_deletions",[],cloudUser?.id);q.push({client_uid:quiz.client_uid||quiz.id});writeForUser("msb_quiz_deletions",q,cloudUser?.id);quizzes=quizzes.filter(q=>q.id!==quiz.id);write("msb_quizzes",quizzes);renderQuizList();scheduleCloudSync(100);};box.append(title,meta,start,remove);host.append(box);});
+ quizzes.forEach((quiz,index)=>{const box=document.createElement("div");box.className="ocr-result";const title=document.createElement("b");title.textContent=quiz.title;const meta=document.createElement("p");meta.className="muted small";meta.textContent=(quiz.subject||"Sin materia")+" · "+quiz.questions.length+" preguntas"+(quiz.lastScore!=null?" · Último resultado: "+quiz.lastScore+"%":"");const start=document.createElement("button");start.type="button";start.textContent="Resolver examen";start.onclick=()=>startQuizAttempt(quiz.id);const remove=document.createElement("button");remove.type="button";remove.className="danger";remove.style.marginLeft="7px";remove.textContent="Eliminar";remove.onclick=async()=>{const deletionUserId=cloudUser?.id||null;if(!await msbConfirm("¿Eliminar este examen de todos tus dispositivos?"))return;if((cloudUser?.id||null)!==deletionUserId)return msbAlert("La cuenta cambió; no se eliminó el examen.");if(deletionUserId){try{const uid=quiz.client_uid||quiz.id;if(!uid)throw new Error("El examen no tiene un identificador verificable.");msbPersistDeletionTombstones("msb_quiz_deletions",[{client_uid:uid}],deletionUserId);}catch(error){return msbAlert(error.message||"No se pudo registrar la eliminación. El examen se conservará.");}}quizzes=quizzes.filter(q=>q.id!==quiz.id);write("msb_quizzes",quizzes);renderQuizList();scheduleCloudSync(100);};box.append(title,meta,start,remove);host.append(box);});
 }
 $("addManualQuestion").onclick=()=>{
  const question=$("manualQuestion").value.trim();const options=$("manualOptions").value.split("\n").map(x=>x.trim()).filter(Boolean);const answer=$("manualCorrect").value.trim();
@@ -3185,7 +3213,7 @@ async function extractMSBFile(file){
  }
  throw new Error('Formato no compatible todavía: .'+ext+'. Puedes guardar el archivo original en la biblioteca, pero no analizarlo automáticamente.');
 }
-function renderMSBLibrary(){const host=$('masterLibrary');const docs=read('msb_file_library',[]);$('masterLibraryCount').textContent=docs.length+' archivos';host.innerHTML='';if(!docs.length){host.textContent='Todavía no has guardado archivos.';return;}docs.forEach(doc=>{const row=document.createElement('div');row.className='library-item';const icon=document.createElement('div');icon.textContent=doc.kind==='PDF'?'📕':doc.kind==='Imagen'?'🖼️':doc.kind==='Word'?'📝':doc.kind==='PowerPoint'?'📊':doc.kind==='Excel'?'📗':'📄';const meta=document.createElement('div');meta.className='library-meta';const name=document.createElement('b');name.textContent=doc.name;const sub=document.createElement('div');sub.className='muted small';sub.textContent=[doc.kind,Math.max(1,Math.round(doc.size/1024))+' KB',doc.destinationLabel||'Biblioteca',new Date(doc.createdAt).toLocaleDateString('es-HN')].join(' · ');meta.append(name,sub);const del=document.createElement('button');del.className='danger';del.type='button';del.textContent='Quitar';del.onclick=async()=>{if(!await msbConfirm('¿Quitar este archivo de todos tus dispositivos?'))return;const queue=readForUser('msb_file_deletions',[],cloudUser?.id);queue.push({client_uid:doc.client_uid||doc.id,storage_path:doc.storage_path||null});writeForUser('msb_file_deletions',queue,cloudUser?.id);await deleteMSBOriginal(doc.id).catch(()=>{});write('msb_file_library',docs.filter(x=>x.id!==doc.id));renderMSBLibrary();scheduleCloudSync(100);};row.append(icon,meta,del);host.append(row);});}
+function renderMSBLibrary(){const host=$('masterLibrary');const docs=read('msb_file_library',[]);$('masterLibraryCount').textContent=docs.length+' archivos';host.innerHTML='';if(!docs.length){host.textContent='Todavía no has guardado archivos.';return;}docs.forEach(doc=>{const row=document.createElement('div');row.className='library-item';const icon=document.createElement('div');icon.textContent=doc.kind==='PDF'?'📕':doc.kind==='Imagen'?'🖼️':doc.kind==='Word'?'📝':doc.kind==='PowerPoint'?'📊':doc.kind==='Excel'?'📗':'📄';const meta=document.createElement('div');meta.className='library-meta';const name=document.createElement('b');name.textContent=doc.name;const sub=document.createElement('div');sub.className='muted small';sub.textContent=[doc.kind,Math.max(1,Math.round(doc.size/1024))+' KB',doc.destinationLabel||'Biblioteca',new Date(doc.createdAt).toLocaleDateString('es-HN')].join(' · ');meta.append(name,sub);const del=document.createElement('button');del.className='danger';del.type='button';del.textContent='Quitar';del.onclick=async()=>{const deletionUserId=cloudUser?.id||null;if(!await msbConfirm('¿Quitar este archivo de todos tus dispositivos?'))return;if((cloudUser?.id||null)!==deletionUserId)return msbAlert('La cuenta cambió; no se quitó el archivo.');if(deletionUserId){try{const uid=doc.client_uid||doc.id;if(!uid)throw new Error('El archivo no tiene un identificador verificable.');msbPersistDeletionTombstones('msb_file_deletions',[{client_uid:uid,storage_path:doc.storage_path||null}],deletionUserId);}catch(error){return msbAlert(error.message||'No se pudo registrar la eliminación. El archivo se conservará.');}}await deleteMSBOriginal(doc.id).catch(()=>{});write('msb_file_library',docs.filter(x=>x.id!==doc.id));renderMSBLibrary();scheduleCloudSync(100);};row.append(icon,meta,del);host.append(row);});}
 
 function msbBackupRecordKey(record) {
  if(!record||typeof record!=="object")return "";
@@ -3392,25 +3420,66 @@ $('analyzeMasterFiles').onclick=async()=>{
  finally{btn.disabled=false;}
 };
 
+function msbOriginalDocsById(docs){
+ const byId=new Map();
+ for(const doc of Array.isArray(docs)?docs:[]){
+  if(!doc||typeof doc!=='object')continue;
+  for(const value of [doc.client_uid,doc.id])if(value!=null)byId.set(String(value),doc);
+ }
+ return byId;
+}
+function msbMissingOriginalIds(expectedIds,docs){
+ const byId=msbOriginalDocsById(docs);
+ return (Array.isArray(expectedIds)?expectedIds:[]).filter(id=>!byId.has(String(id)));
+}
+function msbPendingOriginalIds(expectedIds,docs){
+ const byId=msbOriginalDocsById(docs);
+ return (Array.isArray(expectedIds)?expectedIds:[]).filter(id=>!byId.get(String(id))?.storage_path);
+}
+async function msbRunCloudSyncWhenIdle(options){
+ const {isBusy,runSync,isCurrent,wait,now=()=>Date.now(),timeoutMs=30000}=options||{};
+ if(typeof isBusy!=='function'||typeof runSync!=='function'||typeof isCurrent!=='function'||typeof wait!=='function'||typeof now!=='function')throw new TypeError('Faltan funciones para verificar la sincronización.');
+ const deadline=now()+Math.max(0,Number(timeoutMs)||0);
+ while(now()<deadline){
+  if(!isCurrent())return false;
+  if(isBusy()){await wait();continue;}
+  const syncResult=await runSync();
+  if(!isCurrent())return false;
+  if(syncResult!==true)throw new Error('La sincronización no confirmó un resultado correcto. Los originales permanecen guardados localmente; revisa la conexión y vuelve a intentarlo.');
+  if(!isBusy())return true;
+ }
+ throw new Error('La sincronización anterior no terminó a tiempo. Los originales permanecen guardados localmente; vuelve a intentarlo cuando la conexión esté disponible.');
+}
 $('saveOriginalFiles').onclick=async()=>{
  const filesToSave=masterSelectedFiles.slice(),ownerId=cloudUser?.id||null,contextGeneration=msbAccountContextGeneration;
  const sameAccount=()=>contextGeneration===msbAccountContextGeneration&&(cloudUser?.id||null)===ownerId;
  if(!filesToSave.length)return;
- const btn=$('saveOriginalFiles');btn.disabled=true;let docs=readForUser('msb_file_library',[],ownerId),saved=0;
+ if(!ownerId){$('masterStatus').textContent='Inicia sesión para guardar originales en la Biblioteca y sincronizarlos con tu cuenta.';return;}
+ const btn=$('saveOriginalFiles');btn.disabled=true;let docs=readForUser('msb_file_library',[],ownerId),saved=0,localSaveComplete=false;const savedIds=[];
  try{
   for(const file of filesToSave){
    const id=crypto.randomUUID?crypto.randomUUID():'msbfile-'+Date.now()+'-'+Math.random();
    await saveMSBOriginal(file,{id,createdAt:new Date().toISOString(),owner:ownerId});
    if(!sameAccount())return;
    docs.unshift({id,client_uid:id,name:file.name,type:file.type,size:file.size,kind:file.type.startsWith('image/')?'Imagen':(file.name.split('.').pop()||'Archivo').toUpperCase(),destination:'library',destinationLabel:'Biblioteca',createdAt:new Date().toISOString(),owner:ownerId});
-   saved++;
+   savedIds.push(id);saved++;
   }
   if(!sameAccount())return;
-  writeForUser('msb_file_library',docs,ownerId);renderMSBLibrary();
-  $('masterStatus').textContent='Se guardaron '+saved+' archivo(s) originales en la Biblioteca de este dispositivo.';
-  $('masterFileInfo').textContent='Originales guardados. Puedes analizarlos cuando quieras.';
+  writeForUser('msb_file_library',docs,ownerId);
+  const missingLocal=msbMissingOriginalIds(savedIds,readForUser('msb_file_library',[],ownerId));
+  if(missingLocal.length)throw new Error('No se pudieron registrar localmente '+missingLocal.length+' original(es). Comprueba el espacio disponible antes de volver a intentarlo.');
+  renderMSBLibrary();localSaveComplete=true;
+  $('masterStatus').textContent='Guardado local confirmado. Verificando la copia privada en la nube…';
+  $('masterFileInfo').textContent='Originales guardados en este dispositivo; comprobando sincronización.';
   $('masterFiles').value='';masterSelectedFiles=[];$('analyzeMasterFiles').disabled=true;
- }catch(e){if(sameAccount())$('masterStatus').textContent='No se pudieron guardar todos los archivos: '+e.message;}
+  if(!cloudClient)throw new Error('No hay una conexión de nube disponible. Los originales permanecen guardados en este dispositivo.');
+  const syncCompleted=await msbRunCloudSyncWhenIdle({isBusy:()=>cloudSyncBusy,runSync:()=>cloudSyncAll(),isCurrent:sameAccount,wait:()=>new Promise(resolve=>setTimeout(resolve,100)),timeoutMs:30000});
+  if(!sameAccount()||!syncCompleted)return;
+  const pending=msbPendingOriginalIds(savedIds,readForUser('msb_file_library',[],ownerId));
+  if(pending.length){$('masterStatus').textContent='Los archivos se guardaron localmente, pero '+pending.length+' aún no tienen una copia confirmada en la nube. Conserva este dispositivo y revisa la sincronización.';$('masterFileInfo').textContent='Copia local guardada; copia privada pendiente.';return;}
+  $('masterStatus').textContent='Guardado y sincronización verificados: '+saved+' archivo(s) disponibles en tu Biblioteca.';
+  $('masterFileInfo').textContent='Copia local y copia privada en la nube verificadas.';
+ }catch(e){if(sameAccount())$('masterStatus').textContent=localSaveComplete?'Los archivos se guardaron localmente, pero no se pudo confirmar la copia en la nube: '+e.message:'No se pudieron guardar todos los archivos: '+e.message;}
  finally{btn.disabled=false;}
 };
 $('masterDestination').onchange=()=>{const d=$('masterDestination').value;$('masterRouteHint').textContent=({library:'Se conservarán los archivos originales en la Biblioteca.',tasks:'Se crearán pendientes a partir de las actividades que la IA haya identificado.',study:'Se guardará el contenido como material de estudio de la materia indicada.',agenda:'Se guardarán las sesiones de horario que la IA haya identificado; revisa días y horas.'})[d];};
@@ -3419,8 +3488,9 @@ $('saveMasterContent').onclick=async()=>{
  if(!masterAnalysis)return;
  const saveGeneration=msbAccountContextGeneration,saveOwner=cloudUser?.id||null,analysisSnapshot=masterAnalysis;
  const sameSaveContext=()=>saveGeneration===msbAccountContextGeneration&&(cloudUser?.id||null)===saveOwner;
+ if(!saveOwner){$('masterStatus').textContent='Inicia sesión para guardar el contenido y sincronizar los originales con tu cuenta.';return;}
  const {result,fileMeta}=analysisSnapshot,destination=$('masterDestination').value,title=$('masterTitle').value.trim()||'Material académico',subject=$('masterSubject').value.trim();
- let docs=readForUser('msb_file_library',[],saveOwner),saved=0;
+ let docs=readForUser('msb_file_library',[],saveOwner),saved=0,localSaveComplete=false;
  try{
   for(const item of fileMeta){
    await saveMSBOriginal(item.file,{id:item.id,createdAt:new Date().toISOString(),owner:saveOwner});
@@ -3429,6 +3499,9 @@ $('saveMasterContent').onclick=async()=>{
   }
   if(!sameSaveContext())return;
   writeForUser('msb_file_library',docs,saveOwner);
+  const expectedOriginalIds=fileMeta.map(item=>String(item.id));
+  const missingLocal=msbMissingOriginalIds(expectedOriginalIds,readForUser('msb_file_library',[],saveOwner));
+  if(missingLocal.length)throw new Error('No se pudieron registrar localmente '+missingLocal.length+' original(es). Comprueba el espacio disponible antes de volver a intentarlo.');
   const content=$('masterExtract').value.trim();
   if(destination==='tasks'){
    const found=Array.isArray(result.tasks)?result.tasks:[];if(found.length){found.forEach(t=>tasks.unshift({id:Date.now()+Math.random(),client_uid:crypto.randomUUID?crypto.randomUUID():'msb-'+Date.now()+'-'+Math.random(),name:String(t.title||t.name||title),subject:String(t.subject||subject),date:/^\d{4}-\d{2}-\d{2}$/.test(t.due_date||'')?t.due_date:'',type:t.task_type||'Tarea',done:false,description:t.description||''}));write('msb_tasks',tasks);renderTasks();scheduleCloudSync(100);}else{topics.unshift({id:Date.now()+Math.random(),client_uid:msbNewUid(),subject,topic:title,files:fileMeta.length,outline:content,sourceText:content,progress:0});write('msb_topics',topics);renderTopics();msbAlert('No se detectaron tareas concretas. El contenido quedó guardado como material en Biblioteca; no se inventaron pendientes.');}
@@ -3437,8 +3510,15 @@ $('saveMasterContent').onclick=async()=>{
   }else if(destination==='agenda'){
    const rows=Array.isArray(result.schedule)?result.schedule:[];if(rows.length){rows.forEach(c=>{const days=msbNormalizeScheduleDays(c.day||'');(days.length?days:['']).forEach(day=>classes.push({id:Date.now()+Math.random(),client_uid:crypto.randomUUID?crypto.randomUUID():'msbclass-'+Date.now(),name:String(c.name||title),day,start:msbNormalizeScheduleTime(c.start||''),end:msbNormalizeScheduleTime(c.end||''),type:c.modality||'Por confirmar'}));});write('msb_classes',classes);renderClasses();scheduleCloudSync(100);showTab('agenda');}else{msbAlert('No se detectaron sesiones de horario con datos suficientes. El archivo quedó conservado en Biblioteca para revisión.');showTab('agenda');}
   }
-  renderMSBLibrary();$('masterReview').classList.add('hidden');$('masterStatus').textContent='Se guardaron '+saved+' archivo(s). '+(cloudUser?'Se solicitará sincronización de los registros compatibles.':'Los originales permanecen en este dispositivo.');$('masterFiles').value='';$('masterFileInfo').textContent='Archivos guardados correctamente.';masterSelectedFiles=[];masterAnalysis=null;
- }catch(err){if(sameSaveContext())$('masterStatus').textContent='No se pudieron guardar todos los archivos: '+err.message;}
+  renderMSBLibrary();$('masterReview').classList.add('hidden');$('masterFiles').value='';$('masterFileInfo').textContent='Originales guardados localmente; verificando la copia en la nube…';masterSelectedFiles=[];masterAnalysis=null;localSaveComplete=true;
+  if(!cloudClient)throw new Error('No hay una conexión de nube disponible. El contenido permanece guardado en este dispositivo.');
+  const syncCompleted=await msbRunCloudSyncWhenIdle({isBusy:()=>cloudSyncBusy,runSync:()=>cloudSyncAll(),isCurrent:sameSaveContext,wait:()=>new Promise(resolve=>setTimeout(resolve,100)),timeoutMs:30000});
+  if(!sameSaveContext()||!syncCompleted)return;
+  const pending=msbPendingOriginalIds(expectedOriginalIds,readForUser('msb_file_library',[],saveOwner));
+  if(pending.length){$('masterStatus').textContent='El contenido se guardó localmente, pero '+pending.length+' original(es) no tienen una copia confirmada en la nube. Conserva este dispositivo y revisa la sincronización.';$('masterFileInfo').textContent='Copia local guardada; copia privada pendiente.';return;}
+  $('masterStatus').textContent='Se guardaron '+saved+' archivo(s). Se verificó la copia privada de los originales; el contenido asociado fue enviado a sincronización.';
+  $('masterFileInfo').textContent='Originales guardados localmente y verificados en la nube.';
+ }catch(err){if(sameSaveContext())$('masterStatus').textContent=localSaveComplete?'El contenido se guardó localmente, pero no se pudo confirmar la copia en la nube: '+err.message:'No se pudieron guardar todos los archivos: '+err.message;}
 };
 renderMSBLibrary();
 
