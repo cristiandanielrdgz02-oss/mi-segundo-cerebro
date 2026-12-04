@@ -56,6 +56,14 @@ assert.ok(html.includes("msbAccountContextGeneration++;"), "Los cambios de ident
 assert.ok(html.includes("recordingGeneration=++msbRecordingGeneration"), "Cada grabación debe vincularse a una generación");
 assert.ok(html.includes("const isCurrentRecording=()=>recordingGeneration===msbRecordingGeneration&&(cloudUser?.id||null)===ownerId;"), "Una grabación debe conservar la identidad que la inició");
 assert.ok(html.includes("async function msbAuthToken(expectedUserId=cloudUser?.id)"), "Los tokens de IA deben corresponder a la cuenta esperada");
+const aiHealthStart = html.indexOf("async function checkMSBAI(showAlert=false)");
+const aiHealthEnd = html.indexOf("\n}", aiHealthStart) + 2;
+assert.ok(aiHealthStart >= 0 && aiHealthEnd > aiHealthStart, "Debe existir el diagnóstico de salud del Worker");
+const aiHealthCheck = html.slice(aiHealthStart, aiHealthEnd);
+assert.ok(aiHealthCheck.includes('Worker accesible · proveedores sin probar'), "La salud del Worker no debe afirmar que los proveedores están verificados");
+assert.ok(aiHealthCheck.includes("no llama a los proveedores"), "La comprobación debe aclarar que no hace solicitudes facturables");
+assert.doesNotMatch(aiHealthCheck, /d\.(?:aiConfigured|geminiConfigured|openaiConfigured|openaiFallbackConfigured|transcriptionConfigured)/, "La respuesta mínima /health no debe interpretarse como falta de claves");
+assert.ok(html.includes("Worker accesible. Este chequeo no prueba los proveedores de IA."), "El mensaje de estado no debe afirmar que el servicio de IA funciona sin validarlo");
 assert.ok(html.includes("const sameAccount=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;"), "La importación de audio debe validar la identidad tras cada espera");
 assert.ok(html.includes("const sameScheduleContext=()=>analysisGeneration===msbAccountContextGeneration"), "El análisis de horarios debe invalidarse al cambiar de cuenta");
 assert.ok(html.includes("const sameStudyContext=()=>analysisGeneration===msbAccountContextGeneration"), "El análisis de temarios debe invalidarse al cambiar de cuenta");

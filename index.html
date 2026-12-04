@@ -2689,7 +2689,7 @@ function msbNormalizeScheduleRows(classes,source){
 // MSB Intelligence Cloud: todas las llamadas pasan por Cloudflare Worker.
 const MSB_AI_ENDPOINT_KEY="msb_ai_endpoint_v1";
 function msbAIEndpoint(){return String(MSB7_AI_ENDPOINT||"").trim().replace(/\/+$/,"");}
-function setMSBAIStatus(label,ok=false){const b=$("aiStatus"),m=$("aiMessage");if(b){b.textContent=label;b.className=ok?"pill":"pill amber";}if(m)m.textContent=ok?"Servicio de IA disponible. El procesamiento se realiza en la nube.":label;}
+function setMSBAIStatus(label,ok=false){const b=$("aiStatus"),m=$("aiMessage");if(b){b.textContent=label;b.className=ok?"pill":"pill amber";}if(m)m.textContent=ok?"Worker accesible. Este chequeo no prueba los proveedores de IA.":label;}
 async function msbAuthToken(expectedUserId=cloudUser?.id){
   if(!cloudClient)throw new Error("No se pudo inicializar Supabase.");
   if(!expectedUserId)throw new Error("Inicia sesión en tu cuenta MSB antes de usar la IA.");
@@ -2767,11 +2767,9 @@ async function checkMSBAI(showAlert=false){
     const token=await msbAuthToken();
     const r=await fetch(endpoint+"/health",{headers:{Authorization:"Bearer "+token}});
     const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||"El servicio no respondió correctamente.");
-    if(!d.aiConfigured)throw new Error("El Worker responde, pero falta configurar GEMINI_API_KEY u OPENAI_API_KEY en Cloudflare.");
-    const primary=d.primaryProvider|| (d.geminiConfigured?"gemini":(d.openaiConfigured?"openai":"unknown"));
-    const label=(primary==="gemini"?"Gemini":primary==="openai"?"OpenAI":"Proveedor no identificado")+(d.openaiFallbackConfigured?" + respaldo OpenAI":"");
-    setMSBAIStatus("Conectada · "+label,true);
-    if(showAlert)msbAlert("MSB Intelligence está conectada. Proveedor principal: "+label+". Transcripción: "+(d.transcriptionConfigured?"disponible":"no configurada")+".");
+    const label="Worker accesible · proveedores sin probar";
+    setMSBAIStatus(label,true);
+    if(showAlert)msbAlert("El Worker está accesible. Este chequeo no llama a los proveedores; no confirma que análisis o transcripción funcionen.");
     return true;
   }catch(e){setMSBAIStatus(e.message);if(showAlert)msbAlert("No se pudo conectar MSB Intelligence: "+e.message);return false;}
 }
