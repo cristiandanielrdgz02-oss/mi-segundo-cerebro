@@ -349,6 +349,49 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
 #voice .row button{min-height:42px}
 @media(max-width:800px){.rail-study-details{margin-top:10px}.rail-course-select{padding:10px}}
 </style>
+
+<style id="msb-neural-space-home">
+/* MSB Neural Space — primera integración visual, sin alterar lógica ni IDs */
+:root{--msb-ns-cyan:#42f2e3;--msb-ns-blue:#54b7ff;--msb-ns-violet:#ad7cff;--msb-ns-amber:#ffb568}
+body{background-image:radial-gradient(ellipse at 8% 8%,#087d8d26,transparent 34%),radial-gradient(ellipse at 92% 72%,#6b39a329,transparent 35%)}
+#headerDashboard{position:relative;overflow:hidden;padding:23px 25px;margin:14px 0 20px;border:1px solid #39d9df66;border-radius:23px;background:radial-gradient(ellipse at 84% 18%,#18c9d866,transparent 34%),radial-gradient(ellipse at 100% 100%,#9859e866,transparent 42%),linear-gradient(125deg,#123d53,#172143 65%,#2b1c4b);box-shadow:0 18px 48px #0007,inset 0 1px #ffffff22}
+#headerDashboard:after{content:"";position:absolute;right:7%;top:-72px;width:205px;height:205px;border:1px solid #5cf6ed88;border-radius:50%;box-shadow:0 0 35px #26e6e655,inset 0 0 35px #9c6dff44;pointer-events:none}
+#headerDashboard .hello{position:relative;z-index:1;font-size:clamp(25px,3vw,38px);font-weight:800;letter-spacing:-.045em;color:#f4feff}
+#headerDashboard>div:nth-child(2){position:relative;z-index:1;max-width:560px;color:#c0d9e7!important;line-height:1.55}
+#home{position:relative;isolation:isolate;overflow:hidden}
+#home>h2{font-size:clamp(23px,2.4vw,30px);letter-spacing:-.035em;margin:0 0 17px;color:#f1fbff}
+#home .grid{gap:15px}
+#home .tile{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:8px;min-height:154px;padding:19px;border-radius:20px;border:1px solid #ffffff24;background:linear-gradient(145deg,#12384b,#14213b 70%,#211b42);color:#effcff;font-size:28px;box-shadow:inset 0 1px #ffffff18,0 15px 35px #0006;transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease;cursor:pointer}
+#home .tile:before{content:"";position:absolute;z-index:-1;right:-30px;top:-45px;width:145px;height:145px;border:1px solid #67f4e755;border-radius:50%;box-shadow:0 0 30px #35e4e733,inset 0 0 28px #35e4e722}
+#home .tile:after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(130deg,#42f2e314,transparent 48%,#a77aff16);pointer-events:none}
+#home .tile b{font-size:17px;letter-spacing:-.02em;color:#fff}
+#home .tile .muted{font-size:12px;line-height:1.45;color:#b0c9d8}
+#home .tile:nth-child(2){background:linear-gradient(145deg,#193c58,#17224a 65%,#332052);border-color:#8c75ff55}
+#home .tile:nth-child(2):before{border-color:#ad83ff88;box-shadow:0 0 34px #9c67ff55,inset 0 0 28px #9c67ff33}
+#home .tile:nth-child(3){background:linear-gradient(145deg,#124c50,#17344a 62%,#1e2752);border-color:#4ce9d966}
+#home .tile:nth-child(3):before{border-color:#4ce9d988;box-shadow:0 0 34px #28e5cf55}
+#home .tile:nth-child(4){background:linear-gradient(145deg,#4a3027,#302343 64%,#172b46);border-color:#ffb56866}
+#home .tile:nth-child(4):before{border-color:#ffbd7988;box-shadow:0 0 34px #ff9d4e44}
+#home .tile:hover{transform:translateY(-3px);border-color:#62eee4aa;box-shadow:inset 0 1px #ffffff28,0 18px 42px #0008,0 0 24px #26d8df22}
+#home .tile:focus-visible{outline:3px solid var(--msb-ns-cyan);outline-offset:3px}
+#home>.card{position:relative;overflow:hidden;margin-top:17px;padding:19px 21px;border:1px solid #3c829477;border-radius:19px;background:radial-gradient(ellipse at 90% 0%,#8b5bd544,transparent 38%),linear-gradient(120deg,#123b4b,#17213d 65%,#282044);box-shadow:0 14px 34px #0006,inset 0 1px #ffffff18}
+#home>.card h3{font-size:16px;color:#f5fdff}
+#home>.card .muted{color:#b6cedb;line-height:1.55}
+@media(max-width:700px){
+ #headerDashboard{padding:19px 18px;margin:10px 0 16px;border-radius:19px}
+ #headerDashboard:after{right:-65px;top:-95px;width:175px;height:175px;opacity:.7}
+ #headerDashboard .hello{font-size:27px}
+ #home>h2{font-size:23px}
+ #home .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #home .tile{min-height:137px;padding:14px;border-radius:17px;font-size:24px}
+ #home .tile b{font-size:15px}
+ #home .tile .muted{font-size:11px}
+ #home>.card{padding:16px;border-radius:17px}
+}
+@media(max-width:380px){#home .grid{grid-template-columns:1fr}#home .tile{min-height:112px}}
+@media(prefers-reduced-motion:reduce){#home .tile{transition:none}#home .tile:hover{transform:none}}
+</style>
+
 </head>
 <body>
 <div id="authGate" class="auth-gate">
