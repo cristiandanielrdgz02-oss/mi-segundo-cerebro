@@ -186,10 +186,11 @@ Estado de limpieza: progreso real; PRs históricos cerrados por redundancia/sust
 - Prueba de restauración aislada PostgreSQL 17 pasa en CI (47401466434 y 47401577756): 17 tablas, 70 constraints, 21 políticas públicas, 7 políticas Storage, 7 funciones, trigger Auth, event trigger y aislamiento sintético entre dos usuarios. Es un smoke test con shims Auth/Storage, no una restauración integral de Supabase.
 - Storage: ambos buckets privados. Auditoría cruzada con Biblioteca y adjuntos: 1 objeto sin referencia en msb-files y 1 en voice-recordings; no se eliminó ninguno. No se detectaron metadatos con objeto faltante en los registros comprobados.
 - Brecha crítica de recuperación: el plan Free no tiene respaldo diario automático de base de datos; Supabase recomienda exportación periódica con CLI y copias off-site. Los respaldos de base de datos no incluyen binarios de Storage. El JSON de MSB tampoco incluye los binarios originales.
+- Hallazgo adicional: la referencia actual del CLI v3 indica que `supabase db dump` excluye por defecto `auth` y `storage`, mientras que la guía de migración dice que incluye `auth.users`; la documentación oficial es inconsistente. No se puede certificar el respaldo de identidad hasta probar exportación/restauración real. Cloudflare R2 no está habilitado en la cuenta conectada; no se creó recurso ni se aceptó ningún costo.
 - Creado docs/MSB_RECOVERY_RUNBOOK.md con estado, límites y pasos de recuperación. Actualizado supabase/recovery/production_schema_manifest_2026-12-03.json con evidencia de catálogo, smoke test y objetos sin referencia; test_msb_schema_manifest.mjs ahora comprueba esos datos.
 - No se modificaron datos, migraciones, políticas, buckets ni objetos de producción durante esta auditoría; todas las consultas fueron de solo lectura.
 
-**Puntuación provisional de etapa 1: 6.5/10.** Integridad relacional y consistencia de migraciones fuertes; recuperación todavía incompleta por ausencia de respaldo automático/off-site verificado de base de datos y Storage, objetos sin referencia y falta de ensayo integral en un entorno Supabase aislado.
+**Puntuación provisional de etapa 1: 6.0/10.** Integridad relacional y consistencia de migraciones fuertes; recuperación todavía incompleta por ausencia de respaldo automático/off-site verificado de base de datos y Storage, objetos sin referencia y falta de ensayo integral en un entorno Supabase aislado.
 
 ### Próximas acciones exactas para llevar etapa 1 a ≥9/10
 1. Definir destino externo cifrado para respaldos (sin crear recursos de pago ni exponer secretos).
