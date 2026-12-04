@@ -58,6 +58,10 @@ const keys = ["msb_tasks", "msb_classes", "msb_topics", "msb_task_deletions", "m
   delete incomplete.data.msb_topics;
   assert.equal(api.msbValidateBackupPayload(incomplete, "user-A", keys).ok, false, "Debe rechazar respaldos incompletos");
   assert.equal(api.msbValidateBackupPayload({ ...valid, format: "other" }, "user-A", keys).ok, false, "Debe rechazar formatos ajenos a MSB");
+  const malformedClass = { ...valid, data: { ...valid.data, msb_classes: [{ name: {} }] } };
+  assert.equal(api.msbValidateBackupPayload(malformedClass, "user-A", keys).ok, false, "Debe rechazar nombres de clase que rompen el renderizado.");
+  const malformedRecord = { ...valid, data: { ...valid.data, msb_tasks: [null] } };
+  assert.equal(api.msbValidateBackupPayload(malformedRecord, "user-A", keys).ok, false, "Debe rechazar registros nulos antes de restaurar.");
 }
 
 
