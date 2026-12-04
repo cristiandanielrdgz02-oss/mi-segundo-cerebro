@@ -643,7 +643,9 @@ Opción D"></textarea>
 
 <section id="tasks" class="panel">
  <h2>Mis pendientes</h2><p class="muted">Tus tareas importantes, con su estado siempre visible y sincronizado.</p>
- <div class="card">
+ <details class="card task-create-compact">
+  <summary><strong>＋ Agregar pendiente</strong><span class="muted small">Anota una tarea o importa una captura</span></summary>
+  <div class="task-create-fields">
   <label for="taskName">¿Qué tienes que hacer?</label><input id="taskName" placeholder="Ej. Estudiar resistencia bacteriana">
   <div class="grid"><div><label for="taskSubject">Materia</label><input id="taskSubject" placeholder="Microbiología"></div><div><label for="taskDate">Fecha límite</label><input id="taskDate" type="date"></div></div>
   <label for="taskType">Tipo</label><select id="taskType"><option>Tarea</option><option>Examen</option><option>Trabajo</option><option>Lectura</option><option>Personal</option></select>
@@ -680,7 +682,8 @@ Opción D"></textarea>
   </div>
   <p class="muted small">La IA visual analiza la captura completa y propone todas las actividades. Revisa la información antes de guardarla.</p>
  </div></details>
- </div>
+  </div>
+ </details>
  <div class="card"><div class="row between"><h3>Lista de tareas</h3><span class="pill" id="taskBadge">0 tareas</span></div>
   <div class="row between" style="flex-wrap:wrap;gap:8px;margin:10px 0"><label style="display:flex;align-items:center;gap:8px;margin:0"><input type="checkbox" id="selectAllTasks"> Seleccionar todos</label><span class="muted small" id="selectedTaskCount" aria-live="polite">0 seleccionados</span></div>
   <div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:12px"><button type="button" class="secondary" id="completeSelectedTasks">✓ Completar seleccionados</button><button type="button" class="secondary" id="reopenSelectedTasks">↶ Reabrir seleccionados</button><button type="button" class="secondary" id="clearTaskSelection">Quitar selección</button></div>
@@ -710,7 +713,9 @@ Opción D"></textarea>
   </div>
   <p class="muted small" id="calendarEmptyHint">Tus clases y actividades aparecerán aquí cuando las registres.</p>
  </div>
- <div class="card">
+ <details class="card agenda-import-compact">
+  <summary><strong>＋ Importar horario desde una foto</strong><span class="muted small">MSB reconoce las clases para que solo tengas que revisar</span></summary>
+  <div class="agenda-import-fields">
   <div class="row between"><h3>📸 Leer mi horario desde una imagen</h3><span class="pill">IA visual</span></div>
   <p class="muted">Toma una foto de tu horario impreso o selecciona una captura de pantalla. Intentaré reconocer los días, las materias y las horas, tanto en formato de 12 horas (AM/PM) como de 24 horas (militar).</p>
   <div class="upload-actions">
@@ -734,9 +739,11 @@ Opción D"></textarea>
    <button id="saveScheduleRows">＋ Guardar clases seleccionadas</button>
   </div>
   <p class="muted small">La IA visual interpreta las filas, columnas, días y horas. Revisa siempre las materias y horas antes de guardarlas.</p>
- </div>
- <div class="card">
-  <h3>＋ Agregar una clase</h3>
+  </div>
+ </details>
+ <details class="card agenda-manual-compact">
+  <summary><strong>＋ Agregar una clase manualmente</strong><span class="muted small">Materia, días y horario</span></summary>
+  <div class="agenda-manual-fields">
   <label for="className">Materia o actividad</label><input id="className" placeholder="Ej. Embriología">
   <div class="grid">
    <div>
@@ -755,9 +762,10 @@ Opción D"></textarea>
   </div>
   <div class="grid"><div><label for="classStart">Hora de inicio</label><input id="classStart" type="time"></div><div><label for="classEnd">Hora de finalización</label><input id="classEnd" type="time"></div></div>
   <button id="addClass">＋ Agregar a mi horario</button>
- </div>
+  </div>
+ </details>
  <div class="card"><div class="row between"><h3>Mi horario</h3><span class="pill" id="classCount">0 sesiones</span></div><p class="muted small">Las sesiones se agrupan por materia. Puedes quitar un día sin eliminar los demás.</p><div id="classList" class="muted">Todavía no has agregado clases.</div></div>
- <div class="notice">Esta versión guarda tu horario, pero todavía no envía notificaciones automáticas al salir del aula. Esa función requiere integración móvil y permisos de notificación.</div>
+ <details class="notice"><summary>Sobre los avisos de clase</summary><p>Esta versión guarda tu horario, pero todavía no envía notificaciones automáticas al salir del aula. Esa función requiere integración móvil y permisos de notificación.</p></details>
 </section>
 
 <section id="study" class="panel">
@@ -802,7 +810,7 @@ Opción D"></textarea>
   <div id="voiceTranscriptPanel" class="ocr-result hidden"><h3>Transcripción de la grabación</h3><p class="muted small">Revisa y corrige la transcripción antes de guardarla.</p><label for="voiceClassName">¿A qué clase o materia pertenece este audio?</label><input id="voiceClassName" type="text" maxlength="80" placeholder="Ej. Biofísica, Microbiología…"><textarea id="voiceTranscript" rows="9" placeholder="La transcripción aparecerá aquí..."></textarea><div class="row" style="flex-wrap:wrap"><button id="detectVoiceTasks">Detectar tareas mencionadas</button><button id="saveVoiceTranscript" class="secondary">Guardar y sincronizar transcripción</button></div><div id="voiceTaskReview"></div></div>
   <h3>Transcripciones guardadas</h3><input id="voiceTranscriptSearch" type="search" placeholder="Buscar en tus transcripciones…" aria-label="Buscar transcripciones"><div id="savedVoiceTranscripts" class="filelist"><p class="muted small">Tus transcripciones aparecerán aquí.</p></div><div id="cloudRecordings" class="filelist" aria-live="polite"></div><label for="existingAudio">Subir una grabación que ya tenías guardada</label><input id="existingAudio" type="file" accept="audio/*"><button id="uploadExistingAudio" class="secondary">Guardar audio existente en la nube</button>
  </div>
- <div class="notice">La transcripción se procesa en la nube cuando termina la grabación. Puedes revisar el texto y detectar tareas mencionadas. Para grabar clases completas, obtén autorización del docente y respeta las normas de tu universidad. Las grabaciones extensas pueden necesitar dividirse en fragmentos.</div>
+ <details class="notice"><summary>Privacidad y uso responsable de las grabaciones</summary><p>La transcripción se procesa en la nube cuando termina la grabación. Puedes revisar el texto y detectar tareas mencionadas. Para grabar clases completas, obtén autorización del docente y respeta las normas de tu universidad. Las grabaciones extensas pueden necesitar dividirse en fragmentos.</p></details>
 </section>
 </main>
 <footer>Mi Segundo Cerebro · MSB 7.3.7 · Organizador académico inteligente.</footer>
@@ -3668,5 +3676,23 @@ body.authenticated #msbCaptureSheet .capture-sheet-card p{color:#c0cbe2}
  body.authenticated .panel .grid{gap:10px}
  body.authenticated #msbCaptureFab{right:16px;bottom:calc(18px + env(safe-area-inset-bottom))}
 }
+</style>
+
+<style id="msb-simple-workflows">
+/* La persona ve primero su trabajo; las configuraciones aparecen cuando las solicita. */
+body.authenticated details.task-create-compact,body.authenticated details.agenda-import-compact,body.authenticated details.agenda-manual-compact{padding:0;overflow:hidden}
+body.authenticated details.task-create-compact>summary,body.authenticated details.agenda-import-compact>summary,body.authenticated details.agenda-manual-compact>summary{
+ list-style:none;display:flex;flex-direction:column;gap:4px;min-height:64px;padding:15px 17px;cursor:pointer;
+ color:#f5f3ff;font-weight:700;background:linear-gradient(110deg,#25264b,#173546);border-radius:17px;
+}
+body.authenticated details>summary::-webkit-details-marker{display:none}
+body.authenticated details.task-create-compact>summary:after,body.authenticated details.agenda-import-compact>summary:after,body.authenticated details.agenda-manual-compact>summary:after{content:"＋";position:absolute;right:18px;top:19px;color:#9be4dd;font-size:20px}
+body.authenticated details[open].task-create-compact>summary:after,body.authenticated details[open].agenda-import-compact>summary:after,body.authenticated details[open].agenda-manual-compact>summary:after{content:"−"}
+body.authenticated .task-create-fields,body.authenticated .agenda-import-fields,body.authenticated .agenda-manual-fields{padding:15px 16px 17px}
+body.authenticated details.notice{padding:12px 14px;border:1px solid #8a9cc044;border-radius:14px;background:#131f35;color:#d8e0f4}
+body.authenticated details.notice summary{cursor:pointer;font-weight:650;color:#c9d7f1}
+body.authenticated details.notice p{margin:10px 0 2px;color:#b9c5df;font-size:13px;line-height:1.55}
+body.authenticated details>summary:focus-visible{outline:3px solid #d7c8ff;outline-offset:-3px;border-radius:12px}
+@media(max-width:620px){body.authenticated details.task-create-compact>summary,body.authenticated details.agenda-import-compact>summary,body.authenticated details.agenda-manual-compact>summary{min-height:60px;padding:13px 15px}}
 </style>
 </body></html>
