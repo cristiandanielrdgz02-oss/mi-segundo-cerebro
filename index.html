@@ -3607,4 +3607,66 @@ document.querySelectorAll('[data-home-tab]').forEach(button=>{
  button.addEventListener('click',()=>showTab(button.dataset.homeTab));
 });
 </script>
+
+<style id="msb-mente-viva-experience">
+/* Mente Viva · lenguaje común para todas las secciones */
+body.authenticated{color:#f1f3ff}
+body.authenticated .panel{color:#f1f3ff}
+body.authenticated .panel h2{font-size:clamp(23px,2.2vw,29px);line-height:1.2;font-weight:760;letter-spacing:-.65px}
+body.authenticated .panel h3{color:#f4f2ff;font-weight:700}
+body.authenticated .muted{color:#b9c5df}
+body.authenticated .card{background:linear-gradient(145deg,rgba(25,35,59,.96),rgba(15,24,43,.96));border:1px solid rgba(177,190,255,.14);border-radius:18px;box-shadow:0 12px 34px #02081730}
+body.authenticated .card>p:last-child{margin-bottom:2px}
+body.authenticated label{display:block;color:#d8def2;font-size:13px;font-weight:650;margin:4px 0 2px}
+body.authenticated input:not([type=checkbox]):not([type=radio]):not([type=file]),
+body.authenticated select,body.authenticated textarea{
+ width:100%;min-height:46px;padding:12px 13px;margin:5px 0 12px;
+ color:#f6f5ff;background:#0d162b;border:1px solid #7180a755;border-radius:12px;
+ font:inherit;line-height:1.4;box-shadow:inset 0 1px 2px #02081740;
+}
+body.authenticated input::placeholder,body.authenticated textarea::placeholder{color:#8997b7;opacity:1}
+body.authenticated input:focus,body.authenticated select:focus,body.authenticated textarea:focus{border-color:#a78bfa;box-shadow:0 0 0 3px #a78bfa24}
+body.authenticated input[type=checkbox],body.authenticated input[type=radio]{accent-color:#a78bfa}
+body.authenticated input[type=file]{color:#d5def1}
+body.authenticated button:not(.home-action-card),body.authenticated .btn{
+ min-height:44px;border:1px solid #a78bfa35;border-radius:12px;
+ background:linear-gradient(110deg,#7254bd,#4b6e9b);color:#fff;
+ box-shadow:0 7px 18px #03081730;transition:transform .16s,filter .16s,border-color .16s;
+}
+body.authenticated button.secondary{background:#202b46;color:#e4e9fa;border-color:#8292bb45;box-shadow:none}
+body.authenticated button.danger{background:#552b42;color:#ffe5eb;border-color:#d8799655}
+body.authenticated button:disabled{opacity:.55;filter:saturate(.5);box-shadow:none}
+body.authenticated button:not(:disabled):hover{filter:brightness(1.12);border-color:#c4adff88}
+body.authenticated button:not(:disabled):active{transform:translateY(1px)}
+body.authenticated .task{background:#131e35;border:1px solid #9aadd52b;border-left:4px solid #c49b59;border-radius:14px;color:#eef1ff}
+body.authenticated .task.done{background:#112b2c;border-color:#65cbb755}
+body.authenticated .upload-choice{background:#17243c;color:#eaf0ff;border-color:#899ac055}
+body.authenticated .upload-choice:hover{background:#202d4c;border-color:#a78bfa}
+body.authenticated .calendar-day{background:#111c32;border-color:#91a1c52b;color:#d5def2}
+body.authenticated .calendar-day strong{color:#fff}
+body.authenticated .calendar-event{background:#121f36;border-color:#91a1c52b}
+body.authenticated .nav-primary button{min-height:46px}
+body.authenticated .nav-primary button.active{background:linear-gradient(100deg,#7656bd55,#46b9aa25);border-color:#a78bfa40;color:#fff}
+body.authenticated nav button{touch-action:pan-x}
+body.authenticated nav::-webkit-scrollbar{height:4px}
+body.authenticated nav::-webkit-scrollbar-thumb{background:#7180a755;border-radius:8px}
+body.authenticated .panel .grid{gap:12px}
+body.authenticated .panel :is(input,select,textarea,button){font-size:14px}
+body.authenticated .panel :is(p,li){line-height:1.55}
+body.authenticated #msbCaptureFab{width:58px;height:58px;min-height:58px;border-radius:19px;background:linear-gradient(145deg,#9a78f0,#49bcb1);color:#081326;font-size:29px;font-weight:800;box-shadow:0 12px 34px #050a1a99,0 0 0 5px #a78bfa20}
+body.authenticated #msbCaptureFab:hover{transform:translateY(-3px);filter:brightness(1.08)}
+body.authenticated #msbCaptureSheet .capture-sheet-card{background:linear-gradient(145deg,#202b4a,#111c32);border:1px solid #b9a5ff38;color:#f4f2ff;box-shadow:0 28px 90px #020817bb}
+body.authenticated #msbCaptureSheet .capture-sheet-card p{color:#c0cbe2}
+@media(max-width:1119px){
+ body.authenticated nav{gap:7px;padding:9px 10px;scroll-snap-type:x proximity}
+ body.authenticated .nav-primary button{scroll-snap-align:start;min-height:46px}
+ body.authenticated main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+}
+@media(max-width:620px){
+ body.authenticated .panel h2{font-size:24px;margin-bottom:14px}
+ body.authenticated .card{padding:14px;border-radius:16px}
+ body.authenticated .panel .grid{gap:10px}
+ body.authenticated #msbCaptureFab{right:16px;bottom:calc(18px + env(safe-area-inset-bottom))}
+}
+</style>
 </body></html>
