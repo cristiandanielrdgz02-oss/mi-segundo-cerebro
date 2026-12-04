@@ -3,7 +3,7 @@ name: MSB encrypted recovery backup
 on:
   workflow_dispatch:
   schedule:
-    - cron: "17 8 * * *"
+    - cron: "17 8 * * 0"
 
 permissions:
   contents: read
@@ -72,7 +72,7 @@ jobs:
           printf '%s' "$MSB_BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 --output msb-recovery.tar.gz.gpg msb-recovery.tar.gz
           test -s msb-recovery.tar.gz.gpg
           backup_bytes=$(stat -c%s msb-recovery.tar.gz.gpg)
-          if (( backup_bytes > 450000000 )); then echo "::error::Encrypted backup exceeds the 450 MB safety cap for GitHub artifact storage."; exit 1; fi
+          if (( backup_bytes > 30000000 )); then echo "::error::Encrypted backup exceeds the 30 MB per-backup safety cap for GitHub artifact storage."; exit 1; fi
           rm -rf "$BACKUP_ROOT" msb-recovery.tar.gz
           unset MSB_BACKUP_PASSPHRASE SUPABASE_SERVICE_ROLE_KEY SUPABASE_DB_URL
 
