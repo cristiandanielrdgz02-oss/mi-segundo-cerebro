@@ -110,3 +110,13 @@ No avanzar a APK hasta cumplir el umbral de calidad acordado.
 
 ### Siguiente acción
 Revisar diffs y CI de las PRs en grupos por dependencia, empezando por la cadena #23/#24/#26 y las correcciones de sincronización #25/#29/#28. No borrar ni fusionar a ciegas.
+
+### Limpieza ejecutada / revisión adicional — 2026-12-04
+
+- Se volvió a consultar el inventario: 48 ramas en la primera página del buscador y 14 PR abiertos en la consulta (la paginación de ramas devuelve cursor; total del repositorio aún no confirmado).
+- Comparación contra main: PR #6 tiene 11 commits exclusivos y cambios en _headers/index/test; PR #11 tiene 2 commits exclusivos en index/test; PR #13 aporta documentación y pruebas de Capacitor; PR #17 aporta cambios de backup/restore; PR #19 aporta iconos/manifiestos y pruebas. No son ramas vacías ni se deben borrar por antigüedad.
+- Varias PR muestran divergencia considerable (entre 49 y 57 commits detrás de main en ejemplos consultados), lo que exige rebase/cherry-pick o reconstrucción controlada, no merge directo.
+- PR #23/#24/#26 son apiladas; #25/#29 se solapan en verificación de sincronización; #28 y #26 se solapan en tombstones. Pendiente comparación semántica antes de consolidar.
+- PR #33/#34 son alternativas visuales no fusionadas. Se conserva ambas temporalmente para no perder trabajo, pero se debe escoger una dirección y reimplementar en una sola rama limpia basada en main.
+- No se ha cerrado ninguna PR ni eliminado rama. La integración GitHub conectada no expone delete-ref ni delete-branch; no se debe fingir que se limpiaron refs. Para borrar ramas se necesitará la interfaz GitHub o una conexión con permiso/operación explícita de eliminación.
+- Próximo paso seguro: reconstruir en rama limpia desde main solo los cambios aún necesarios de PR #23/#24/#26 y #25/#29/#28, uno por uno con pruebas. Luego cerrar PR antiguos reemplazados y retirar ramas fuente desde GitHub.
