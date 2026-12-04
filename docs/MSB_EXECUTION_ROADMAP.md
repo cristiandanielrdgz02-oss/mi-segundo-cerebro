@@ -143,3 +143,14 @@ Revisar diffs y CI de las PRs en grupos por dependencia, empezando por la cadena
 6. Repetir CI después de cada consolidación. Solo entonces cerrar PR supersedidos y retirar ramas desde una herramienta con permiso de borrar refs.
 
 **Estado de limpieza:** parcial y segura. Dos PR redundantes/alternativos cerrados; 12 PR siguen abiertos. Las 48 ramas siguen presentes. No se han tocado datos ni producción.
+
+
+### Revisión técnica de consolidación — 2026-12-04 (continuación)
+
+- PR #29 (Biblioteca) aporta espera de sincronización, retorno explícito true/false de `cloudSyncAll`, comprobación de metadatos locales y `storage_path` remoto. Su test cubre cambio de cuenta, timeout, sync fallida, IDs ausentes y confirmación de ruta. CI histórico del head `45bb764489b19e4acd7ce150de6ea8378b8b3781`: ejecución `46738656955`, success.
+- PR #28 aporta helper `msbPersistDeletionTombstones`: valida identidad, JSON, deduplicación y lectura posterior de la escritura; conserva elementos ante cuota agotada y evita borrar localmente antes de persistir. Test `test_msb_delete_persistence.mjs` cubre estos casos y orden de cuatro flujos. CI histórico del head `f6a4f16075af9734cbcba2670464ec4b9ee27d46`: ejecución `46738702399`, success.
+- PR #26 complementa #28: una tombstone heredada sin ID verificable no se descarta en `cloudProcessDeletions` ni en borrados académicos; permanece pendiente y la sincronización informa el error. Su base está apilada sobre #24 y tiene 73 commits exclusivos / 49 detrás frente a main actual; no integrar directamente.
+- Comparaciones actuales: #29 = 4 commits exclusivos, 47 detrás; #28 = 13 exclusivos, 47 detrás; #26 = 73 exclusivos, 49 detrás. La divergencia de #26 incluye trabajo acumulado ajeno al arreglo puntual.
+- Decisión técnica: consolidar el helper de persistencia de #28 con la salvaguarda de tombstone inválida de #26 y el flujo de sincronización confirmado de #29, pero solo tras aplicar esos cambios puntualmente a una rama nueva desde main y ejecutar CI actualizado. No cerrar #26/#28/#29 aún.
+- Hallazgo a revisar en #28: el test de orden verifica la presencia de los helpers antes de los filtros locales, pero no sustituye una prueba de integración de la cola completa, ni prueba física de cuota real del navegador. La prueba de #29 usa mocks y no demuestra sincronización entre dispositivos.
+- No se cambió código de producción en esta revisión.
