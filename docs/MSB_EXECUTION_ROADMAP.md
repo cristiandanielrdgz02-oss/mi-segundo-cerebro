@@ -168,3 +168,33 @@ Revisar diffs y CI de las PRs en grupos por dependencia, empezando por la cadena
 - No se modificaron datos, esquema, políticas ni secretos de Supabase. No se borraron ramas GitHub: la conexión no expone una operación de eliminación de refs.
 
 Estado de limpieza: progreso real; PRs históricos cerrados por redundancia/sustitución (#6, #11, #25, #26, #28, #29) y #33 por decisión de diseño. #35 integrado. Continuar revisión de #13, #17, #19, #23, #24, #30 y #34 antes de cerrar la limpieza.
+
+### Limpieza de PR y cierre del inventario — 2026-12-04
+
+- No quedan PR abiertos en el repositorio. Se cerraron como redundantes/supersedidos #6, #11, #17, #19, #25, #26, #28, #29 y #30; #13, #23, #24 y #34 se cerraron por aplazamiento o alcance incompleto, conservando sus ramas como referencia. #33 ya estaba cerrado por decisión de diseño. PR #35 fue integrado.
+- Confirmado CI post-merge de PR #35: ejecución 47401466434, ambos jobs success. La actualización documental posterior también pasó CI en ejecución 47401577756.
+- Inventario de ramas: 50 ramas. La conexión GitHub disponible no ofrece delete-ref/delete-branch; por tanto, las ramas antiguas siguen existiendo. Se conservaron backups/releases y ramas aplazadas; no se afirma que la limpieza física de refs esté terminada.
+- Se compararon los iconos de PR #19 con main: los cuatro PNG son idénticos por SHA; el test de arte/dimensiones ya está en CI.
+- Se confirmó que los cambios de backup/restauración de PR #17 ya están integrados en main y cubiertos por test_msb_backup.mjs.
+
+### Etapa 1 — Integridad y recuperación: auditoría inicial — 2026-12-04
+
+- Supabase proyecto ACTIVE_HEALTHY, PostgreSQL 17.12, región us-west-2. La organización está en plan Free.
+- Catálogo en vivo coincide con el manifiesto: 17 tablas públicas, 118 columnas, 70 restricciones, 50 índices, 21 políticas, 7 funciones MSB, 3 triggers públicos, 7 políticas de Storage y 1 event trigger RLS. RLS habilitado en 17/17 tablas.
+- 27 claves foráneas públicas validadas; 0 sin validar. 0 índices públicos inválidos/no listos. Consultas relacionales detectaron 0 huérfanos en subjects/tasks/attachments/study_topics/study_sessions y 0 relaciones académicas cruzadas entre propietarios.
+- Migraciones: 15 remotas y 15 SQL locales; versiones y nombres coinciden exactamente (incluidas las dos migraciones del 2026-12-04). Se resuelve la alerta histórica de versiones remotas ausentes en local.
+- Prueba de restauración aislada PostgreSQL 17 pasa en CI (47401466434 y 47401577756): 17 tablas, 70 constraints, 21 políticas públicas, 7 políticas Storage, 7 funciones, trigger Auth, event trigger y aislamiento sintético entre dos usuarios. Es un smoke test con shims Auth/Storage, no una restauración integral de Supabase.
+- Storage: ambos buckets privados. Auditoría cruzada con Biblioteca y adjuntos: 1 objeto sin referencia en msb-files y 1 en voice-recordings; no se eliminó ninguno. No se detectaron metadatos con objeto faltante en los registros comprobados.
+- Brecha crítica de recuperación: el plan Free no tiene respaldo diario automático de base de datos; Supabase recomienda exportación periódica con CLI y copias off-site. Los respaldos de base de datos no incluyen binarios de Storage. El JSON de MSB tampoco incluye los binarios originales.
+- Creado docs/MSB_RECOVERY_RUNBOOK.md con estado, límites y pasos de recuperación. Actualizado supabase/recovery/production_schema_manifest_2026-12-03.json con evidencia de catálogo, smoke test y objetos sin referencia; test_msb_schema_manifest.mjs ahora comprueba esos datos.
+- No se modificaron datos, migraciones, políticas, buckets ni objetos de producción durante esta auditoría; todas las consultas fueron de solo lectura.
+
+**Puntuación provisional de etapa 1: 6.5/10.** Integridad relacional y consistencia de migraciones fuertes; recuperación todavía incompleta por ausencia de respaldo automático/off-site verificado de base de datos y Storage, objetos sin referencia y falta de ensayo integral en un entorno Supabase aislado.
+
+### Próximas acciones exactas para llevar etapa 1 a ≥9/10
+1. Definir destino externo cifrado para respaldos (sin crear recursos de pago ni exponer secretos).
+2. Configurar exportación periódica de base de datos usando Supabase CLI, con credenciales en secretos y verificación de integridad.
+3. Respaldar por separado los objetos binarios de msb-files y voice-recordings, incluyendo checksums y configuración privada.
+4. Investigar los dos objetos sin referencia; conservarlos hasta demostrar que no son recuperables/propiedad de un usuario activo.
+5. Ejecutar una restauración integral en un proyecto Supabase aislado, comparar catálogo y comprobar descargas de objetos y aislamiento por cuenta.
+6. Repetir pruebas de recuperación tras reinicio/cambio de cuenta y validar el ciclo completo con evidencia.
