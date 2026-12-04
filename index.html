@@ -659,7 +659,7 @@ Opción D"></textarea>
   <div class="upload-hint">Puedes elegir una captura, PDF o imagen de tu galería, o abrir directamente la cámara del teléfono.</div>
   <div id="evidencePreview" class="muted small">Todavía no has adjuntado ningún archivo.</div>
   <button id="addTask">＋ Agregar pendiente</button>
-  <details class="task-ocr-details"><summary>📷 Leer captura o fotografía con IA</summary><div class="task-ocr-content">
+  <details class="task-ocr-details"><summary>📷 Leer captura o fotografía automáticamente</summary><div class="task-ocr-content">
   <p class="muted">Sube una imagen de la plataforma virtual, WhatsApp, una pizarra o una diapositiva. Antes de leerla, el sistema mejorará el contraste y ampliará el texto para reducir errores.</p><p class="notice">Consejo: recorta la captura para dejar solamente el texto de la actividad. Evita fondos decorativos, fotografías y zonas que no contienen instrucciones.</p>
   <div class="upload-actions">
    <button type="button" class="upload-choice" id="chooseOcrImage">＋ Agregar imagen o archivo</button>
@@ -716,7 +716,7 @@ Opción D"></textarea>
  <details class="card agenda-import-compact">
   <summary><strong>＋ Importar horario desde una foto</strong><span class="muted small">MSB reconoce las clases para que solo tengas que revisar</span></summary>
   <div class="agenda-import-fields">
-  <div class="row between"><h3>📸 Leer mi horario desde una imagen</h3><span class="pill">IA visual</span></div>
+  <div class="row between"><h3>📸 Leer mi horario desde una imagen</h3><span class="pill">Lectura automática</span></div>
   <p class="muted">Toma una foto de tu horario impreso o selecciona una captura de pantalla. Intentaré reconocer los días, las materias y las horas, tanto en formato de 12 horas (AM/PM) como de 24 horas (militar).</p>
   <div class="upload-actions">
    <button type="button" class="upload-choice" id="chooseScheduleImage">＋ Agregar horario o imagen</button>
@@ -3682,7 +3682,7 @@ body.authenticated #msbCaptureSheet .capture-sheet-card p{color:#c0cbe2}
 /* La persona ve primero su trabajo; las configuraciones aparecen cuando las solicita. */
 body.authenticated details.task-create-compact,body.authenticated details.agenda-import-compact,body.authenticated details.agenda-manual-compact{padding:0;overflow:hidden}
 body.authenticated details.task-create-compact>summary,body.authenticated details.agenda-import-compact>summary,body.authenticated details.agenda-manual-compact>summary{
- list-style:none;display:flex;flex-direction:column;gap:4px;min-height:64px;padding:15px 17px;cursor:pointer;
+ position:relative;list-style:none;display:flex;flex-direction:column;gap:4px;min-height:64px;padding:15px 17px;cursor:pointer;
  color:#f5f3ff;font-weight:700;background:linear-gradient(110deg,#25264b,#173546);border-radius:17px;
 }
 body.authenticated details>summary::-webkit-details-marker{display:none}
