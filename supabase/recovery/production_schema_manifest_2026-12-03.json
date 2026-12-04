@@ -232,89 +232,40 @@
     [
       "20261202155522",
       "msb_telemetry_token_bucket_v2"
+    ],
+    [
+      "20261204021919",
+      "restrict_msb_admins_client_write_access"
+    ],
+    [
+      "20261204021953",
+      "revoke_anonymous_public_schema_access"
     ]
   ],
   "repository_migrations": [
-    "20261201072000_extend_admin_dashboard_ai_usage_metrics.sql",
-    "20261201100000_fix_admin_active_users_counter.sql"
+    "20261201064109_create_msb_admin_dashboard_metrics.sql",
+    "20261201065130_restrict_trigger_function_execution.sql",
+    "20261201065946_extend_admin_dashboard_ai_usage_metrics.sql",
+    "20261201081936_fix_admin_active_users_counter.sql",
+    "20261201084515_allow_session_start_telemetry.sql",
+    "20261201084714_optimize_msb_rls_auth_uid_policies.sql",
+    "20261201091828_allow_session_start_telemetry_events.sql",
+    "20261201092955_admin_recent_incidents_filter.sql",
+    "20261201093014_index_uncovered_foreign_keys.sql",
+    "20261201164851_admin_ai_usage_unlimited.sql",
+    "20261202155220_msb_security_hardening_v1.sql",
+    "20261202155452_msb_harden_ai_usage_function_search_path.sql",
+    "20261202155522_msb_telemetry_token_bucket_v2.sql",
+    "20261204021919_restrict_msb_admins_client_write_access.sql",
+    "20261204021953_revoke_anonymous_public_schema_access.sql"
   ],
   "reconciliation": {
-    "remote_migration_count": 13,
-    "repository_sql_count": 2,
-    "exact_version_matches": 0,
-    "candidate_name_matches": [
-      {
-        "remote": [
-          "20261201065946",
-          "extend_admin_dashboard_ai_usage_metrics"
-        ],
-        "repository": "20261201072000_extend_admin_dashboard_ai_usage_metrics.sql",
-        "mapping": "candidate_only_not_verified"
-      },
-      {
-        "remote": [
-          "20261201081936",
-          "fix_admin_active_users_counter"
-        ],
-        "repository": "20261201100000_fix_admin_active_users_counter.sql",
-        "mapping": "candidate_only_not_verified"
-      }
-    ],
-    "unmapped_remote_migrations": [
-      [
-        "20261201064109",
-        "create_msb_admin_dashboard_metrics"
-      ],
-      [
-        "20261201065130",
-        "restrict_trigger_function_execution"
-      ],
-      [
-        "20261201065946",
-        "extend_admin_dashboard_ai_usage_metrics"
-      ],
-      [
-        "20261201081936",
-        "fix_admin_active_users_counter"
-      ],
-      [
-        "20261201084515",
-        "allow_session_start_telemetry"
-      ],
-      [
-        "20261201084714",
-        "optimize_msb_rls_auth_uid_policies"
-      ],
-      [
-        "20261201091828",
-        "allow_session_start_telemetry_events"
-      ],
-      [
-        "20261201092955",
-        "admin_recent_incidents_filter"
-      ],
-      [
-        "20261201093014",
-        "index_uncovered_foreign_keys"
-      ],
-      [
-        "20261201164851",
-        "admin_ai_usage_unlimited"
-      ],
-      [
-        "20261202155220",
-        "msb_security_hardening_v1"
-      ],
-      [
-        "20261202155452",
-        "msb_harden_ai_usage_function_search_path"
-      ],
-      [
-        "20261202155522",
-        "msb_telemetry_token_bucket_v2"
-      ]
-    ],
-    "note": "The two checked-in SQL filenames have different timestamps from remote versions. Their names are plausible matches for two remote migrations, but semantic equivalence is unproven. None of the 13 remote versions is yet mapped to an exact checked-in file."
+    "remote_migration_count": 15,
+    "repository_sql_count": 15,
+    "exact_version_matches": 15,
+    "candidate_name_matches": [],
+    "unmapped_remote_migrations": [],
+    "note": "Remote Supabase migration history and checked-in SQL migration filenames are aligned by exact version and name. The schema snapshot remains a separate historical, review-required baseline."
   },
   "baseline_status": "ddl_snapshot_captured_review_required",
   "baseline_blockers": [
@@ -795,5 +746,6 @@
       "Broad anon table grants are present on some public tables; RLS policies currently limit direct data access. Review separately in security phase."
     ],
     "included_event_trigger": "ensure_rls ON ddl_command_end WHEN TAG IN (CREATE TABLE, CREATE TABLE AS, SELECT INTO)"
-  }
+  },
+  "migration_inventory_checked_at": "2026-12-04"
 }
