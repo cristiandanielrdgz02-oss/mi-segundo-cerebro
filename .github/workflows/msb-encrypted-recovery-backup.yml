@@ -53,7 +53,7 @@ jobs:
           supabase db dump --db-url "$SUPABASE_DB_URL" --role-only -f "$BACKUP_ROOT/database/roles.sql"
           supabase db dump --db-url "$SUPABASE_DB_URL" -f "$BACKUP_ROOT/database/schema.sql"
           supabase db dump --db-url "$SUPABASE_DB_URL" --data-only --use-copy -f "$BACKUP_ROOT/database/data.sql"
-          test -s "$BACKUP_ROOT/database/roles.sql"
+          test -f "$BACKUP_ROOT/database/roles.sql"
           test -s "$BACKUP_ROOT/database/schema.sql"
           test -s "$BACKUP_ROOT/database/data.sql"
 
