@@ -59,7 +59,7 @@ jobs:
 
       - name: Export private Storage objects
         run: |
-          npm install --no-save --no-package-lock @supabase/supabase-js
+          npm install --no-save --no-package-lock @supabase/supabase-js@2
           node scripts/backup_supabase_storage.mjs "$BACKUP_ROOT/storage"
 
       - name: Create checksums and encrypted archive
@@ -69,8 +69,10 @@ jobs:
           printf 'MSB encrypted recovery backup\nCreated UTC: %s\nProject ref: wgkduvgciqzbvsvwxbvo\n' "$(date -u +%FT%TZ)" > "$BACKUP_ROOT/README.txt"
           find "$BACKUP_ROOT" -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > "$BACKUP_ROOT/SHA256SUMS"
           tar -czf msb-recovery.tar.gz "$BACKUP_ROOT"
-          gpg --batch --yes --pinentry-mode loopback --passphrase "$MSB_BACKUP_PASSPHRASE" --symmetric --cipher-algo AES256 --output msb-recovery.tar.gz.gpg msb-recovery.tar.gz
+          printf '%s' "$MSB_BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 --output msb-recovery.tar.gz.gpg msb-recovery.tar.gz
           test -s msb-recovery.tar.gz.gpg
+          backup_bytes=$(stat -c%s msb-recovery.tar.gz.gpg)
+          if (( backup_bytes > 450000000 )); then echo "::error::Encrypted backup exceeds the 450 MB safety cap for GitHub artifact storage."; exit 1; fi
           rm -rf "$BACKUP_ROOT" msb-recovery.tar.gz
           unset MSB_BACKUP_PASSPHRASE SUPABASE_SERVICE_ROLE_KEY SUPABASE_DB_URL
 
