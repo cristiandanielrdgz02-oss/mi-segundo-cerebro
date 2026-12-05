@@ -78,3 +78,22 @@ Después, abre Actions → MSB encrypted recovery backup → Run workflow. La pr
 ## Regla de seguridad
 
 No eliminar objetos huérfanos, no purgar colas, no reemplazar respaldos y no ejecutar restauraciones en producción hasta disponer de una copia verificada y de un procedimiento de reversión. Las consultas de esta auditoría fueron de solo lectura; no se modificaron filas, políticas, migraciones ni objetos de Storage.
+
+## Investigación de recuperación de Auth — 2026-12-05
+
+Se revisó la documentación oficial actual de Supabase. La brecha de Auth tiene una ruta técnica que merece ensayo, pero todavía no se debe declarar resuelta:
+
+- Supabase documenta que es posible migrar el esquema `auth`, incluidos usuarios y hashes de contraseñas, mediante un respaldo completo `.backup` o exportación/importación SQL con `pg_dump` y `psql`. No ofrece un script único para exportar únicamente Auth. Referencia: https://supabase.com/kb/troubleshooting/migrating-auth-users-between-supabase-projects
+- La guía oficial también explica que se pueden consultar `auth.users` y `auth.identities` desde SQL Editor para exportar información de usuarios; esto no sustituye una prueba de restauración de hashes, identidades y relaciones. Referencia: https://supabase.com/docs/guides/auth/managing-user-data
+- En una restauración a otro proyecto, los tokens/sesiones existentes pueden dejar de ser válidos si cambia la clave de firma; el procedimiento debe asumir que los usuarios tendrán que autenticarse de nuevo salvo que se configure de forma compatible. Las claves asimétricas privadas no se pueden exportar/reutilizar como si fueran un archivo normal. Referencia: https://supabase.com/kb/troubleshooting/migrating-auth-users-between-supabase-projects
+- La clonación de proyecto de Supabase aparece documentada como beta y copia datos de Auth, pero exige reconfigurar manualmente elementos como Storage y otros ajustes. No se adoptará como mecanismo de respaldo sin revisar disponibilidad, costos y limitaciones para este proyecto Free. Referencia: https://supabase.com/docs/guides/platform/clone-project
+
+### Plan seguro para cerrar esta brecha
+
+1. No añadir todavía `auth` al workflow actual a ciegas: `auth` es un esquema administrado y puede contener dependencias/objetos internos que no deben recrearse sobre producción mediante un dump parcial.
+2. Preparar un ensayo independiente en una base/proyecto aislado: comprobar qué permite exportar el Session Pooler con `pg_dump` para `auth.users`, `auth.identities` y las dependencias requeridas; no registrar datos personales ni hashes en logs.
+3. Restaurar en un proyecto aislado compatible, verificar usuarios, identidades, IDs UUID, hashes, relaciones con las tablas públicas, restricciones, triggers y capacidad de iniciar sesión con credenciales de prueba.
+4. Documentar qué no se preserva: sesiones/tokens posiblemente inválidos, claves de firma, proveedores OAuth, SMTP, URLs/callbacks, secretos, plantillas y configuración de Auth.
+5. Solo después de un ensayo correcto, decidir si se incorpora un archivo Auth cifrado al workflow o si se adopta otro procedimiento oficial compatible.
+
+**Estado:** investigación documental completada; exportación/restauración real de Auth aún no ejecutada. No se han consultado ni exportado datos personales de usuarios, no se han tocado credenciales y no se ha modificado producción.
