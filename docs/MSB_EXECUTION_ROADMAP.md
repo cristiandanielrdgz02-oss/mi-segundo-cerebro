@@ -214,3 +214,82 @@ Estado de limpieza: progreso real; PRs históricos cerrados por redundancia/sust
 - No se ha creado R2 ni ningún recurso de pago. Etapa 1 permanece en 6.0/10 hasta verificar la primera copia y resolver Auth/restauración integral.
 
 **Siguiente paso:** configurar los cuatro secretos de forma privada en GitHub y ejecutar manualmente `MSB encrypted recovery backup`; después ensayar la restauración en un proyecto aislado, incluida la recuperación de Storage y la estrategia independiente para Auth.
+
+
+## Principio rector del producto — MSB como sistema integral (2026-12-05)
+
+### Definición aprobada
+MSB es un segundo cerebro inteligente que ayuda a las personas a organizar su tiempo, aprender de manera efectiva y desarrollar su conocimiento. Integra planificación, acompañamiento educativo y adaptación continua en una experiencia sencilla, inclusiva y conectada.
+
+**Regla central:** MSB no debe pedirle a la persona que se adapte rígidamente a la aplicación; debe adaptar su acompañamiento a la persona, conservar su autonomía y hacer que la complejidad permanezca detrás de una experiencia sencilla.
+
+### Tres motores coordinados
+1. **Organización:** materias, horarios, tareas, fechas, prioridades, sesiones, descansos y disponibilidad.
+2. **Aprendizaje:** explicación, ejemplos, ejercicios, preguntas, exámenes, recuperación activa, apuntes y repasos.
+3. **Inteligencia adaptativa:** utiliza resultados y preferencias explícitas para ajustar ritmo, fragmentación, modalidad, dificultad y estrategia; nunca diagnostica ni encasilla.
+
+Los tres motores comparten contexto y progreso. No son módulos aislados ni tres aplicaciones separadas.
+
+### Principios funcionales aprobados
+- **Multimetodología:** combinar Pomodoro, recuperación activa, repetición espaciada, método Feynman, práctica intercalada, práctica deliberada, mapas conceptuales y autoevaluación según objetivo y evidencia de utilidad.
+- **Concentración con continuidad:** permitir pausar, registrar una distracción, retomar exactamente donde se quedó, dividir una actividad abrumadora y elegir una pausa o explicación alternativa. No inferir estados mentales ni interrumpir de forma insistente.
+- **Sesión coordinada:** relacionar tema, objetivo, tiempo disponible, actividades, descansos, evaluación, notas y próximos repasos.
+- **Aprendizaje inclusivo:** diseñar para niños, adolescentes y adultos, personas neurodivergentes y neurotípicas; las modalidades visual, auditiva, lectura/escritura y práctica son recursos combinables, no categorías rígidas.
+- **Autonomía:** las sugerencias pueden aceptarse, rechazarse o editarse. Confirmar antes de crear compromisos externos o fechas importantes.
+- **Medición:** valorar comprensión, retención, progreso y utilidad de cada estrategia; no confundir tiempo conectado con aprendizaje.
+- **Simplicidad:** automatizar coordinación cuando sea seguro, explicar por qué se recomienda una estrategia y evitar configuración innecesaria.
+
+### Starmap / Neural Space
+El concepto visual aprobado es un espacio tipo mapa estelar/neural: nodos y conexiones que representan relaciones reales entre materias, temas, conceptos, grabaciones, apuntes, tareas, sesiones y evaluaciones. No debe ser solo decoración. La vista espacial será complementaria; las acciones cotidianas seguirán siendo accesibles mediante navegación convencional, clara y rápida. El rediseño debe abarcar todas las pestañas, móvil y escritorio, no solo Inicio.
+
+### Integración con el sistema existente: criterio obligatorio
+Antes de crear un módulo nuevo, inventariar y reutilizar los flujos existentes de estudio, cuestionarios, agenda, tareas, biblioteca, grabaciones, transcripción, sincronización y administración. Construir un mapa de capacidades actuales → brechas → integración necesaria → pruebas. No duplicar motores ni reemplazar funciones estables sin demostrar una ventaja y una ruta de migración segura.
+
+Flujo objetivo de extremo a extremo:
+1. La persona indica materia/objetivo o aporta material.
+2. MSB relaciona material, tareas, fechas y tiempo disponible.
+3. Propone un plan de sesión con metodologías combinables y bloques ajustables.
+4. Acompaña con explicación, práctica y evaluación.
+5. Registra resultados y conserva el punto de continuidad.
+6. Programa repasos y actualiza el plan académico con autorización cuando corresponda.
+
+### Calidad de audio y captura inteligente aprobadas
+Mejorar captura con capacidades disponibles del dispositivo/navegador (supresión de ruido, cancelación de eco y control automático de ganancia cuando sean compatibles), advertencias de calidad y recomendaciones de ubicación/distancia. Después de transcribir, clasificar y proponer destino automáticamente: apuntes/conceptos/repasos para estudio; tareas/fechas para organización. No prometer recuperar voz que nunca se capturó claramente. Las acciones con consecuencias (crear tareas, fechas o recordatorios) deben tener confirmación ligera.
+
+### Fichas para preservar nuevas ideas
+Toda idea nueva se registra con: problema, resultado esperado, pilar afectado, conexiones con funciones existentes, comportamiento, prioridad, dependencias y pruebas de aceptación. Clasificación inicial:
+- Aprendizaje.
+- Concentración y continuidad.
+- Organización del tiempo.
+- Memoria y conocimiento.
+- Inteligencia adaptativa.
+- Experiencia Starmap.
+
+Una idea puede pertenecer a varios pilares; no forzar una sola categoría.
+
+### Plan de encaje y finalización
+Mantener estrictamente el orden oficial de las siete etapas. La visión integral es el criterio de producto, no permiso para saltar los bloqueos de calidad.
+1. **Etapa 1 — Integridad y recuperación:** completar backup real cifrado, verificación de artefacto/checksums, estrategia de Auth y restauración aislada integral. Los secretos pendientes requieren intervención privada del propietario; nunca pedirlos en chat. Puntuación registrada: 6.0/10, no cambiar sin evidencia.
+2. **Etapa 2 — Seguridad:** revalidar Auth, aislamiento, RLS, Storage, secretos, operaciones privilegiadas y configuración de producción.
+3. **Etapa 3 — Estabilidad funcional:** inventariar funciones actuales y probar recorridos completos entre grabación, estudio, tareas, agenda, biblioteca, sincronización y recuperación; resolver fallos antes de sumar complejidad.
+4. **Etapa 4 — Experiencia de usuario:** aplicar Neural Space/Starmap a todas las secciones, accesibilidad, responsividad y guía interactiva sin alterar la funcionalidad estable.
+5. **Etapa 5 — Inteligencia artificial:** integrar clasificación automática de capturas, tutor, metodologías combinables, planificación de sesiones y adaptación basada en resultados.
+6. **Etapa 6 — Rendimiento y PWA:** medir impacto del rediseño y la IA en carga, memoria, caché, offline y móvil.
+7. **Etapa 7 — Auditoría final:** pruebas de regresión y aceptación de los flujos integrales; cada etapa debe alcanzar al menos 9/10 antes de considerar APK.
+
+### Criterios de aceptación del sistema integral
+- Una sesión puede iniciarse desde una materia, tarea, calendario o material sin perder el contexto.
+- Un plan combina metodologías apropiadas y permite editarlas, pausarlas y reanudarlas.
+- Una distracción o interrupción no pierde progreso ni obliga a reiniciar.
+- El tutor puede explicar, preguntar, evaluar y ofrecer otra estrategia cuando sea necesario.
+- Los resultados generan repasos y recomendaciones justificadas, no cambios silenciosos de compromisos.
+- Las grabaciones y documentos se clasifican y conectan con su destino, con revisión humana para acciones importantes.
+- El mapa Starmap refleja relaciones reales y cada nodo conduce a la función correspondiente.
+- Las pruebas demuestran aislamiento por cuenta, persistencia, sincronización y funcionamiento en móvil/escritorio.
+
+### Estado de implementación
+Esta sección formaliza la dirección aprobada por el propietario el 2026-12-05. Es una especificación de producto y hoja de ruta; **no afirma que estas nuevas capacidades ya estén implementadas**. La auditoría de código y pruebas debe determinar qué existe, qué puede reutilizarse y qué falta. No se cambia la puntuación de las etapas por aprobar esta visión.
+
+## Registro de sesiones
+
+- 2026-12-05: dirección integral aprobada: combinar organización académica, acompañamiento de estudio e inteligencia adaptativa. Se formaliza multimetodología, concentración con continuidad, inclusión, Starmap como mapa funcional de relaciones y criterios de encaje con las capacidades actuales. Sin cambios de código ni de producción en esta actualización.
