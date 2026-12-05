@@ -293,3 +293,83 @@ Esta sección formaliza la dirección aprobada por el propietario el 2026-12-05.
 ## Registro de sesiones
 
 - 2026-12-05: dirección integral aprobada: combinar organización académica, acompañamiento de estudio e inteligencia adaptativa. Se formaliza multimetodología, concentración con continuidad, inclusión, Starmap como mapa funcional de relaciones y criterios de encaje con las capacidades actuales. Sin cambios de código ni de producción en esta actualización.
+
+
+## Dirección operativa y aclaración de seguridad — 2026-12-05
+
+### Dos protecciones distintas: recuperación y seguridad
+
+No confundir el respaldo/restauración de la etapa 1 con la seguridad de la etapa 2. Se complementan, pero resuelven riesgos diferentes:
+
+- **Recuperación del proyecto (etapa 1):** poder reconstruir el servicio y recuperar la información después de un error, pérdida o incidente. Incluye base de datos, archivos de Storage, configuración necesaria, estrategia de recuperación de Auth, copias cifradas, checksums y ensayo de restauración.
+- **Seguridad de la plataforma/proyecto (etapa 2):** proteger la infraestructura y la operación de MSB: GitHub, Cloudflare, Supabase, despliegues, secretos, configuración, funciones privilegiadas, administración y exposición pública.
+- **Seguridad por cuenta/persona (etapa 2):** impedir que una cuenta acceda o altere información de otra. Incluye autenticación, autorización, RLS, propiedad de filas y archivos, sincronización, recuperación, operaciones administrativas y pruebas negativas entre usuarios.
+
+La etapa 1 no queda completa por tener RLS; la etapa 2 no queda completa por tener backups. Tampoco se debe rehacer lo que ya está verificado: partir de la evidencia existente y comprobar las brechas restantes.
+
+### Dirección única del producto
+
+La definición integral anterior es la autoridad de producto para todas las sesiones y decisiones. MSB será un solo sistema inteligente, no una suma de aplicaciones ni un producto exclusivamente académico. Sus capacidades conectadas incluyen organización personal y académica, aprendizaje, memoria/conocimiento, captura, proyectos/productividad y administración. Los tres motores coordinados (organización, aprendizaje e inteligencia adaptativa) comparten contexto, progreso y continuidad.
+
+La experiencia debe mantener dos formas complementarias de uso:
+- Acciones convencionales, rápidas y claras para quien quiere completar una tarea sin navegar por un mapa.
+- Starmap/Neural Space para explorar y comprender relaciones reales entre información, actividades, objetivos y conocimiento.
+
+No se construirá una segunda versión de una función existente sin antes demostrar que la actual no sirve o que integrarla es insuficiente.
+
+### Plan de ejecución obligatorio y concreto
+
+Se conserva el orden oficial de siete etapas. No se adelanta trabajo de una etapa posterior para aparentar progreso ni se cambia la puntuación sin pruebas.
+
+1. **Cerrar etapa 1 — Integridad y recuperación.**
+   - Mantener el flujo de backup cifrado ya implementado; no declararlo operativo hasta configurar los secretos de forma privada y obtener una ejecución real correcta.
+   - Verificar el artefacto, descifrado, checksums y contenido de base de datos y Storage.
+   - Definir y probar por separado la recuperación de identidades/Auth y los elementos de configuración que no están incluidos en el backup actual.
+   - Investigar los dos objetos de Storage sin referencia sin eliminarlos.
+   - Ensayar restauración integral en un proyecto aislado y comprobar datos, archivos, catálogo y aislamiento entre dos cuentas.
+   - Bloqueo externo conocido: los cuatro GitHub Actions secrets requieren intervención privada del propietario desde GitHub; no solicitarlos por chat. Hasta completar la prueba real, etapa 1 sigue en 6.0/10.
+
+2. **Cerrar etapa 2 — Seguridad de plataforma y de cuentas.**
+   - Auditar primero la configuración real de GitHub, Cloudflare y Supabase y el camino de despliegue.
+   - Revalidar Auth, RLS y permisos tabla por tabla; probar explícitamente que la cuenta A no puede leer, modificar, borrar ni recuperar recursos de B.
+   - Verificar Storage privado y propiedad de objetos, URLs firmadas, sincronización al cambiar de cuenta, funciones SECURITY DEFINER, operaciones administrativas y exposición de secretos.
+   - Separar hallazgos confirmados, riesgos potenciales y controles ya satisfechos. No desactivar protecciones ni cambiar producción sin migración y pruebas.
+   - Mantener cualquier control que pueda bloquear al propietario (por ejemplo, MFA) sin cambios no autorizados.
+
+3. **Etapa 3 — Estabilidad funcional e integración.**
+   - Inventariar todas las funciones actuales y clasificarlas como estable, incompleta, defectuosa o pendiente.
+   - Trazar cómo se conectan estudio, cuestionarios, agenda, tareas, biblioteca, grabaciones, transcripción, proyectos, administración, sincronización y recuperación.
+   - Probar recorridos de extremo a extremo y reparar primero los fallos. Reutilizar lo estable; no duplicar módulos.
+   - Construir una matriz capacidad actual → brecha → integración → dependencia → prueba de aceptación.
+
+4. **Etapa 4 — Experiencia de usuario.**
+   - Aplicar una dirección coherente Neural Space a todas las secciones, no solo Inicio; validar escritorio, móvil, accesibilidad y navegación convencional.
+   - Incorporar guía interactiva basada en controles reales y opción para repetirla desde Ayuda.
+
+5. **Etapa 5 — Inteligencia artificial.**
+   - Conectar captura, clasificación, conocimiento, planificación, tutoría, evaluación y adaptación en un ciclo continuo.
+   - Automatizar propuestas seguras y pedir confirmación para compromisos, fechas o cambios importantes.
+   - Medir resultados y utilidad; no presentar capacidades especificadas como implementadas hasta probarlas.
+
+6. **Etapa 6 — Rendimiento y PWA.**
+   - Medir carga, tamaño, memoria, caché, modo sin conexión, instalación y actualización en dispositivos reales.
+   - Evitar que Neural Space o IA degraden la experiencia móvil.
+
+7. **Etapa 7 — Auditoría final.**
+   - Ejecutar regresión completa, pruebas de aislamiento, recuperación, flujos integrales y aceptación móvil/escritorio.
+   - Exigir al menos 9/10 documentado en cada etapa antes de preparar la APK.
+
+### Forma de trabajo y continuidad entre chats
+
+- Esta hoja maestra es la fuente de verdad: toda sesión nueva debe leerla antes de actuar y comprobar el estado actual del repositorio.
+- Al terminar cada sesión, registrar cambios realmente hechos, commits, CI, pruebas, bloqueos, puntuaciones justificadas y siguiente acción exacta.
+- Mantener separadas las etiquetas **implementado**, **verificado**, **pendiente** y **bloqueado por intervención del propietario**.
+- No afirmar que algo funciona por existir código o una prueba estática; indicar qué tipo de prueba lo demuestra.
+- El propietario autoriza mejoras rutinarias y espera que el trabajo avance sin pedir permiso repetidamente. Consultar solo decisiones irreversibles, con costo, riesgo de pérdida de datos, bloqueo de acceso o cambio importante de producto.
+- No preparar APK hasta que la web alcance los umbrales acordados.
+
+### Siguiente acción de ingeniería
+
+Continuar con etapa 1 sin esperar para tareas que no requieren secretos: revisar el alcance exacto de recuperación de Auth/configuración, fortalecer el runbook y preparar una lista reproducible de validación del primer backup. En paralelo, no modificar la etapa 2 ni producción a ciegas: preparar la matriz de controles ya verificados y pruebas faltantes para auditar plataforma y aislamiento por cuenta cuando corresponda.
+
+**Aclaración de estado:** esta actualización ordena el producto y el trabajo. No implementa por sí sola nuevas funciones ni cambia las puntuaciones técnicas.
