@@ -22,3 +22,6 @@ Code commit: 1dca6c7a4a86f3fdccd34e5a1ff3dbaa7aee29b1
 
 Retry disposable two-account E2E after requiring the Supabase local anon/publishable key and emitting only safe PostgREST error code/message.
 Fix commit: fa84d317fb5868b43598e34c6fab7b4c951db3e1
+
+Retry two-account E2E with the actual public schema and RLS policies restored into disposable local Supabase.
+Workflow fix: 285ab712c012ef57cd18a1922ef9146b30c4348e
