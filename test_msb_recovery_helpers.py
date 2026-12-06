@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 VERIFY = ROOT / "scripts" / "verify_msb_storage_manifest.py"
 PREPARE = ROOT / "scripts" / "prepare_msb_restore_test.py"
-RESTORE_WORKFLOW = ROOT / ".github" / "workflows" / "msb-recovery-restore-test.yml"
+RESTORE_WORKFLOW = ROOT / ".github" / "workflows" / "msb-recovery-restore-test.yml"\nRESTORE_STORAGE = ROOT / "scripts" / "restore_msb_storage_test.py"
 
 class RecoveryHelperTests(unittest.TestCase):
     def run_script(self, script, *args):
@@ -22,7 +22,7 @@ class RecoveryHelperTests(unittest.TestCase):
         self.assertIn("actions: read", workflow)
         self.assertIn('default: "47601920095"', workflow)
         self.assertIn('sha256sum --check', workflow)
-        self.assertIn("scripts/verify_msb_storage_manifest.py", workflow)
+        self.assertIn("scripts/verify_msb_storage_manifest.py", workflow)\n        self.assertIn("scripts/restore_msb_storage_test.py", workflow)
         self.assertIn("scripts/prepare_msb_restore_test.py", workflow)
         self.assertIn("msb_restore_test", workflow)
         self.assertIn("Verify restored schema, data and account isolation", workflow)
@@ -91,6 +91,57 @@ class RecoveryHelperTests(unittest.TestCase):
             (storage / "storage-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
             result = self.run_script(VERIFY, root)
             self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_storage_objects_restore_to_disposable_mirror_byte_for_byte(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            backup = root / "backup"
+            storage = backup / "storage"
+            destination = root / "restored"
+            for bucket in ("msb-files", "voice-recordings"):
+                (storage / bucket).mkdir(parents=True)
+            payload = b"synthetic-private-storage-object" * 11
+            (storage / "msb-files" / "nested" / "test.bin").parent.mkdir(parents=True)
+            (storage / "msb-files" / "nested" / "test.bin").write_bytes(payload)
+            manifest = {
+                "bucket_configuration": [
+                    {"name": "msb-files", "public": False},
+                    {"name": "voice-recordings", "public": False},
+                ],
+                "buckets": [
+                    {"name": "msb-files", "object_count": 1, "downloaded_bytes": len(payload),
+                     "objects": [{"path": "nested/test.bin", "size": len(payload)}]},
+                    {"name": "voice-recordings", "object_count": 0, "downloaded_bytes": 0, "objects": []},
+                ],
+            }
+            (storage / "storage-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+            result = self.run_script(RESTORE_STORAGE, backup, destination)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual((destination / "msb-files" / "nested" / "test.bin").read_bytes(), payload)
+            self.assertTrue((destination / "storage-manifest.json").is_file())
+            self.assertIn("1 objects", result.stdout)
+
+    def test_storage_restore_rejects_path_traversal(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            storage = root / "backup" / "storage"
+            for bucket in ("msb-files", "voice-recordings"):
+                (storage / bucket).mkdir(parents=True)
+            manifest = {
+                "bucket_configuration": [
+                    {"name": "msb-files", "public": False},
+                    {"name": "voice-recordings", "public": False},
+                ],
+                "buckets": [
+                    {"name": "msb-files", "object_count": 1, "downloaded_bytes": 1,
+                     "objects": [{"path": "../escape.bin", "size": 1}]},
+                    {"name": "voice-recordings", "object_count": 0, "downloaded_bytes": 0, "objects": []},
+                ],
+            }
+            (storage / "storage-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+            result = self.run_script(RESTORE_STORAGE, root / "backup", root / "restored")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse((root / "escape.bin").exists())
 
     def test_storage_manifest_rejects_public_bucket(self):
         with tempfile.TemporaryDirectory() as tmp:
