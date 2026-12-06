@@ -3,8 +3,9 @@ import { createClient } from "@supabase/supabase-js";
 
 const apiUrl = process.env.API_URL;
 const serviceRoleKey = process.env.SERVICE_ROLE_KEY;
+const anonKey = process.env.ANON_KEY || process.env.PUBLISHABLE_KEY;
 const expectedUsers = Number(process.env.MSB_EXPECTED_AUTH_USERS);
-if (!apiUrl || !serviceRoleKey || !Number.isInteger(expectedUsers) || expectedUsers < 0) {
+if (!apiUrl || !serviceRoleKey || !anonKey || !Number.isInteger(expectedUsers) || expectedUsers < 0) {
   throw new Error("Auth API restore test is missing required local test inputs.");
 }
 
@@ -60,7 +61,7 @@ try {
     if (error || !data?.session?.access_token || !data?.user?.id) {
       throw new Error("Synthetic account could not sign in through GoTrue.");
     }
-    return { user: data.user, db: createClient(apiUrl, process.env.ANON_KEY || process.env.PUBLISHABLE_KEY || "", {
+    return { user: data.user, db: createClient(apiUrl, anonKey, {
       global: { headers: { Authorization: "Bearer " + data.session.access_token } },
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     }) };
@@ -71,7 +72,8 @@ try {
   const marker = "msb-e2e-" + suffix;
   const { data: inserted, error: insertError } = await a.db.from("subjects")
     .insert({ name: marker + "-A" }).select("id,user_id,name").single();
-  if (insertError || inserted?.user_id !== a.user.id) throw new Error("Account A could not create its own isolated subject.");
+  if (insertError) throw new Error("Account A subject insert failed in disposable PostgREST: " + [insertError.code, insertError.message].filter(Boolean).join(" "));
+  if (inserted?.user_id !== a.user.id) throw new Error("Account A subject insert returned an unexpected owner.");
   const { data: visibleToB, error: readError } = await b.db.from("subjects").select("id,user_id,name").eq("id", inserted.id);
   if (readError || (visibleToB || []).length !== 0) throw new Error("RLS exposed account A data to account B.");
   const { data: visibleToA, error: ownReadError } = await a.db.from("subjects").select("id,user_id,name").eq("id", inserted.id);
