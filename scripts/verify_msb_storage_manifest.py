@@ -41,7 +41,7 @@ def main() -> None:
             if not isinstance(raw, str) or not raw:
                 fail(f"{bucket} contains an invalid object path")
             rel = PurePosixPath(raw)
-            if rel.is_absolute() or any(part in ("", ".", "..") for part in rel.parts):
+            if rel.is_absolute() or any(part in ("", ".", "..") for part in raw.split("/")) or any(part in ("", ".", "..") for part in rel.parts):
                 fail(f"{bucket} contains an unsafe object path")
             target = (bucket_root.joinpath(*rel.parts)).resolve()
             if bucket_root not in target.parents:
