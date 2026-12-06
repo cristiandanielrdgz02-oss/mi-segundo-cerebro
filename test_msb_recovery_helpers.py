@@ -9,10 +9,24 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 VERIFY = ROOT / "scripts" / "verify_msb_storage_manifest.py"
 PREPARE = ROOT / "scripts" / "prepare_msb_restore_test.py"
+RESTORE_WORKFLOW = ROOT / ".github" / "workflows" / "msb-recovery-restore-test.yml"
 
 class RecoveryHelperTests(unittest.TestCase):
     def run_script(self, script, *args):
         return subprocess.run([sys.executable, str(script), *map(str, args)], text=True, capture_output=True)
+
+
+    def test_restore_workflow_isolated_and_secret_scoped(self):
+        workflow = RESTORE_WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("image: postgres:17", workflow)
+        self.assertIn("actions: read", workflow)
+        self.assertIn('default: "47601920095"', workflow)
+        self.assertIn('sha256sum --check', workflow)
+        self.assertIn("scripts/verify_msb_storage_manifest.py", workflow)
+        self.assertIn("scripts/prepare_msb_restore_test.py", workflow)
+        self.assertIn("msb_restore_test", workflow)
+        self.assertIn("Verify restored schema, data and account isolation", workflow)
+        self.assertNotIn("MSB_BACKUP_PASSPHRASE: ${{ secrets.MSB_BACKUP_PASSPHRASE }}\n    PGHOST", workflow)
 
     def test_prepare_auth_ids_from_copy_blocks(self):
         with tempfile.TemporaryDirectory() as tmp:
