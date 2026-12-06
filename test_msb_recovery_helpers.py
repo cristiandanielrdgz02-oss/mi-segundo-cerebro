@@ -9,7 +9,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 VERIFY = ROOT / "scripts" / "verify_msb_storage_manifest.py"
 PREPARE = ROOT / "scripts" / "prepare_msb_restore_test.py"
-RESTORE_WORKFLOW = ROOT / ".github" / "workflows" / "msb-recovery-restore-test.yml"\nRESTORE_STORAGE = ROOT / "scripts" / "restore_msb_storage_test.py"
+RESTORE_WORKFLOW = ROOT / ".github" / "workflows" / "msb-recovery-restore-test.yml"
+RESTORE_STORAGE = ROOT / "scripts" / "restore_msb_storage_test.py"
 
 class RecoveryHelperTests(unittest.TestCase):
     def run_script(self, script, *args):
