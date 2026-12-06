@@ -339,7 +339,7 @@ jobs:
             echo "::error::Disposable local Supabase stack failed to start."
             exit 1
           fi
-          supabase status --env --output-format text > "$RUNNER_TEMP/msb-local-supabase-env"
+          supabase status --output env > "$RUNNER_TEMP/msb-local-supabase-env"
           set -a
           source "$RUNNER_TEMP/msb-local-supabase-env"
           set +a
