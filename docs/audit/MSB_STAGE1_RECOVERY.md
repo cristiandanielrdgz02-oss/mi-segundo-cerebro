@@ -263,3 +263,25 @@ Consulta de solo lectura a `information_schema.tables` identificó 27 tablas bas
 - E2E multi-dispositivo y análisis de objetos huérfanos siguen pendientes.
 
 No se alteraron producción, los datos de usuarios, el historial de migraciones ni los objetos históricos de Storage.
+
+
+## Ensayo integral ampliado de recuperación — resultado confirmado 2026-12-06
+
+Ejecución GitHub Actions #9: https://github.com/cristiandanielrdgz02-oss/mi-segundo-cerebro/actions/runs/47611304531
+- Resultado global: **SUCCESS**, 3/3 jobs aprobados.
+- `restore-test`: PostgreSQL 17 desechable restauró 17 tablas públicas, 204 filas, 70 constraints, 27 FKs validadas, 21 políticas RLS y RLS en 17/17 tablas; prueba de aislamiento de dos usuarios sintéticos PASS.
+- `storage-api-restore-test`: restauración vía API local Supabase; bucket `msb-files` 7 objetos y `voice-recordings` 1 objeto; round-trip upload/download y SHA-256 PASS, total 8 objetos / 5.128.956 bytes. Ambos buckets privados.
+- `auth-api-restore-test`: importación de Auth data al Supabase local desechable; conteos restaurados users=10 e identities=10. Endpoint GoTrue settings saludable y `auth.admin.listUsers` devolvió 10 usuarios, coincidiendo con `auth.users`. Log confirmó: “Disposable GoTrue API: healthy; admin listUsers count matches restored auth.users”. No se imprimieron datos de usuarios.
+- CI de calidad del mismo commit: run 47611304446, SUCCESS.
+
+### Alcance y límites
+Esta prueba demuestra que el dump Auth puede importarse en un stack local desechable y que GoTrue puede enumerar las 10 cuentas restauradas. No demuestra login con credenciales reales, validez de contraseñas, emisión/renovación de JWT, sesiones activas, MFA/OAuth/WebAuthn ni equivalencia total de configuración del proyecto productivo. Tampoco sustituye una restauración de catálogo completo en un proyecto Supabase limpio.
+
+### Estado revisado
+- Inventario migraciones remoto/local: 15/15 coincidencias.
+- PostgreSQL aislado: PASS.
+- Storage filesystem y Storage API round-trip: PASS.
+- Auth import + GoTrue listUsers: PASS con 10/10 usuarios y 10/10 identidades en la importación.
+- Pendiente para cerrar etapa 1 >=9/10: restauración integral de plataforma/catálogo en destino Supabase-compatible limpio; E2E autenticada de dos cuentas/dispositivos (incluyendo login, sesiones y sincronización); revisar referencias de los dos objetos históricos sin borrarlos; repetir la recuperación con un backup reciente para demostrar reproducibilidad.
+
+**Puntuación de etapa 1: 8.5/10 provisional.** Se eleva desde 8.0 por evidencia de importación Auth en Supabase local y lectura por GoTrue. No se declara 9/10 hasta completar las pruebas E2E y de reconstrucción limpia restantes. No hubo escrituras ni eliminaciones en producción.
