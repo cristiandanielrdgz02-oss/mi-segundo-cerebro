@@ -427,6 +427,13 @@ jobs:
               echo "::error::Auth data import into disposable Supabase failed; SQL values are withheld."
               exit 1
             }
+          # Load the real MSB public tables and RLS policies into this disposable stack.
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$backup/database/schema.sql" \
+            >"$RUNNER_TEMP/msb-public-schema-import.log" 2>&1 || {
+              echo "::error::MSB public schema import into disposable Supabase failed; SQL values are withheld."
+              exit 1
+            }
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -c "NOTIFY pgrst, 'reload schema';" >/dev/null
           counts="$(psql "$DB_URL" -v ON_ERROR_STOP=1 -Atc \
             "select (select count(*) from auth.users)::text || ':' || (select count(*) from auth.identities)::text")"
           expected_users="${counts%%:*}"
