@@ -34,7 +34,7 @@ class RecoveryHelperTests(unittest.TestCase):
             sql = output.read_text(encoding="utf-8")
             self.assertIn("11111111-1111-4111-8111-111111111111", sql)
             self.assertIn("22222222-2222-4222-8222-222222222222", sql)
-            self.assertIn("33333333-3333-4333-8333-333333333333", sql)
+            self.assertNotIn("33333333-3333-4333-8333-333333333333", sql)
 
     def test_storage_manifest_and_files(self):
         with tempfile.TemporaryDirectory() as tmp:
