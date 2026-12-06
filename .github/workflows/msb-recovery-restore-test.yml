@@ -6,7 +6,7 @@ on:
       artifact_run_id:
         description: "GitHub Actions run ID that created the encrypted backup"
         required: true
-        default: "47601920095"
+        default: "47607891698"
         type: string
   push:
     branches:
@@ -29,7 +29,7 @@ jobs:
       PGDATABASE: msb_restore_test
       PGPASSWORD: msb_restore_test_only
       BACKUP_ROOT: msb-recovery
-      ARTIFACT_RUN_ID: ${{ inputs.artifact_run_id || '47601920095' }}
+      ARTIFACT_RUN_ID: ${{ inputs.artifact_run_id || '47607891698' }}
     services:
       postgres:
         image: postgres:17
