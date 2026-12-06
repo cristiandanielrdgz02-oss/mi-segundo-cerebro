@@ -268,3 +268,80 @@ jobs:
           END $$;
           SQL
           echo "MSB isolated PostgreSQL 17 restore and RLS isolation test: PASS"
+
+  storage-api-restore-test:
+    needs: restore-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      actions: read
+      contents: read
+    env:
+      ARTIFACT_RUN_ID: "47607891698"
+      BACKUP_ROOT: msb-recovery
+    steps:
+      - name: Checkout MSB repository
+        uses: actions/checkout@v4
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+
+      - name: Download encrypted backup artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: msb-encrypted-recovery-${{ env.ARTIFACT_RUN_ID }}
+          run-id: ${{ env.ARTIFACT_RUN_ID }}
+          repository: ${{ github.repository }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: downloaded-artifact
+
+      - name: Decrypt and verify Storage backup
+        env:
+          MSB_BACKUP_PASSPHRASE: ${{ secrets.MSB_BACKUP_PASSPHRASE }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          encrypted_file="$(find downloaded-artifact -type f -name '*.gpg' -print -quit)"
+          [[ -n "$encrypted_file" && -s "$encrypted_file" ]]
+          mkdir -p "$RUNNER_TEMP/msb-storage-api-restore"
+          decrypted="$RUNNER_TEMP/msb-storage-api-restore/msb-recovery.tar.gz"
+          printf '%s' "$MSB_BACKUP_PASSPHRASE" |
+            gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+              --output "$decrypted" --decrypt "$encrypted_file"
+          tar -xzf "$decrypted" -C "$RUNNER_TEMP/msb-storage-api-restore"
+          backup="$RUNNER_TEMP/msb-storage-api-restore/$BACKUP_ROOT"
+          (cd "$RUNNER_TEMP/msb-storage-api-restore" && sha256sum --check "$BACKUP_ROOT/SHA256SUMS")
+          python3 scripts/verify_msb_storage_manifest.py "$backup"
+          python3 scripts/restore_msb_storage_test.py \
+            "$backup" "$RUNNER_TEMP/msb-storage-api-restore/mirror"
+          unset MSB_BACKUP_PASSPHRASE
+
+      - name: Install Supabase JS client
+        run: npm install --no-save --no-package-lock @supabase/supabase-js@2
+
+      - name: Restore through a disposable local Supabase Storage API
+        shell: bash
+        run: |
+          set -euo pipefail
+          stack_dir="$RUNNER_TEMP/msb-local-supabase-storage"
+          mkdir -p "$stack_dir"
+          cleanup() {
+            cd "$stack_dir"
+            supabase stop >/dev/null 2>&1 || true
+            rm -f "$RUNNER_TEMP/msb-local-supabase-env"
+          }
+          trap cleanup EXIT
+          cd "$stack_dir"
+          supabase init >/dev/null
+          if ! supabase start --exclude studio,mail,analytics,pooler,functions,realtime >"$RUNNER_TEMP/msb-supabase-start.log" 2>&1; then
+            echo "::error::Disposable local Supabase stack failed to start."
+            exit 1
+          fi
+          supabase status --env --output-format text > "$RUNNER_TEMP/msb-local-supabase-env"
+          set -a
+          source "$RUNNER_TEMP/msb-local-supabase-env"
+          set +a
+          node "$GITHUB_WORKSPACE/scripts/restore_msb_storage_api_test.mjs" \
+            "$RUNNER_TEMP/msb-storage-api-restore/mirror"
