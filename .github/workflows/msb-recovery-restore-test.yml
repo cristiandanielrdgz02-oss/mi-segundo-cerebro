@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      MSB_BACKUP_PASSPHRASE: \${{ secrets.MSB_BACKUP_PASSPHRASE }}
+      MSB_BACKUP_PASSPHRASE: ${{ secrets.MSB_BACKUP_PASSPHRASE }}
       PGHOST: 127.0.0.1
       PGPORT: "5432"
       PGUSER: postgres
@@ -47,7 +47,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]
-          [[ "\${{ inputs.artifact_run_id }}" =~ ^[0-9]+$ ]]
+          [[ "${{ inputs.artifact_run_id }}" =~ ^[0-9]+$ ]]
           if [[ -z "\${MSB_BACKUP_PASSPHRASE:-}" || \${#MSB_BACKUP_PASSPHRASE} -lt 24 || "$MSB_BACKUP_PASSPHRASE" == *$'\n'* ]]; then
             echo "::error::MSB_BACKUP_PASSPHRASE is missing or invalid."
             exit 1
@@ -56,10 +56,10 @@ jobs:
       - name: Download encrypted backup artifact
         uses: actions/download-artifact@v4
         with:
-          name: msb-encrypted-recovery-\${{ inputs.artifact_run_id }}
-          run-id: \${{ inputs.artifact_run_id }}
-          repository: \${{ github.repository }}
-          github-token: \${{ secrets.GITHUB_TOKEN }}
+          name: msb-encrypted-recovery-${{ inputs.artifact_run_id }}
+          run-id: ${{ inputs.artifact_run_id }}
+          repository: ${{ github.repository }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           path: downloaded-artifact
 
       - name: Install PostgreSQL client and Python
