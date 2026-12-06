@@ -446,3 +446,15 @@ Nueva ampliación de Auth:
 - Ejecución lanzada: run 47610254461. No declarar recuperación Auth completa hasta que el job termine en success y se inspeccione el resultado.
 
 Estado actual de etapa 1: **8.0/10 provisional**. La prueba de Storage API ya pasó (run 47608803184); el inventario de migraciones está reconciliado; la prueba Auth/GoTrue, el destino Supabase limpio, E2E multi-dispositivo y la investigación de objetos residuales siguen pendientes de evidencia.
+
+
+### Resultado confirmado del ensayo Auth + recuperación — 2026-12-06
+
+- Run #9: https://github.com/cristiandanielrdgz02-oss/mi-segundo-cerebro/actions/runs/47611304531 — **SUCCESS**, 3/3 jobs.
+- PostgreSQL 17 aislado: restauración y aislamiento RLS PASS.
+- Storage API local: round-trip de 8 objetos / 5.128.956 bytes con SHA-256 PASS; buckets privados.
+- Auth: 10 usuarios y 10 identidades importados; GoTrue saludable y `admin.listUsers` devolvió 10/10 usuarios coincidentes.
+- CI calidad del mismo commit: run 47611304446 — SUCCESS.
+- Límites: aún no se ha demostrado login con contraseñas reales, sesiones/JWT, MFA/OAuth/WebAuthn ni reconstrucción total de un proyecto Supabase limpio.
+
+**Etapa 1: 8.5/10 provisional.** Próximos bloqueadores: E2E realista con dos cuentas/dispositivos en entorno aislado, restauración y comparación de catálogo/plataforma en Supabase limpio, investigación no destructiva de los dos objetos históricos sin referencia y repetición de recuperación desde un backup nuevo. No iniciar APK hasta alcanzar el umbral acordado.
