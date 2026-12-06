@@ -42,6 +42,10 @@ jobs:
         run: node test_msb_recovery_backup.mjs
       - name: Check Storage backup script syntax
         run: node --check scripts/backup_supabase_storage.mjs
+      - name: Check recovery verification helpers syntax
+        run: python3 -m py_compile scripts/verify_msb_storage_manifest.py scripts/prepare_msb_restore_test.py test_msb_recovery_helpers.py
+      - name: Test recovery verification helpers
+        run: python3 test_msb_recovery_helpers.py
 
   schema-restore-smoke:
     runs-on: ubuntu-latest
