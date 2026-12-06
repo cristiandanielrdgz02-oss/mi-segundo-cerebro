@@ -23,7 +23,8 @@ class RecoveryHelperTests(unittest.TestCase):
         self.assertIn("actions: read", workflow)
         self.assertIn('default: "47601920095"', workflow)
         self.assertIn('sha256sum --check', workflow)
-        self.assertIn("scripts/verify_msb_storage_manifest.py", workflow)\n        self.assertIn("scripts/restore_msb_storage_test.py", workflow)
+        self.assertIn("scripts/verify_msb_storage_manifest.py", workflow)
+        self.assertIn("scripts/restore_msb_storage_test.py", workflow)
         self.assertIn("scripts/prepare_msb_restore_test.py", workflow)
         self.assertIn("msb_restore_test", workflow)
         self.assertIn("Verify restored schema, data and account isolation", workflow)
@@ -57,10 +58,10 @@ class RecoveryHelperTests(unittest.TestCase):
             data = root / "data.sql"
             output = root / "auth-ids.sql"
             data.write_text(
-                'COPY "public"."profiles" (id, display_name) FROM stdin;\\n'
-                '\\.\\n'
-                'COPY public.subjects (id, user_id, name) FROM stdin;\\n'
-                '\\.\\n',
+                'COPY "public"."profiles" (id, display_name) FROM stdin;\n'
+                '\\.\n'
+                'COPY public.subjects (id, user_id, name) FROM stdin;\n'
+                '\\.\n',
                 encoding="utf-8",
             )
             result = self.run_script(PREPARE, data, output)
