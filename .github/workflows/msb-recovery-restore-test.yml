@@ -100,8 +100,11 @@ jobs:
         run: |
           set -euo pipefail
           backup="$RUNNER_TEMP/msb-recovery-restore/$BACKUP_ROOT"
-          cd "$RUNNER_TEMP/msb-recovery-restore"
-          sha256sum --check "$BACKUP_ROOT/SHA256SUMS"
+          if grep -q '  msb-recovery/' "$backup/SHA256SUMS"; then
+            (cd "$RUNNER_TEMP/msb-recovery-restore" && sha256sum --check "$BACKUP_ROOT/SHA256SUMS")
+          else
+            (cd "$backup" && sha256sum --check SHA256SUMS)
+          fi
           test -s "$BACKUP_ROOT/database/roles.sql"
           test -s "$BACKUP_ROOT/database/schema.sql"
           test -s "$BACKUP_ROOT/database/data.sql"
