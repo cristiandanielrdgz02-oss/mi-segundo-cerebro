@@ -197,3 +197,27 @@ Usar el runner gratuito de GitHub Actions para ejecutar el validador estático; 
 5. Investigar los dos objetos históricos sin referencia sin eliminarlos.
 
 **Puntuación actual de etapa 1: 7.0/10.** Sube desde 6.0 por la recuperación real comprobada del artifact, PostgreSQL y los 8 binarios; no alcanza 9.0 porque Auth integral, Storage API real, destino Supabase-compatible y E2E multi-dispositivo siguen pendientes.
+
+## Ampliación de recuperación Auth — 2026-12-06
+
+### Nuevo backup cifrado
+- Backup run: 47607891698, success: https://github.com/cristiandanielrdgz02-oss/mi-segundo-cerebro/actions/runs/47607891698
+- Artifact: 15970146260, 4.726.864 bytes, retención hasta 2027-03-06.
+- El backup ahora añade database/auth-data.sql mediante Supabase CLI 3.5.0 con --schema auth --data-only --use-copy. El archivo queda dentro del tar cifrado AES-256 y dentro de SHA256SUMS; no se publica como artifact independiente.
+- Probe de exportación: run 47607531132, success. El flujo de datos se pasó directamente por un contador; se verificaron auth.users=10 y auth.identities=10 sin imprimir filas, correos, hashes ni tokens.
+
+### Ensayo de recuperación con Auth incluido
+- Restore run: 47607989765, success: https://github.com/cristiandanielrdgz02-oss/mi-segundo-cerebro/actions/runs/47607989765
+- El nuevo artifact se descifró y pasó SHA256SUMS.
+- Los 8 objetos privados (5.128.956 bytes) se restauraron al espejo temporal y pasaron SHA-256 byte por byte.
+- Los datos de auth.users (10) y auth.identities (10) se copiaron a tablas temporales de texto en una segunda base PostgreSQL 17 desechable. Se aplicó una FK de identities.user_id a users.id y la comprobación de conteos/relaciones terminó PASS.
+- El esquema público siguió restaurando 17 tablas, 204 filas, 70 constraints, 27 FKs validadas, 21 políticas públicas y RLS en 17/17 tablas. La prueba de aislamiento entre dos usuarios terminó PASS.
+- CI de calidad asociado: run 47607989718, success.
+
+### Límite explícito de esta prueba Auth
+El dump cifrado ya contiene los datos del schema auth y se verificó la exportación de usuarios e identidades. La restauración automatizada de esta ejecución sólo reconstruye users e identities en tablas de texto desechables; **no** arranca GoTrue ni restaura/verifica el esquema Auth completo, sesiones, refresh tokens, MFA, WebAuthn, OAuth, contraseñas mediante login ni emisión/renovación de JWT. No afirmar que la autenticación completa quedó restaurada.
+
+### Siguiente prueba en curso
+Se añadió un segundo job al workflow de recuperación para arrancar un Supabase local desechable, recrear los dos buckets privados y subir/descargar cada objeto mediante Storage API, verificando SHA-256 de ida y vuelta. Run en curso: 47608194700. Su resultado debe revisarse antes de elevar la puntuación.
+
+**Puntuación provisional de etapa 1: 7.5/10.** Mejora por incorporar Auth al backup cifrado y probar la recuperación de users/identities con integridad referencial. Storage API real y Auth/GoTrue completo siguen pendientes.
