@@ -73,11 +73,11 @@ class RecoveryHelperTests(unittest.TestCase):
             source = root / "auth-data.sql"
             output = root / "auth-restore.sql"
             source.write_text(
-                "COPY auth.users (id, email, encrypted_password) FROM stdin;\\n"
-                "11111111-1111-4111-8111-111111111111\\tprivate@example.invalid\\thash-secret\\n"
-                "\\\\.\\n"
-                "COPY auth.identities (id, user_id, provider) FROM stdin;\\n"
-                "22222222-2222-4222-8222-222222222222\\t11111111-1111-4111-8111-111111111111\\temail\\n"
+                "COPY auth.users (id, email, encrypted_password) FROM stdin;\n"
+                "11111111-1111-4111-8111-111111111111\tprivate@example.invalid\thash-secret\n"
+                "\\.\n"
+                "COPY auth.identities (id, user_id, provider) FROM stdin;\n"
+                "22222222-2222-4222-8222-222222222222\t11111111-1111-4111-8111-111111111111\temail\n"
                 "\\\\.\\n",
                 encoding="utf-8",
             )
@@ -97,9 +97,9 @@ class RecoveryHelperTests(unittest.TestCase):
             source = root / "auth-data.sql"
             output = root / "auth-restore.sql"
             source.write_text(
-                "COPY auth.users (id) FROM stdin;\\n"
-                "11111111-1111-4111-8111-111111111111\\n"
-                "\\\\.\\n",
+                "COPY auth.users (id) FROM stdin;\n"
+                "11111111-1111-4111-8111-111111111111\n"
+                "\\.\n",
                 encoding="utf-8",
             )
             result = self.run_script(RESTORE_AUTH, source, output)
