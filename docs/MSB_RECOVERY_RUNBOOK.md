@@ -114,3 +114,33 @@ El workflow usa `supabase db dump --remote=<postgresql-url>` en lugar de `--db-u
 - Estos intentos no produjeron un artifact de respaldo. No considerar operativo hasta que la ejecución complete exportación de roles/esquema/datos, Storage, checksums, cifrado y carga del artifact.
 
 Referencias oficiales para el formato y modos de conexión: https://supabase.com/docs/guides/database/connecting-to-postgres y https://supabase.com/kb/troubleshooting/tenant-or-user-not-found.
+## Prueba de restauración del artefacto cifrado — implementación — 2026-12-06
+
+### Artefacto disponible
+- Ejecución de respaldo #3: run ID `47601920095`; artifact ID `15968255530`; nombre `msb-encrypted-recovery-47601920095`; tamaño 4,720,831 bytes; SHA-256 del ZIP registrado por GitHub: `b51180d8cff0cfdf58033d9ade1fa6abcec975a917af1f2682b6ce78387209a4`; expiración reportada por GitHub: 2027-03-06.
+- El ZIP externo contiene `msb-recovery.tar.gz.gpg`. El artefacto fue descargado e inspeccionado a nivel ZIP; el contenido GPG todavía debe descifrarse y restaurarse en la nueva prueba.
+- Importante: la ejecución #3 se generó con una versión anterior del workflow, que no ejecutaba una auto-verificación de descifrado antes de subir el artifact. No afirmar que #3 ya pasó SHA-256 o restauración; la nueva workflow hará esas pruebas sobre el artifact real.
+
+### Nueva prueba aislada
+- Creado `.github/workflows/msb-recovery-restore-test.yml`, disparo manual, con Postgres 17 desechable como service. Valor por defecto de `artifact_run_id`: `47601920095`.
+- La workflow descarga el artifact del run elegido, descifra con el secreto `MSB_BACKUP_PASSPHRASE` dentro de GitHub Actions, comprueba gzip/tar y `SHA256SUMS`, valida archivos de Storage contra `storage/storage-manifest.json` (rutas seguras, archivos presentes, tamaños, conteos y buckets privados), y restaura roles/esquema/datos públicos en una instancia temporal.
+- El ensayo crea únicamente stubs de `auth.users(id)` a partir de UUID presentes en los datos públicos, para satisfacer las claves foráneas. No exporta ni restaura contraseñas, emails, identities, MFA, sesiones ni configuración de proveedores Auth.
+- Verificaciones previstas: 17 tablas públicas, 70 restricciones, 27 claves foráneas validadas, 21 políticas públicas, RLS en las 17 tablas y una prueba RLS con dos usuarios sintéticos para demostrar que B no ve datos insertados por A.
+- Los binarios de los buckets se verifican por existencia e integridad en el runner temporal. No se re-suben a un Storage de ensayo; tampoco se crea un proyecto Supabase nuevo ni un recurso de pago.
+- La prueba es deliberadamente no destructiva: no se conecta a la base productiva para restaurar, no escribe ni elimina objetos del Storage productivo.
+
+### Helpers y controles
+- `scripts/verify_msb_storage_manifest.py`: valida la configuración privada, los dos buckets esperados, rutas sin traversal, correspondencia exacta de archivos, tamaños y bytes totales.
+- `scripts/prepare_msb_restore_test.py`: extrae únicamente UUID de columnas `user_id` y `profiles.id` de bloques COPY para crear IDs Auth ficticios en el PostgreSQL temporal; no extrae PII ni credenciales.
+- `test_msb_recovery_helpers.py` cubre las rutas correctas de manifiesto, rechazo de buckets públicos y extracción de IDs. CI incluye sintaxis Python y pruebas de helpers.
+- Corregido el checksum: los artefactos anteriores escribían rutas `msb-recovery/...`; la nueva verificación se ejecuta desde el directorio padre. Las copias futuras ahora generan `SHA256SUMS` relativo a la raíz del backup y verifican el archivo `storage-manifest.json` correcto.
+- Puntuación de etapa 1 permanece en 6.0/10 hasta que la prueba manual de restauración aislada finalice correctamente y se cierre la brecha de recuperación de Auth/configuración.
+
+### Cómo ejecutar la prueba
+1. En GitHub abre Actions → `MSB encrypted recovery restore test` (no el workflow de backup).
+2. Pulsa `Run workflow`; conserva `artifact_run_id` como `47601920095` para probar la copia #3.
+3. Confirma `Run workflow`. La prueba no requiere modificar secretos ni escribir la frase en la pantalla; el runner lee `MSB_BACKUP_PASSPHRASE` como secreto.
+4. Revisa que cada paso termine en verde, sobre todo `Decrypt the selected backup`, `Verify checksums and private Storage files`, `Restore public schema and data into disposable PostgreSQL 17` y `Verify restored schema, data and account isolation`.
+5. Si falla, abrir el primer paso rojo y revisar el mensaje sin publicar registros que puedan contener información privada.
+
+**Límite de alcance:** incluso si esta prueba pasa, acredita recuperación del dump de roles/esquema/datos públicos y la integridad de los archivos de Storage, no una restauración completa de Auth ni una recuperación de un proyecto Supabase íntegro. La estrategia Auth sigue pendiente.
