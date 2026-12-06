@@ -13,3 +13,6 @@ Retry Storage API round-trip after correcting SHA256SUMS working directory.
 Retry local Supabase Storage API restore using the supported `supabase status --output env` syntax.
 
 Auth restore via disposable GoTrue API verification
+
+Retry Auth API restore after exporting the restored user count into the current shell.
+Workflow fix: a257b9aadb3c45680ba3f1403a37ec96b49b981d
