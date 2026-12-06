@@ -97,3 +97,20 @@ Se revisó la documentación oficial actual de Supabase. La brecha de Auth tiene
 5. Solo después de un ensayo correcto, decidir si se incorpora un archivo Auth cifrado al workflow o si se adopta otro procedimiento oficial compatible.
 
 **Estado:** investigación documental completada; exportación/restauración real de Auth aún no ejecutada. No se han consultado ni exportado datos personales de usuarios, no se han tocado credenciales y no se ha modificado producción.
+### Conexión PostgreSQL de GitHub Actions — ajuste operativo
+
+Para el runner IPv4 de GitHub Actions, usar la cadena **Shared Pooler / Session pooler**, obtenida desde Connect en el Dashboard. Debe ser el URI completo generado por Supabase, con host `*.pooler.supabase.com`, puerto `5432`, base `postgres` y usuario `postgres.<PROJECT_REF>`. Sustituir únicamente `[YOUR-DATABASE-PASSWORD]` por la contraseña PostgreSQL y codificar los caracteres reservados conforme a RFC 3986. No construir manualmente host, usuario ni puerto. No usar conexión directa (`db.<project-ref>.supabase.co`) ni copiar solamente parámetros separados.
+
+El puerto `5432` de Shared Pooler corresponde al modo sesión y admite IPv4; el puerto `6543` corresponde al modo transacción. Para este workflow de dump se utiliza Session pooler. La URI nunca debe mostrarse en logs ni enviarse por chat.
+
+El workflow usa `supabase db dump --remote=<postgresql-url>` en lugar de `--db-url`, porque la CLI v3 marca `--db-url` como obsoleto y lo elimina en v4. El valor completo se mantiene en el secreto `MSB_BACKUP_DB_URL`.
+
+### Diagnóstico de intentos iniciales
+
+- La primera ejecución falló en `Validate required secrets` porque `MSB_BACKUP_PASSPHRASE` no alcanzaba 24 caracteres o contenía un salto de línea. Se corrigió al guardar una frase de cifrado más larga; no incluir su valor en el registro.
+- Un intento posterior utilizó conexión directa IPv6 y falló por `Network is unreachable` desde el runner.
+- Otro intento alcanzó el Shared Pooler por puerto `6543`, pero autenticó como usuario `postgres` sin el sufijo de proyecto y recibió rechazo de contraseña. El URI correcto de Shared Pooler debe contener `postgres.<PROJECT_REF>`.
+- Un intento adicional devolvió `failed to parse connection string`; revisar que el secreto contenga el URI completo de Supabase en una sola línea, no los parámetros separados ni un texto parcialmente copiado.
+- Estos intentos no produjeron un artifact de respaldo. No considerar operativo hasta que la ejecución complete exportación de roles/esquema/datos, Storage, checksums, cifrado y carga del artifact.
+
+Referencias oficiales para el formato y modos de conexión: https://supabase.com/docs/guides/database/connecting-to-postgres y https://supabase.com/kb/troubleshooting/tenant-or-user-not-found.
