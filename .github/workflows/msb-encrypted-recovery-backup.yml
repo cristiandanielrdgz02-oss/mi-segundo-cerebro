@@ -66,6 +66,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          python3 scripts/verify_msb_storage_manifest.py "$BACKUP_ROOT"
           printf 'MSB encrypted recovery backup\nCreated UTC: %s\nProject ref: wgkduvgciqzbvsvwxbvo\n' "$(date -u +%FT%TZ)" > "$BACKUP_ROOT/README.txt"
           (cd "$BACKUP_ROOT" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
           tar -czf msb-recovery.tar.gz "$BACKUP_ROOT"
