@@ -12,6 +12,7 @@ assert.match(workflow, /--cipher-algo AES256/);
 assert.match(workflow, /passphrase-fd 0/);
 assert.match(workflow, /sha256sum --check/);
 assert.match(workflow, /storage\/storage-manifest\.json/);
+assert.match(workflow, /python3 scripts\/verify_msb_storage_manifest\.py "\$BACKUP_ROOT"/);
 assert.doesNotMatch(workflow, /storage\/metadata\.json/);
 assert.match(workflow, /cd "\$BACKUP_ROOT" && find \./);
 assert.match(workflow, /30000000/);
