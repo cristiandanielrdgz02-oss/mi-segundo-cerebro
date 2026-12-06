@@ -48,7 +48,7 @@ jobs:
           set -euo pipefail
           [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]
           [[ "${{ inputs.artifact_run_id }}" =~ ^[0-9]+$ ]]
-          if [[ -z "\${MSB_BACKUP_PASSPHRASE:-}" || \${#MSB_BACKUP_PASSPHRASE} -lt 24 || "$MSB_BACKUP_PASSPHRASE" == *$'\n'* ]]; then
+          if [[ -z "${MSB_BACKUP_PASSPHRASE:-}" || ${#MSB_BACKUP_PASSPHRASE} -lt 24 || "$MSB_BACKUP_PASSPHRASE" == *$'\n'* ]]; then
             echo "::error::MSB_BACKUP_PASSPHRASE is missing or invalid."
             exit 1
           fi
