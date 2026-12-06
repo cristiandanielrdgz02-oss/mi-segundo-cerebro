@@ -162,3 +162,38 @@ Usar el runner gratuito de GitHub Actions para ejecutar el validador estático; 
 - GitHub Actions run #408 (commit `aa689a317935ef2a91a37723d8d440b53fa5c048`): repetición completa; 13 controles aprobados.
 - Cloudflare Pages producción: deployment `044f9e32-b5fd-4b17-9266-634f82c3d374`, commit `aa689a317935ef2a91a37723d8d440b53fa5c048`, etapa deploy finalizada con estado `success`.
 - No se aplicó el SQL de snapshot a producción. No se creó infraestructura ni se incurrió en costos adicionales.
+
+## Ensayo real de recuperación del artifact cifrado — 2026-12-06 (verificado)
+
+### Evidencia de GitHub Actions
+- Artifact de respaldo probado: run 47601920095, artifact 15968255530, nombre msb-encrypted-recovery-47601920095.
+- Ensayo de restauración: run 47607288705, conclusión success: https://github.com/cristiandanielrdgz02-oss/mi-segundo-cerebro/actions/runs/47607288705
+- CI de calidad posterior: run 47607288722, conclusión success: https://github.com/cristiandanielrdgz02-oss/mi-segundo-cerebro/actions/runs/47607288722
+- El runner descifró el artifact, abrió gzip/tar y validó SHA256SUMS.
+- Verificador de Storage: **8 objetos, 5.128.956 bytes**, ambos buckets registrados como privados.
+- Nuevo paso Restore private Storage objects into disposable filesystem mirror: copió los 8 objetos a un destino temporal independiente y verificó tamaño y SHA-256 origen/destino byte por byte. Resultado: Disposable Storage filesystem restore: PASS.
+- PostgreSQL 17 desechable: restauradas 17 tablas y 204 filas; comprobados 70 constraints, 27 claves foráneas validadas, 21 políticas públicas y RLS en las 17 tablas.
+- La prueba sintética de aislamiento entre dos identidades pasó: el usuario B no pudo leer el registro creado por A.
+- El job completo terminó success; el contenedor y la red temporales se eliminaron al finalizar.
+
+### Código y pruebas añadidos
+- scripts/restore_msb_storage_test.py: restauración de los binarios en un espejo de filesystem temporal; valida buckets privados, rutas seguras, conteos, tamaños y SHA-256 byte por byte.
+- test_msb_recovery_helpers.py: casos de restauración correcta y rechazo de path traversal.
+- .github/workflows/msb-recovery-restore-test.yml: ejecuta el paso de restauración temporal de Storage antes de la restauración PostgreSQL.
+- .github/workflows/msb-production-quality.yml: incluye compilación Python y pruebas unitarias del helper nuevo.
+- La suite de calidad completa y el ensayo real de recuperación terminaron correctamente en los runs indicados.
+
+### Alcance demostrado y límites restantes
+- **Demostrado:** recuperación del artifact cifrado real, checksum, extracción, recuperación de binarios desde el archive a un destino temporal independiente, restauración del esquema/datos públicos en PostgreSQL 17 y prueba RLS sintética.
+- **No demostrado todavía:** re-subida de objetos a un servicio Supabase Storage real de ensayo; restauración integral del proyecto Supabase administrado; usuarios/contraseñas/hashes/identities/MFA/sesiones/proveedores Auth; secretos, OAuth/SMTP, Edge Functions y configuración de plataforma.
+- El ensayo usa stubs sintéticos de auth.users(id) para satisfacer referencias públicas; no contiene ni restaura identidades reales.
+- No se modificó la base de datos productiva, no se escribieron ni borraron objetos de Storage productivo y no se publicaron rutas privadas.
+
+### Bloqueadores que siguen abiertos
+1. Diseñar y ejecutar un ensayo aislado de recuperación de Auth e identidades, con protección de PII y hashes.
+2. Validar la re-subida de binarios a un Storage API de ensayo y la correspondencia de metadatos/rutas.
+3. Comparar el catálogo restaurado en un destino Supabase-compatible limpio, incluyendo roles, ACL, extensiones, triggers y políticas de Storage.
+4. Ejecutar E2E autenticada multi-dispositivo para sincronización, conflictos, cambio de cuenta, archivos y tombstones.
+5. Investigar los dos objetos históricos sin referencia sin eliminarlos.
+
+**Puntuación actual de etapa 1: 7.0/10.** Sube desde 6.0 por la recuperación real comprobada del artifact, PostgreSQL y los 8 binarios; no alcanza 9.0 porque Auth integral, Storage API real, destino Supabase-compatible y E2E multi-dispositivo siguen pendientes.
