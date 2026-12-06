@@ -10,11 +10,11 @@ ROOT = Path(__file__).resolve().parent
 VERIFY = ROOT / "scripts" / "verify_msb_storage_manifest.py"
 PREPARE = ROOT / "scripts" / "prepare_msb_restore_test.py"
 RESTORE_WORKFLOW = ROOT / ".github" / "workflows" / "msb-recovery-restore-test.yml"
-RESTORE_STORAGE = ROOT / "scripts" / "restore_msb_storage_test.py"
+RESTORE_STORAGE = ROOT / "scripts" / "restore_msb_storage_test.py"\nINSPECT_AUTH = ROOT / "scripts" / "inspect_msb_auth_dump.py"\nAUTH_WORKFLOW = ROOT / ".github" / "workflows" / "msb-auth-export-probe.yml"
 
 class RecoveryHelperTests(unittest.TestCase):
     def run_script(self, script, *args):
-        return subprocess.run([sys.executable, str(script), *map(str, args)], text=True, capture_output=True)
+        return subprocess.run([sys.executable, str(script), *map(str, args)], input=kwargs.get("input_text"), text=True, capture_output=True)
 
 
     def test_restore_workflow_isolated_and_secret_scoped(self):
@@ -25,10 +25,41 @@ class RecoveryHelperTests(unittest.TestCase):
         self.assertIn('sha256sum --check', workflow)
         self.assertIn("scripts/verify_msb_storage_manifest.py", workflow)
         self.assertIn("scripts/restore_msb_storage_test.py", workflow)
+        auth_workflow = AUTH_WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("--schema auth --data-only --use-copy", auth_workflow)
+        self.assertIn("scripts/inspect_msb_auth_dump.py", auth_workflow)
+        self.assertNotIn("upload-artifact", auth_workflow)
         self.assertIn("scripts/prepare_msb_restore_test.py", workflow)
         self.assertIn("msb_restore_test", workflow)
         self.assertIn("Verify restored schema, data and account isolation", workflow)
         self.assertNotIn("MSB_BACKUP_PASSPHRASE: ${{ secrets.MSB_BACKUP_PASSPHRASE }}\n    PGHOST", workflow)
+
+    def test_auth_export_probe_counts_without_printing_user_data(self):
+        dump = (
+            "COPY auth.users (id, email, encrypted_password) FROM stdin;\\n"
+            "11111111-1111-4111-8111-111111111111\\tprivate@example.invalid\\thash-secret\\n"
+            "\\\\.\\n"
+            "COPY auth.identities (id, user_id, provider) FROM stdin;\\n"
+            "22222222-2222-4222-8222-222222222222\\t11111111-1111-4111-8111-111111111111\\temail\\n"
+            "33333333-3333-4333-8333-333333333333\\t11111111-1111-4111-8111-111111111111\\tgoogle\\n"
+            "\\\\.\\n"
+        )
+        result = self.run_script(INSPECT_AUTH, input_text=dump)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("auth.users rows=1", result.stdout)
+        self.assertIn("auth.identities rows=2", result.stdout)
+        self.assertNotIn("private@example.invalid", result.stdout)
+        self.assertNotIn("hash-secret", result.stdout)
+
+    def test_auth_export_probe_rejects_missing_identity_table(self):
+        dump = (
+            "COPY auth.users (id) FROM stdin;\\n"
+            "11111111-1111-4111-8111-111111111111\\n"
+            "\\\\.\\n"
+        )
+        result = self.run_script(INSPECT_AUTH, input_text=dump)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("11111111-1111-4111-8111-111111111111", result.stdout)
 
     def test_prepare_auth_ids_from_copy_blocks(self):
         with tempfile.TemporaryDirectory() as tmp:
