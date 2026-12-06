@@ -151,3 +151,25 @@ Referencias oficiales para el formato y modos de conexión: https://supabase.com
 - Los helpers verifican que no haya rutas vacías, absolutas o de traversal, archivos faltantes, archivos no incluidos, conteos/tamaños discrepantes o bucket marcado público.
 - La suite CI `MSB production quality` run 496 terminó en success después de incorporar el test de helpers y el test de contrato del workflow de restauración. Las comprobaciones posteriores al ajuste final siguen ejecutándose en runs 497/498 al momento de registrar esta nota.
 - La workflow manual `MSB encrypted recovery restore test` está activa en GitHub. Aún no se ha iniciado contra el artifact #3; el paso pendiente es dispararla manualmente con el `artifact_run_id` predeterminado `47601920095`.
+## Resultado del primer ensayo real del artifact cifrado — 2026-12-06
+
+- Respaldo probado: GitHub Actions run 47601920095, artifact 15968255530.
+- Ensayo: GitHub Actions run 47607288705, success: https://github.com/cristiandanielrdgz02-oss/mi-segundo-cerebro/actions/runs/47607288705
+- Se descifró el archivo, se abrió el tar/gzip y se validó SHA256SUMS.
+- Los dos buckets privados contienen 8 objetos y 5.128.956 bytes en el artifact. El manifiesto, la presencia de cada archivo, los tamaños y el total de bytes coinciden.
+- Los 8 objetos se copiaron a un espejo de filesystem desechable separado del contenido extraído y se verificaron byte por byte con SHA-256. La prueba terminó PASS.
+- La base pública se restauró en PostgreSQL 17 desechable: 17 tablas, 204 filas, 70 constraints, 27 FKs validadas, 21 políticas públicas y RLS habilitado en las 17 tablas.
+- La prueba sintética de aislamiento entre dos usuarios terminó PASS.
+- El workflow eliminó el contenedor y la red temporales al finalizar. No se conectó para restaurar ni escribió o eliminó datos/objetos de producción.
+
+### Qué queda demostrado y qué no
+El ensayo demuestra que el artifact cifrado real es descifrable y que sus datos públicos y binarios se pueden recuperar a un entorno temporal. La copia de Storage se verificó como espejo de filesystem, no como carga a un Storage API real. Los stubs Auth son UUID sintéticos; no se exportaron ni restauraron usuarios, hashes, identidades, MFA, sesiones o proveedores.
+
+Siguen pendientes:
+1. Probar la carga/restauración de objetos y metadatos en un servicio Supabase Storage aislado.
+2. Ensayar Auth/identidades de forma aislada y segura.
+3. Comparar el catálogo completo contra un destino Supabase-compatible limpio, incluidos roles, ACL, extensiones, triggers y políticas administradas.
+4. Ejecutar E2E autenticada multi-dispositivo para sincronización y borrado sin resurrección.
+5. Investigar los dos objetos históricos sin referencia; no eliminarlos.
+
+La ejecución verde no autoriza una restauración sobre producción ni convierte el artifact temporal de GitHub (retención de 90 días) en archivo permanente. Mantener una copia externa segura de la frase de cifrado y renovar el backup antes de su vencimiento.
