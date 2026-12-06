@@ -16,3 +16,6 @@ Auth restore via disposable GoTrue API verification
 
 Retry Auth API restore after exporting the restored user count into the current shell.
 Workflow fix: a257b9aadb3c45680ba3f1403a37ec96b49b981d
+
+Run extended isolated E2E: two synthetic accounts sign in through GoTrue and verify own-data access plus cross-account RLS read/write isolation.
+Code commit: 1dca6c7a4a86f3fdccd34e5a1ff3dbaa7aee29b1
