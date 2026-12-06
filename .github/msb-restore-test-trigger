@@ -1,1 +1,2 @@
-Run the isolated MSB PostgreSQL 17 restore test against backup workflow run 47601920095.
+Run isolated MSB PostgreSQL 17 recovery validation against backup workflow run 47601920095.
+Retry after Auth seed parser fix: dd0b50966a93d7cadc75478955f67e1c9a53b962
