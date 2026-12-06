@@ -11,6 +11,7 @@ VERIFY = ROOT / "scripts" / "verify_msb_storage_manifest.py"
 PREPARE = ROOT / "scripts" / "prepare_msb_restore_test.py"
 RESTORE_WORKFLOW = ROOT / ".github" / "workflows" / "msb-recovery-restore-test.yml"
 RESTORE_STORAGE = ROOT / "scripts" / "restore_msb_storage_test.py"
+RESTORE_AUTH = ROOT / "scripts" / "restore_msb_auth_test.py"
 INSPECT_AUTH = ROOT / "scripts" / "inspect_msb_auth_dump.py"
 AUTH_WORKFLOW = ROOT / ".github" / "workflows" / "msb-auth-export-probe.yml"
 
@@ -27,6 +28,9 @@ class RecoveryHelperTests(unittest.TestCase):
         self.assertIn('sha256sum --check', workflow)
         self.assertIn("scripts/verify_msb_storage_manifest.py", workflow)
         self.assertIn("scripts/restore_msb_storage_test.py", workflow)
+        self.assertIn("auth-data.sql", workflow)
+        self.assertIn("scripts/restore_msb_auth_test.py", workflow)
+        self.assertIn("Restore Auth users and identities into disposable PostgreSQL 17", workflow)
         auth_workflow = AUTH_WORKFLOW.read_text(encoding="utf-8")
         self.assertIn("--schema auth --data-only --use-copy", auth_workflow)
         self.assertIn("scripts/inspect_msb_auth_dump.py", auth_workflow)
@@ -62,6 +66,44 @@ class RecoveryHelperTests(unittest.TestCase):
         result = self.run_script(INSPECT_AUTH, input_text=dump)
         self.assertNotEqual(result.returncode, 0)
         self.assertNotIn("11111111-1111-4111-8111-111111111111", result.stdout)
+
+    def test_auth_users_and_identities_restore_to_disposable_database(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "auth-data.sql"
+            output = root / "auth-restore.sql"
+            source.write_text(
+                "COPY auth.users (id, email, encrypted_password) FROM stdin;\\n"
+                "11111111-1111-4111-8111-111111111111\\tprivate@example.invalid\\thash-secret\\n"
+                "\\\\.\\n"
+                "COPY auth.identities (id, user_id, provider) FROM stdin;\\n"
+                "22222222-2222-4222-8222-222222222222\\t11111111-1111-4111-8111-111111111111\\temail\\n"
+                "\\\\.\\n",
+                encoding="utf-8",
+            )
+            result = self.run_script(RESTORE_AUTH, source, output)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            sql = output.read_text(encoding="utf-8")
+            self.assertIn("CREATE TABLE auth.users", sql)
+            self.assertIn("CREATE TABLE auth.identities", sql)
+            self.assertIn("FOREIGN KEY (user_id)", sql)
+            self.assertIn("Auth users/identities restore PASS", sql)
+            self.assertNotIn("private@example.invalid", result.stdout)
+            self.assertNotIn("hash-secret", result.stdout)
+
+    def test_auth_restore_requires_users_and_identities(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "auth-data.sql"
+            output = root / "auth-restore.sql"
+            source.write_text(
+                "COPY auth.users (id) FROM stdin;\\n"
+                "11111111-1111-4111-8111-111111111111\\n"
+                "\\\\.\\n",
+                encoding="utf-8",
+            )
+            result = self.run_script(RESTORE_AUTH, source, output)
+            self.assertNotEqual(result.returncode, 0)
 
     def test_prepare_auth_ids_from_copy_blocks(self):
         with tempfile.TemporaryDirectory() as tmp:
