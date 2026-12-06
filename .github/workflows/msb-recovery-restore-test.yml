@@ -114,6 +114,7 @@ jobs:
           test -s "$backup/database/roles.sql"
           test -s "$backup/database/schema.sql"
           test -s "$backup/database/data.sql"
+          test -s "$backup/database/auth-data.sql"
           test -s "$backup/storage/storage-manifest.json"
           python3 "$GITHUB_WORKSPACE/scripts/verify_msb_storage_manifest.py" "$backup"
 
@@ -125,6 +126,21 @@ jobs:
           python3 scripts/restore_msb_storage_test.py \
             "$backup" \
             "$RUNNER_TEMP/msb-storage-restore-test"
+
+      - name: Restore Auth users and identities into disposable PostgreSQL 17
+        shell: bash
+        run: |
+          set -euo pipefail
+          backup="$RUNNER_TEMP/msb-recovery-restore/$BACKUP_ROOT"
+          restore_sql="$RUNNER_TEMP/msb-recovery-restore/auth-restore.sql"
+          cleanup() {
+            dropdb --host "$PGHOST" --port "$PGPORT" --username "$PGUSER" msb_auth_restore_test >/dev/null 2>&1 || true
+            rm -f "$restore_sql"
+          }
+          trap cleanup EXIT
+          python3 scripts/restore_msb_auth_test.py "$backup/database/auth-data.sql" "$restore_sql"
+          createdb --host "$PGHOST" --port "$PGPORT" --username "$PGUSER" msb_auth_restore_test
+          PGDATABASE=msb_auth_restore_test psql -v ON_ERROR_STOP=1 -f "$restore_sql"
 
       - name: Prepare Auth ID stubs for disposable restore
         shell: bash
