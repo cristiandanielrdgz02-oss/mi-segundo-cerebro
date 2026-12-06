@@ -417,3 +417,14 @@ Esta nota **sustituye el estado pendiente** descrito en las notas anteriores del
 6. Repetir backup/restauración en una ejecución nueva para comprobar reproducibilidad y no depender solo del artifact #3.
 
 La prueba de Storage actual es una recuperación de archivos a filesystem temporal; no presentarla como restauración completa de Supabase Storage. La prueba de Auth usa IDs sintéticos y no recupera identidades reales. La APK sigue bloqueada hasta que las siete etapas alcancen al menos 9/10.
+
+### Continuidad de etapa 1 — Auth y nueva prueba de Storage (2026-12-06)
+
+- Backup cifrado nuevo: run 47607891698, artifact 15970146260, 4.726.864 bytes, retención 90 días hasta 2027-03-06. Incluye public, Auth data dump, roles y Storage privado.
+- Auth export probe: run 47607531132, success; confirmó 10 auth.users y 10 auth.identities sin imprimir datos personales, hashes ni tokens.
+- Restore del nuevo artifact: run 47607989765, success. Descifrado y SHA256SUMS correctos; 8 objetos de Storage (5.128.956 bytes) restaurados a espejo temporal con hash idéntico; 17 tablas/204 filas restauradas a PostgreSQL 17; 70 constraints, 27 FKs validadas, 21 políticas y RLS 17/17; prueba de aislamiento RLS PASS.
+- Auth: 10 users y 10 identities restaurados en una segunda base PostgreSQL 17 desechable, con FK identities.user_id -> users.id y conteos correctos. Es una prueba parcial de datos Auth; no valida GoTrue, login, sesiones, MFA, OAuth, WebAuthn ni JWT.
+- CI de calidad: run 47607989718, success.
+- Se añadió el job storage-api-restore-test: arranca un stack Supabase local desechable, crea los buckets privados, sube y descarga los objetos por Storage API y compara SHA-256. Run 47608194700 está en curso; no contar este punto como superado hasta que termine en success.
+
+**Puntuación provisional: 7.5/10.** La recuperación del backup, public DB, archivos a filesystem y users/identities parciales ya se ejecuta y verifica sin producción. Para llegar a 9/10 todavía faltan Storage API real, restauración Auth/GoTrue completa, validación de destino Supabase-compatible, E2E autenticada multi-dispositivo y la investigación de los dos objetos sin referencia.
