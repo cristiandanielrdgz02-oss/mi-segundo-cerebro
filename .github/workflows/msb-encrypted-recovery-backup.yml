@@ -2,6 +2,10 @@ name: MSB encrypted recovery backup
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/msb-backup-trigger"
   schedule:
     - cron: "17 8 * * 0"
 
@@ -57,6 +61,15 @@ jobs:
           test -s "$BACKUP_ROOT/database/schema.sql"
           test -s "$BACKUP_ROOT/database/data.sql"
 
+      - name: Export Auth users and identities for encrypted recovery
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase db dump --remote="$SUPABASE_DB_URL" --schema auth --data-only --use-copy \
+            -f "$BACKUP_ROOT/database/auth-data.sql"
+          test -s "$BACKUP_ROOT/database/auth-data.sql"
+          python3 scripts/inspect_msb_auth_dump.py < "$BACKUP_ROOT/database/auth-data.sql"
+
       - name: Export private Storage objects
         run: |
           npm install --no-save --no-package-lock @supabase/supabase-js@2
@@ -87,6 +100,8 @@ jobs:
             test -f database/roles.sql
             test -s database/schema.sql
             test -s database/data.sql
+            test -s database/auth-data.sql
+            python3 "$GITHUB_WORKSPACE/scripts/inspect_msb_auth_dump.py" < database/auth-data.sql
             test -s storage/storage-manifest.json
           )
           rm -rf "$verify_dir"
