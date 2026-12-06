@@ -173,3 +173,20 @@ Siguen pendientes:
 5. Investigar los dos objetos históricos sin referencia; no eliminarlos.
 
 La ejecución verde no autoriza una restauración sobre producción ni convierte el artifact temporal de GitHub (retención de 90 días) en archivo permanente. Mantener una copia externa segura de la frase de cifrado y renovar el backup antes de su vencimiento.
+
+## Auth incluido en el backup cifrado — 2026-12-06
+
+El workflow de backup ahora exporta también el schema auth en database/auth-data.sql con Supabase CLI 3.5.0 (--schema auth --data-only --use-copy). Se cifra dentro del mismo archivo GPG AES-256 y se incluye en SHA256SUMS. Nunca subir ese SQL por separado ni imprimir su contenido: incluye información sensible de autenticación.
+
+- Backup nuevo: run 47607891698, artifact 15970146260, 4.726.864 bytes, vence 2027-03-06.
+- Probe de exportación: run 47607531132, success; verificó 10 usuarios y 10 identidades sin mostrar valores.
+- Restauración del nuevo artifact: run 47607989765, success.
+- Prueba Auth aislada: restauró 10 users y 10 identities en tablas temporales de texto en PostgreSQL 17 y validó la FK identities.user_id -> users.id. No inicia GoTrue ni demuestra login, sesiones, MFA, WebAuthn, OAuth o JWT.
+- Storage filesystem mirror: 8 objetos / 5.128.956 bytes, ambos buckets privados, comparación SHA-256 byte por byte.
+- PostgreSQL público: 17 tablas, 204 filas, 70 constraints, 27 FKs validadas, 21 políticas públicas y RLS 17/17; aislamiento RLS sintético PASS.
+- CI de calidad: run 47607989718, success.
+
+### Próximo paso: Storage API real en entorno local
+El workflow ahora incluye un job separado que inicia un stack Supabase local desechable, recrea los buckets privados y hace upload/download de cada objeto con supabase-js, verificando SHA-256. Ejecución 47608194700: pendiente de resultado. Este paso no escribe en Storage productivo.
+
+Hasta que ese job pase, la recuperación de Storage está probada a nivel de filesystem, no a nivel de API. Hasta que se restaure el schema Auth completo en un stack Supabase compatible y se compruebe el servicio GoTrue, no declarar Auth completamente recuperable.
