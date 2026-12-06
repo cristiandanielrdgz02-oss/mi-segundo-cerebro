@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+VERIFY = ROOT / "scripts" / "verify_msb_storage_manifest.py"
+PREPARE = ROOT / "scripts" / "prepare_msb_restore_test.py"
+
+class RecoveryHelperTests(unittest.TestCase):
+    def run_script(self, script, *args):
+        return subprocess.run([sys.executable, str(script), *map(str, args)], text=True, capture_output=True)
+
+    def test_prepare_auth_ids_from_copy_blocks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            data = root / "data.sql"
+            output = root / "auth-ids.sql"
+            data.write_text(
+                "COPY public.profiles (id, display_name) FROM stdin;\n"
+                "11111111-1111-4111-8111-111111111111\tA\n"
+                "22222222-2222-4222-8222-222222222222\tB\n"
+                "\\.\n"
+                "COPY public.subjects (id, user_id, name) FROM stdin;\n"
+                "33333333-3333-4333-8333-333333333333\t11111111-1111-4111-8111-111111111111\tS\n"
+                "\\.\n",
+                encoding="utf-8",
+            )
+            result = self.run_script(PREPARE, data, output)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            sql = output.read_text(encoding="utf-8")
+            self.assertIn("11111111-1111-4111-8111-111111111111", sql)
+            self.assertIn("22222222-2222-4222-8222-222222222222", sql)
+            self.assertIn("33333333-3333-4333-8333-333333333333", sql)
+
+    def test_storage_manifest_and_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            storage = root / "storage"
+            for bucket in ("msb-files", "voice-recordings"):
+                (storage / bucket).mkdir(parents=True)
+            payload = b"synthetic-storage-object"
+            (storage / "msb-files" / "test.bin").write_bytes(payload)
+            manifest = {
+                "bucket_configuration": [
+                    {"name": "msb-files", "public": False},
+                    {"name": "voice-recordings", "public": False},
+                ],
+                "buckets": [
+                    {"name": "msb-files", "object_count": 1, "downloaded_bytes": len(payload),
+                     "objects": [{"path": "test.bin", "size": len(payload)}]},
+                    {"name": "voice-recordings", "object_count": 0, "downloaded_bytes": 0, "objects": []},
+                ],
+            }
+            (storage / "storage-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+            result = self.run_script(VERIFY, root)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_storage_manifest_rejects_public_bucket(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            storage = root / "storage"
+            for bucket in ("msb-files", "voice-recordings"):
+                (storage / bucket).mkdir(parents=True)
+            manifest = {
+                "bucket_configuration": [
+                    {"name": "msb-files", "public": True},
+                    {"name": "voice-recordings", "public": False},
+                ],
+                "buckets": [
+                    {"name": "msb-files", "object_count": 0, "downloaded_bytes": 0, "objects": []},
+                    {"name": "voice-recordings", "object_count": 0, "downloaded_bytes": 0, "objects": []},
+                ],
+            }
+            (storage / "storage-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+            result = self.run_script(VERIFY, root)
+            self.assertNotEqual(result.returncode, 0)
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
