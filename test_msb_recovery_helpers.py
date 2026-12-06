@@ -50,6 +50,25 @@ class RecoveryHelperTests(unittest.TestCase):
             self.assertIn("22222222-2222-4222-8222-222222222222", sql)
             self.assertNotIn("33333333-3333-4333-8333-333333333333", sql)
 
+    def test_prepare_auth_ids_allows_empty_public_auth_references(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            data = root / "data.sql"
+            output = root / "auth-ids.sql"
+            data.write_text(
+                'COPY "public"."profiles" (id, display_name) FROM stdin;\\n'
+                '\\.\\n'
+                'COPY public.subjects (id, user_id, name) FROM stdin;\\n'
+                '\\.\\n',
+                encoding="utf-8",
+            )
+            result = self.run_script(PREPARE, data, output)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            sql = output.read_text(encoding="utf-8")
+            self.assertIn("Synthetic Auth ID stubs", sql)
+            self.assertNotIn("INSERT INTO auth.users", sql)
+            self.assertIn("empty Auth seed is valid", result.stdout)
+
     def test_storage_manifest_and_files(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
