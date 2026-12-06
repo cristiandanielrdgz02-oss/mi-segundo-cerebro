@@ -8,6 +8,11 @@ on:
         required: true
         default: "47601920095"
         type: string
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/msb-restore-test-trigger"
 
 permissions:
   actions: read
@@ -24,6 +29,7 @@ jobs:
       PGDATABASE: msb_restore_test
       PGPASSWORD: msb_restore_test_only
       BACKUP_ROOT: msb-recovery
+      ARTIFACT_RUN_ID: ${{ inputs.artifact_run_id || '47601920095' }}
     services:
       postgres:
         image: postgres:17
@@ -47,8 +53,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]
-          [[ "${{ inputs.artifact_run_id }}" =~ ^[0-9]+$ ]]
+          [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" || "$GITHUB_EVENT_NAME" == "push" ]]
+          [[ "$ARTIFACT_RUN_ID" =~ ^[0-9]+$ ]]
           if [[ -z "${MSB_BACKUP_PASSPHRASE:-}" || ${#MSB_BACKUP_PASSPHRASE} -lt 24 || "$MSB_BACKUP_PASSPHRASE" == *$'\n'* ]]; then
             echo "::error::MSB_BACKUP_PASSPHRASE is missing or invalid."
             exit 1
@@ -57,8 +63,8 @@ jobs:
       - name: Download encrypted backup artifact
         uses: actions/download-artifact@v4
         with:
-          name: msb-encrypted-recovery-${{ inputs.artifact_run_id }}
-          run-id: ${{ inputs.artifact_run_id }}
+          name: msb-encrypted-recovery-${{ env.ARTIFACT_RUN_ID }}
+          run-id: ${{ env.ARTIFACT_RUN_ID }}
           repository: ${{ github.repository }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: downloaded-artifact
