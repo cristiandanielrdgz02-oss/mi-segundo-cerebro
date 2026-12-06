@@ -67,7 +67,7 @@ jobs:
         run: |
           set -euo pipefail
           printf 'MSB encrypted recovery backup\nCreated UTC: %s\nProject ref: wgkduvgciqzbvsvwxbvo\n' "$(date -u +%FT%TZ)" > "$BACKUP_ROOT/README.txt"
-          find "$BACKUP_ROOT" -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > "$BACKUP_ROOT/SHA256SUMS"
+          (cd "$BACKUP_ROOT" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
           tar -czf msb-recovery.tar.gz "$BACKUP_ROOT"
           printf '%s' "$MSB_BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 --output msb-recovery.tar.gz.gpg msb-recovery.tar.gz
           test -s msb-recovery.tar.gz.gpg
@@ -81,12 +81,12 @@ jobs:
           mkdir "$verify_dir/extracted"
           tar -xzf "$verify_tar" -C "$verify_dir/extracted"
           (
-            cd "$verify_dir/extracted/$BACKUP_ROOT"
-            sha256sum --check SHA256SUMS
-            test -f database/roles.sql
-            test -s database/schema.sql
-            test -s database/data.sql
-            test -s storage/metadata.json
+            cd "$verify_dir/extracted"
+            sha256sum --check "$BACKUP_ROOT/SHA256SUMS"
+            test -f "$BACKUP_ROOT/database/roles.sql"
+            test -s "$BACKUP_ROOT/database/schema.sql"
+            test -s "$BACKUP_ROOT/database/data.sql"
+            test -s "$BACKUP_ROOT/storage/storage-manifest.json"
           )
           rm -rf "$verify_dir"
           trap - EXIT
