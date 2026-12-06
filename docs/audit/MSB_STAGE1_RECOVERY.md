@@ -221,3 +221,45 @@ El dump cifrado ya contiene los datos del schema auth y se verificó la exportac
 Se añadió un segundo job al workflow de recuperación para arrancar un Supabase local desechable, recrear los dos buckets privados y subir/descargar cada objeto mediante Storage API, verificando SHA-256 de ida y vuelta. Run en curso: 47608194700. Su resultado debe revisarse antes de elevar la puntuación.
 
 **Puntuación provisional de etapa 1: 7.5/10.** Mejora por incorporar Auth al backup cifrado y probar la recuperación de users/identities con integridad referencial. Storage API real y Auth/GoTrue completo siguen pendientes.
+
+
+## Reconciliación de migraciones y verificación ampliada — 2026-12-06
+
+### Migraciones: discrepancia resuelta con evidencia
+
+Se comparó el listado remoto obtenido directamente de Supabase con los nombres/versiones presentes en `supabase/migrations` de `main`.
+
+- Supabase remoto registra **15 versiones**.
+- El repositorio contiene **15 archivos SQL**.
+- Las 15 versiones y sus nombres coinciden exactamente, en orden:
+  - 20261201064109 create_msb_admin_dashboard_metrics
+  - 20261201065130 restrict_trigger_function_execution
+  - 20261201065946 extend_admin_dashboard_ai_usage_metrics
+  - 20261201081936 fix_admin_active_users_counter
+  - 20261201084515 allow_session_start_telemetry
+  - 20261201084714 optimize_msb_rls_auth_uid_policies
+  - 20261201091828 allow_session_start_telemetry_events
+  - 20261201092955 admin_recent_incidents_filter
+  - 20261201093014 index_uncovered_foreign_keys
+  - 20261201164851 admin_ai_usage_unlimited
+  - 20261202155220 msb_security_hardening_v1
+  - 20261202155452 msb_harden_ai_usage_function_search_path
+  - 20261202155522 msb_telemetry_token_bucket_v2
+  - 20261204021919 restrict_msb_admins_client_write_access
+  - 20261204021953 revoke_anonymous_public_schema_access
+- Resultado: **15/15 coincidencias de versión y nombre**. La afirmación histórica de que solo había dos migraciones locales estaba desactualizada y queda reemplazada por esta verificación.
+- Esta comparación valida inventario e historial, no demuestra por sí sola que un proyecto vacío pueda reconstruirse desde cero: todavía se debe ejecutar una restauración integral en un destino Supabase-compatible y comparar catálogo, roles, ACL, extensiones, triggers, Auth y Storage.
+- No se aplicaron migraciones ni se modificó el historial remoto.
+
+### Inventario del esquema Auth remoto
+
+Consulta de solo lectura a `information_schema.tables` identificó 27 tablas base bajo el esquema `auth`, incluidas users, identities, sessions, refresh_tokens, MFA, OAuth, SAML, SCIM y WebAuthn. La exportación actual se incorpora al backup cifrado como `database/auth-data.sql`; el ensayo ya comprobado restaura users e identities en tablas temporales, pero no valida todavía las 27 tablas en el esquema Auth nativo ni arranca GoTrue con esos datos.
+
+### Estado corregido
+
+- Migraciones: inventario remoto/local reconciliado, **15/15**.
+- Storage API: prueba aislada completada correctamente en run 47608803184.
+- Auth: exportación cifrada y conteos users/identities verificados; recuperación Auth integral y prueba de servicio GoTrue siguen pendientes.
+- E2E multi-dispositivo y análisis de objetos huérfanos siguen pendientes.
+
+No se alteraron producción, los datos de usuarios, el historial de migraciones ni los objetos históricos de Storage.
