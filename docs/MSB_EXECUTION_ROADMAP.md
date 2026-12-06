@@ -472,3 +472,14 @@ Estado actual de etapa 1: **8.0/10 provisional**. La prueba de Storage API ya pa
 - **Pendiente de validación de extremo a extremo:** una vez guardado el secreto y habilitado CAPTCHA, probar registro, login, reenvío y recuperación con token válido; rechazar token ausente, inválido, caducado y reutilizado; comprobar que los endpoints Auth directos también rechazan solicitudes sin token.
 - Turnstile reduce abuso automatizado; no sustituye la protección contra contraseñas filtradas (Pwned Passwords).
 - Este trabajo no cambia la puntuación de etapa 1 ni cierra la advertencia de contraseñas filtradas. No desplegar/activar el frontend desde el PR hasta completar la configuración y las pruebas reales.
+
+
+### Integración de Turnstile a main — 2026-12-06
+
+- El propietario autorizó integrar PR #36 a main para habilitar las pruebas desde la aplicación publicada.
+- PR #36 integrado mediante squash: commit `502c9e2e7ba9eeb7e654b8cd3c7e7f74631c11cd`; cambios en `index.html`, `test_msb_turnstile_auth.mjs`, workflow de calidad y esta hoja.
+- Antes del merge, CI del head `046e1ef58e87a48eebde20fed6a45c30681c84ee` pasó ambos jobs: `pwa-update-checks` y `schema-restore-smoke`. La prueba de contrato Turnstile y sintaxis JS pasaron.
+- Cloudflare API confirma widget `MSB Auth Protection`, modo managed, dominios localhost/127.0.0.1 y el dominio Pages de MSB.
+- Context7 confirma que las cuatro llamadas JS usan las firmas actuales de Supabase Auth para `captchaToken`.
+- **Pendiente de verificación en producción:** comprobar que CAPTCHA está habilitado y el secreto del widget guardado en Supabase Auth; el conector disponible no permite leer esa configuración. Ejecutar E2E de token válido/ausente/inválido/caducado/reutilizado y los cuatro flujos de Auth.
+- No se modifica la puntuación de etapa 1. Turnstile no sustituye Pwned Passwords. El merge habilita pruebas en main; no equivale a demostrar protección de servidor hasta verificar Supabase Auth.
