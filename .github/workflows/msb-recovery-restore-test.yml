@@ -1,0 +1,229 @@
+name: MSB encrypted recovery restore test
+
+on:
+  workflow_dispatch:
+    inputs:
+      artifact_run_id:
+        description: "GitHub Actions run ID that created the encrypted backup"
+        required: true
+        default: "47601920095"
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  restore-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      MSB_BACKUP_PASSPHRASE: \${{ secrets.MSB_BACKUP_PASSPHRASE }}
+      PGHOST: 127.0.0.1
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGDATABASE: msb_restore_test
+      PGPASSWORD: msb_restore_test_only
+      BACKUP_ROOT: msb-recovery
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: msb_restore_test_only
+          POSTGRES_DB: msb_restore_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d msb_restore_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 15
+    steps:
+      - name: Checkout MSB repository
+        uses: actions/checkout@v4
+
+      - name: Validate inputs and recovery secret
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]
+          [[ "\${{ inputs.artifact_run_id }}" =~ ^[0-9]+$ ]]
+          if [[ -z "\${MSB_BACKUP_PASSPHRASE:-}" || \${#MSB_BACKUP_PASSPHRASE} -lt 24 || "$MSB_BACKUP_PASSPHRASE" == *$'\n'* ]]; then
+            echo "::error::MSB_BACKUP_PASSPHRASE is missing or invalid."
+            exit 1
+          fi
+
+      - name: Download encrypted backup artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: msb-encrypted-recovery-\${{ inputs.artifact_run_id }}
+          run-id: \${{ inputs.artifact_run_id }}
+          repository: \${{ github.repository }}
+          github-token: \${{ secrets.GITHUB_TOKEN }}
+          path: downloaded-artifact
+
+      - name: Install PostgreSQL client and Python
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client python3
+          psql --version
+          python3 --version
+
+      - name: Decrypt the selected backup
+        shell: bash
+        run: |
+          set -euo pipefail
+          encrypted_file="$(find downloaded-artifact -type f -name '*.gpg' -print -quit)"
+          if [[ -z "$encrypted_file" || ! -s "$encrypted_file" ]]; then
+            echo "::error::Encrypted .gpg file is missing from the downloaded artifact."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/msb-recovery-restore"
+          decrypted="$RUNNER_TEMP/msb-recovery-restore/msb-recovery.tar.gz"
+          printf '%s' "$MSB_BACKUP_PASSPHRASE" |
+            gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+              --output "$decrypted" --decrypt "$encrypted_file"
+          gzip -t "$decrypted"
+          tar -tzf "$decrypted" >/dev/null
+          tar -xzf "$decrypted" -C "$RUNNER_TEMP/msb-recovery-restore"
+          test -s "$RUNNER_TEMP/msb-recovery-restore/$BACKUP_ROOT/SHA256SUMS"
+          unset MSB_BACKUP_PASSPHRASE
+          echo "Encrypted archive decrypted and tar structure opened."
+
+      - name: Verify checksums and private Storage files
+        shell: bash
+        run: |
+          set -euo pipefail
+          backup="$RUNNER_TEMP/msb-recovery-restore/$BACKUP_ROOT"
+          cd "$backup"
+          sha256sum --check SHA256SUMS
+          test -s database/roles.sql
+          test -s database/schema.sql
+          test -s database/data.sql
+          test -s storage/storage-manifest.json
+          python3 "$GITHUB_WORKSPACE/scripts/verify_msb_storage_manifest.py" "$backup"
+
+      - name: Prepare Auth ID stubs for disposable restore
+        shell: bash
+        run: |
+          set -euo pipefail
+          backup="$RUNNER_TEMP/msb-recovery-restore/$BACKUP_ROOT"
+          python3 scripts/prepare_msb_restore_test.py \
+            "$backup/database/data.sql" \
+            "$RUNNER_TEMP/msb-recovery-restore/auth-user-ids.sql"
+
+      - name: Restore PostgreSQL roles into disposable database
+        shell: bash
+        run: |
+          set -euo pipefail
+          backup="$RUNNER_TEMP/msb-recovery-restore/$BACKUP_ROOT"
+          # Some managed/platform roles already exist in a stock PostgreSQL image.
+          # Continue past duplicate-role statements; schema restore below is strict.
+          psql -v ON_ERROR_STOP=0 -f "$backup/database/roles.sql" \
+            >"$RUNNER_TEMP/msb-recovery-restore/roles-restore.log" 2>&1 || true
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          BEGIN
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='anon') THEN CREATE ROLE anon NOLOGIN; END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN CREATE ROLE service_role NOLOGIN BYPASSRLS; END IF;
+          END $$;
+          CREATE SCHEMA IF NOT EXISTS auth;
+          CREATE TABLE IF NOT EXISTS auth.users (id uuid PRIMARY KEY);
+          CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid
+            LANGUAGE sql STABLE
+            AS $$ SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+          CREATE SCHEMA IF NOT EXISTS storage;
+          CREATE TABLE IF NOT EXISTS storage.objects (
+            id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+            bucket_id text NOT NULL,
+            name text NOT NULL
+          );
+          CREATE OR REPLACE FUNCTION storage.foldername(name text) RETURNS text[]
+            LANGUAGE sql IMMUTABLE STRICT
+            AS $$ SELECT (string_to_array(name, '/'))[1:greatest(array_length(string_to_array(name, '/'), 1)-1, 0)] $$;
+          SQL
+
+      - name: Restore public schema and data into disposable PostgreSQL 17
+        shell: bash
+        run: |
+          set -euo pipefail
+          backup="$RUNNER_TEMP/msb-recovery-restore/$BACKUP_ROOT"
+          psql -v ON_ERROR_STOP=1 -f "$backup/database/schema.sql"
+          psql -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/msb-recovery-restore/auth-user-ids.sql"
+          psql -v ON_ERROR_STOP=1 -f "$backup/database/data.sql"
+          echo "MSB public schema and data restored into disposable PostgreSQL 17."
+
+      - name: Verify restored schema, data and account isolation
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          DECLARE n integer;
+          DECLARE total_rows bigint := 0;
+          DECLARE rec record;
+          BEGIN
+            SELECT count(*) INTO n FROM pg_tables WHERE schemaname='public';
+            IF n <> 17 THEN RAISE EXCEPTION 'Expected 17 public tables, restored %', n; END IF;
+
+            SELECT count(*) INTO n
+              FROM pg_constraint c
+              JOIN pg_class t ON t.oid=c.conrelid
+              JOIN pg_namespace s ON s.oid=t.relnamespace
+             WHERE s.nspname='public';
+            IF n <> 70 THEN RAISE EXCEPTION 'Expected 70 public constraints, restored %', n; END IF;
+
+            SELECT count(*) INTO n
+              FROM pg_constraint c
+              JOIN pg_class t ON t.oid=c.conrelid
+              JOIN pg_namespace s ON s.oid=t.relnamespace
+             WHERE s.nspname='public' AND c.contype='f' AND c.convalidated;
+            IF n <> 27 THEN RAISE EXCEPTION 'Expected 27 validated public foreign keys, restored %', n; END IF;
+
+            SELECT count(*) INTO n FROM pg_policies WHERE schemaname='public';
+            IF n <> 21 THEN RAISE EXCEPTION 'Expected 21 public RLS policies, restored %', n; END IF;
+
+            SELECT count(*) INTO n
+              FROM pg_tables t
+              JOIN pg_class c ON c.relname=t.tablename
+              JOIN pg_namespace s ON s.oid=c.relnamespace
+             WHERE t.schemaname='public' AND c.relrowsecurity;
+            IF n <> 17 THEN RAISE EXCEPTION 'Expected RLS on all 17 public tables, restored %', n; END IF;
+
+            FOR rec IN SELECT tablename FROM pg_tables WHERE schemaname='public' LOOP
+              EXECUTE format('SELECT count(*) FROM public.%I', rec.tablename) INTO n;
+              total_rows := total_rows + n;
+            END LOOP;
+            RAISE NOTICE 'Restored public row count: %', total_rows;
+          END $$;
+
+          INSERT INTO auth.users(id) VALUES
+            ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
+            ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')
+          ON CONFLICT (id) DO NOTHING;
+
+          SET ROLE authenticated;
+          SET request.jwt.claim.sub = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+          INSERT INTO public.subjects(name) VALUES ('restore-isolation-user-a');
+          SET request.jwt.claim.sub = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+          DO $$
+          BEGIN
+            IF EXISTS (SELECT 1 FROM public.subjects WHERE name='restore-isolation-user-a') THEN
+              RAISE EXCEPTION 'RLS exposed user A data to user B after restore';
+            END IF;
+          END $$;
+          INSERT INTO public.subjects(name) VALUES ('restore-isolation-user-b');
+          RESET ROLE;
+
+          DO $$
+          BEGIN
+            IF (SELECT count(*) FROM public.subjects WHERE name IN
+              ('restore-isolation-user-a','restore-isolation-user-b')) <> 2 THEN
+              RAISE EXCEPTION 'Synthetic isolation rows were not stored as expected';
+            END IF;
+          END $$;
+          SQL
+          echo "MSB isolated PostgreSQL 17 restore and RLS isolation test: PASS"
