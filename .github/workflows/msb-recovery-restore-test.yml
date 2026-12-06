@@ -435,6 +435,8 @@ jobs:
             echo "::error::Restored Auth row counts could not be verified."
             exit 1
           fi
+          # GITHUB_ENV is only applied to later steps; export here for this same shell.
+          export MSB_EXPECTED_AUTH_USERS="$expected_users"
           echo "MSB_EXPECTED_AUTH_USERS=$expected_users" >> "$GITHUB_ENV"
           echo "Restored Auth rows in disposable Supabase: users=$expected_users identities=$expected_identities (values withheld)."
           node "$GITHUB_WORKSPACE/scripts/verify_msb_auth_api_restore.mjs"
