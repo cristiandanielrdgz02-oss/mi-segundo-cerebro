@@ -1,0 +1,44 @@
+name: MSB Auth export recovery probe
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/msb-auth-export-trigger"
+
+permissions:
+  contents: read
+
+jobs:
+  auth-export-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+
+      - name: Validate read-only export secret
+        env:
+          SUPABASE_DB_URL: ${{ secrets.MSB_BACKUP_DB_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${SUPABASE_DB_URL:-}" ]]; then
+            echo "::error::MSB_BACKUP_DB_URL is missing."
+            exit 1
+          fi
+
+      - name: Stream Auth users and identities without writing a dump file
+        env:
+          SUPABASE_DB_URL: ${{ secrets.MSB_BACKUP_DB_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase db dump --remote="$SUPABASE_DB_URL" --schema auth --data-only --use-copy |
+            python3 scripts/inspect_msb_auth_dump.py
+          unset SUPABASE_DB_URL
