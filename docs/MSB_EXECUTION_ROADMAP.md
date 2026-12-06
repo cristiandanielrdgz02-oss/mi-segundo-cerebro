@@ -373,3 +373,16 @@ Se conserva el orden oficial de siete etapas. No se adelanta trabajo de una etap
 Continuar con etapa 1 sin esperar para tareas que no requieren secretos: revisar el alcance exacto de recuperación de Auth/configuración, fortalecer el runbook y preparar una lista reproducible de validación del primer backup. En paralelo, no modificar la etapa 2 ni producción a ciegas: preparar la matriz de controles ya verificados y pruebas faltantes para auditar plataforma y aislamiento por cuenta cuando corresponda.
 
 **Aclaración de estado:** esta actualización ordena el producto y el trabajo. No implementa por sí sola nuevas funciones ni cambia las puntuaciones técnicas.
+
+### Etapa 1 — preparación de restauración aislada del artefacto real — 2026-12-06
+
+- Primer respaldo cifrado real creado en GitHub Actions: run `47601920095`, artifact `15968255530`, 4,720,831 bytes; vigencia reportada hasta 2027-03-06. El artifact ZIP fue descargado y se confirmó que contiene `msb-recovery.tar.gz.gpg`.
+- No declarar el artefacto #3 descifrado/restaurado: esa ejecución usó una versión anterior del workflow sin auto-verificación de descifrado. Su validez criptográfica y estructural debe probarse mediante el flujo aislado nuevo.
+- Añadidos `scripts/verify_msb_storage_manifest.py` y `scripts/prepare_msb_restore_test.py`. El primero verifica privacidad de ambos buckets, rutas seguras, presencia, tamaño y conteo de archivos; el segundo extrae solo IDs UUID de datos públicos para stubs Auth temporales, sin exportar PII ni credenciales.
+- Creado `.github/workflows/msb-recovery-restore-test.yml`: descarga un artifact seleccionado (por defecto run `47601920095`), descifra con el secreto dentro del runner, verifica checksum, comprueba archivos Storage y restaura roles/esquema/datos públicos en PostgreSQL 17 desechable. Comprueba catálogo (17 tablas, 70 constraints, 27 FKs, 21 políticas, RLS) y aislamiento con dos usuarios sintéticos.
+- El flujo de restauración no toca producción ni re-sube archivos a Storage; comprueba los binarios dentro del runner. Los IDs Auth se simulan para satisfacer FKs: no restaura usuarios, contraseñas, identidades, MFA, sesiones ni proveedores.
+- Corregido el formato SHA-256: las copias futuras escriben paths relativos al raíz del backup; la nueva prueba valida el checksum desde la carpeta padre para ser compatible también con el artifact #3, que fue generado con paths `msb-recovery/...`.
+- Corregida la verificación interna del backup para buscar `storage/storage-manifest.json` (nombre real del script) y no `metadata.json`.
+- Añadidas pruebas unitarias de helpers Python al CI y comprobaciones del contrato de backup.
+- Estado: código y prueba aislada preparados; ejecución de restauración real todavía pendiente del propietario al abrir Actions → `MSB encrypted recovery restore test` y ejecutar con el `artifact_run_id` por defecto `47601920095`. No se necesita cambiar secretos ni compartir contraseña.
+- Etapa 1 sigue en **6.0/10**. Solo subir la puntuación después de una ejecución verde de restauración real y completar la estrategia independiente de Auth/configuración.
