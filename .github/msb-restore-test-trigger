@@ -31,3 +31,6 @@ Workflow commit: 258c264dad40a0d6d3e1a12da548c7688cff4317
 
 Retry catalog verification using a single scalar SQL query (no dollar-quoted DO block), then complete Auth API and two-account isolation checks.
 Fix commit: 61b4b4ab2d87948a0d5f018d35f91e0bdff37406
+
+Retry after scoping clean-schema comparison to MSB-owned public schema; Supabase-managed Storage policies are verified by the separate Storage API recovery job.
+Fix commit: a62b0ea056487c70a0a0c9aafba7114ba386cb7b
