@@ -10,11 +10,13 @@ ROOT = Path(__file__).resolve().parent
 VERIFY = ROOT / "scripts" / "verify_msb_storage_manifest.py"
 PREPARE = ROOT / "scripts" / "prepare_msb_restore_test.py"
 RESTORE_WORKFLOW = ROOT / ".github" / "workflows" / "msb-recovery-restore-test.yml"
-RESTORE_STORAGE = ROOT / "scripts" / "restore_msb_storage_test.py"\nINSPECT_AUTH = ROOT / "scripts" / "inspect_msb_auth_dump.py"\nAUTH_WORKFLOW = ROOT / ".github" / "workflows" / "msb-auth-export-probe.yml"
+RESTORE_STORAGE = ROOT / "scripts" / "restore_msb_storage_test.py"
+INSPECT_AUTH = ROOT / "scripts" / "inspect_msb_auth_dump.py"
+AUTH_WORKFLOW = ROOT / ".github" / "workflows" / "msb-auth-export-probe.yml"
 
 class RecoveryHelperTests(unittest.TestCase):
-    def run_script(self, script, *args):
-        return subprocess.run([sys.executable, str(script), *map(str, args)], input=kwargs.get("input_text"), text=True, capture_output=True)
+    def run_script(self, script, *args, input_text=None):
+        return subprocess.run([sys.executable, str(script), *map(str, args)], input=input_text, text=True, capture_output=True)
 
 
     def test_restore_workflow_isolated_and_secret_scoped(self):
@@ -36,13 +38,13 @@ class RecoveryHelperTests(unittest.TestCase):
 
     def test_auth_export_probe_counts_without_printing_user_data(self):
         dump = (
-            "COPY auth.users (id, email, encrypted_password) FROM stdin;\\n"
-            "11111111-1111-4111-8111-111111111111\\tprivate@example.invalid\\thash-secret\\n"
-            "\\\\.\\n"
-            "COPY auth.identities (id, user_id, provider) FROM stdin;\\n"
-            "22222222-2222-4222-8222-222222222222\\t11111111-1111-4111-8111-111111111111\\temail\\n"
-            "33333333-3333-4333-8333-333333333333\\t11111111-1111-4111-8111-111111111111\\tgoogle\\n"
-            "\\\\.\\n"
+            "COPY auth.users (id, email, encrypted_password) FROM stdin;\n"
+            "11111111-1111-4111-8111-111111111111\tprivate@example.invalid\thash-secret\n"
+            "\\.\n"
+            "COPY auth.identities (id, user_id, provider) FROM stdin;\n"
+            "22222222-2222-4222-8222-222222222222\t11111111-1111-4111-8111-111111111111\temail\n"
+            "33333333-3333-4333-8333-333333333333\t11111111-1111-4111-8111-111111111111\tgoogle\n"
+            "\\.\n"
         )
         result = self.run_script(INSPECT_AUTH, input_text=dump)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -53,9 +55,9 @@ class RecoveryHelperTests(unittest.TestCase):
 
     def test_auth_export_probe_rejects_missing_identity_table(self):
         dump = (
-            "COPY auth.users (id) FROM stdin;\\n"
-            "11111111-1111-4111-8111-111111111111\\n"
-            "\\\\.\\n"
+            "COPY auth.users (id) FROM stdin;\n"
+            "11111111-1111-4111-8111-111111111111\n"
+            "\\.\n"
         )
         result = self.run_script(INSPECT_AUTH, input_text=dump)
         self.assertNotEqual(result.returncode, 0)
