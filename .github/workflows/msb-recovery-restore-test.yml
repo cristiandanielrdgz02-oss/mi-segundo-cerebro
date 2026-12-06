@@ -117,6 +117,15 @@ jobs:
           test -s "$backup/storage/storage-manifest.json"
           python3 "$GITHUB_WORKSPACE/scripts/verify_msb_storage_manifest.py" "$backup"
 
+      - name: Restore private Storage objects into disposable filesystem mirror
+        shell: bash
+        run: |
+          set -euo pipefail
+          backup="$RUNNER_TEMP/msb-recovery-restore/$BACKUP_ROOT"
+          python3 scripts/restore_msb_storage_test.py \
+            "$backup" \
+            "$RUNNER_TEMP/msb-storage-restore-test"
+
       - name: Prepare Auth ID stubs for disposable restore
         shell: bash
         run: |
