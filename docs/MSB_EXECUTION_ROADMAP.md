@@ -458,3 +458,17 @@ Estado actual de etapa 1: **8.0/10 provisional**. La prueba de Storage API ya pa
 - Límites: aún no se ha demostrado login con contraseñas reales, sesiones/JWT, MFA/OAuth/WebAuthn ni reconstrucción total de un proyecto Supabase limpio.
 
 **Etapa 1: 8.5/10 provisional.** Próximos bloqueadores: E2E realista con dos cuentas/dispositivos en entorno aislado, restauración y comparación de catálogo/plataforma en Supabase limpio, investigación no destructiva de los dos objetos históricos sin referencia y repetición de recuperación desde un backup nuevo. No iniciar APK hasta alcanzar el umbral acordado.
+
+### Continuidad de seguridad de autenticación — Turnstile (2026-12-06)
+
+- Creado en Cloudflare el widget administrado **MSB Auth Protection** para `mi-segundo-cerebro-2e2.pages.dev`, `localhost` y `127.0.0.1`. Sitekey pública integrada en el frontend; el secreto permanece fuera de Git.
+- Rama: `feat/turnstile-auth-protection`.
+- PR #36: https://github.com/cristiandanielrdgz02-oss/mi-segundo-cerebro/pull/36 (draft; no integrado a `main`).
+- `index.html` ahora solicita y envía `captchaToken` a Supabase Auth en registro, inicio de sesión, reenvío de confirmación y solicitud de recuperación; renueva el token de un solo uso y maneja expiración/errores.
+- Añadido `test_msb_turnstile_auth.mjs` y conectado al workflow de calidad.
+- CI del PR: run 47621796190. Job `pwa-update-checks` SUCCESS; el paso de sintaxis JS inline y el nuevo contrato Turnstile terminaron SUCCESS, igual que las pruebas de estabilidad, backup/restore, sincronización, aislamiento y demás controles del job.
+- Job `schema-restore-smoke` estaba aún en curso al registrar esta nota.
+- **Pendiente de configuración del propietario:** activar CAPTCHA en Supabase Auth con proveedor Cloudflare Turnstile y guardar el secreto del widget en la configuración Auth de Supabase. El conector Supabase disponible no expone una operación para editar esa configuración; no se ha cambiado producción.
+- **Pendiente de validación de extremo a extremo:** una vez guardado el secreto y habilitado CAPTCHA, probar registro, login, reenvío y recuperación con token válido; rechazar token ausente, inválido, caducado y reutilizado; comprobar que los endpoints Auth directos también rechazan solicitudes sin token.
+- Turnstile reduce abuso automatizado; no sustituye la protección contra contraseñas filtradas (Pwned Passwords).
+- Este trabajo no cambia la puntuación de etapa 1 ni cierra la advertencia de contraseñas filtradas. No desplegar/activar el frontend desde el PR hasta completar la configuración y las pruebas reales.
