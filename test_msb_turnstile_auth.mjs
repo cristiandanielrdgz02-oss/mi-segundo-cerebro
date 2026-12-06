@@ -1,0 +1,21 @@
+import fs from "node:fs";
+import assert from "node:assert/strict";
+
+const html = fs.readFileSync(new URL("./index.html", import.meta.url), "utf8");
+const siteKeyMatch = html.match(/const MSB_TURNSTILE_SITE_KEY = "([^"]+)"/);
+assert.ok(siteKeyMatch, "Debe configurar una sitekey pública de Turnstile");
+assert.match(siteKeyMatch[1], /^0x[0-9A-Za-z_-]+$/, "La sitekey debe tener un formato plausible");
+assert.ok(html.includes('src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"'), "Debe cargar el SDK oficial en modo explícito");
+assert.ok(html.includes('id="msbTurnstileContainer"'), "Debe existir un contenedor visible de CAPTCHA");
+assert.ok(html.includes('mode: "managed"') === false, "El modo se configura en Cloudflare, no se simula desde el cliente");
+assert.ok(html.includes('turnstile.render(container'), "Debe renderizar el widget real");
+assert.ok(html.includes('"expired-callback"') && html.includes('"error-callback"'), "Debe gestionar expiración y error del desafío");
+assert.ok(html.includes("function msbGetTurnstileToken()") || html.includes("async function msbGetTurnstileToken()"), "Debe existir una puerta común para obtener el token");
+assert.ok(html.includes("turnstile.reset(msbTurnstileWidgetId)"), "Debe renovar el token de un solo uso");
+assert.ok(html.includes("options: { data: { full_name: fullName }, emailRedirectTo: MSB_AUTH_REDIRECT_URL, captchaToken }"), "El registro debe enviar captchaToken a Supabase Auth");
+assert.ok(html.includes("signInWithPassword({ email, password, options:{ captchaToken } })"), "El inicio de sesión debe enviar captchaToken a Supabase Auth");
+assert.ok(html.includes('options:{ emailRedirectTo:MSB_AUTH_REDIRECT_URL, captchaToken }'), "El reenvío de confirmación debe enviar captchaToken");
+assert.ok(html.includes('resetPasswordForEmail(email,{redirectTo:MSB_AUTH_REDIRECT_URL,captchaToken})'), "La recuperación debe enviar captchaToken");
+assert.ok((html.match(/msbResetTurnstileAfterUse\(\)/g) || []).length >= 4, "Cada operación protegida debe invalidar y renovar el token");
+assert.doesNotMatch(html, /(?:secret|secretKey|secret_key)\s*[:=]\s*["'][^"']{12,}/i, "Nunca debe exponerse el secreto de Turnstile en el frontend");
+console.log("Turnstile auth contract: OK");

@@ -33,6 +33,7 @@
 })();
 </script>
 
+<script id="msbTurnstileScript" src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 <title>Mi Segundo Cerebro 7.3.7</title>
 <style>
 :root{--navy:#20364d;--blue:#315b79;--bg:#f4f6f8;--card:#fff;--ink:#182534;--muted:#667586;--line:#e4e9ee;--green:#287653;--amber:#9b6818}
@@ -66,7 +67,7 @@ footer{text-align:center;color:#81909e;font-size:11px;padding:20px}
 /* Acceso obligatorio antes de mostrar las funciones de MSB */
 .auth-gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:22px;background:linear-gradient(145deg,#20364d,#315b79)}
 .auth-card{width:min(100%,430px);background:#fff;border-radius:22px;padding:26px;box-shadow:0 18px 55px #10243855}
-.auth-brand{display:flex;align-items:center;gap:12px;margin-bottom:25px}.auth-brand p{margin:3px 0 0;color:var(--muted);font-size:13px}.auth-card h2{margin:0 0 8px}.auth-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:8px 0 12px}
+.auth-brand{display:flex;align-items:center;gap:12px;margin-bottom:25px}.auth-brand p{margin:3px 0 0;color:var(--muted);font-size:13px}.auth-card h2{margin:0 0 8px}.msb-turnstile-wrap{display:flex;justify-content:center;min-height:0;margin:8px 0}.msb-turnstile-wrap:empty{min-height:0}.auth-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:8px 0 12px}
 body:not(.authenticated) header,body:not(.authenticated) nav,body:not(.authenticated) main,body:not(.authenticated) footer{display:none!important}
 body.authenticated #authGate{display:none}
 
@@ -375,6 +376,8 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
    <label for="cloudPasswordConfirm">Confirmar contraseña</label>
    <input id="cloudPasswordConfirm" type="password" autocomplete="new-password" placeholder="Escribe nuevamente tu contraseña">
   </div>
+  <div id="msbTurnstileContainer" class="msb-turnstile-wrap" aria-label="Verificación de seguridad"></div>
+  <p id="msbTurnstileStatus" class="muted small" aria-live="polite">Verificación de seguridad requerida para proteger tu cuenta.</p>
   <div class="auth-actions">
    <button id="cloudSignIn">Iniciar sesión</button>
    <button id="cloudSignUp" class="secondary">Crear cuenta</button>
@@ -2164,6 +2167,67 @@ const authFeedback = (message) => {
   const el = $("authMessage");
   if (el) el.textContent = message;
 };
+
+const MSB_TURNSTILE_SITE_KEY = "0x4AAAAAAGia7G7aa32xpiiR";
+let msbTurnstileWidgetId = null;
+let msbTurnstileToken = null;
+let msbTurnstileTokenWaiter = null;
+let msbTurnstileScriptPromise = null;
+function msbWaitForTurnstileScript() {
+  if (window.turnstile) return Promise.resolve(window.turnstile);
+  if (!msbTurnstileScriptPromise) {
+    msbTurnstileScriptPromise = new Promise((resolve, reject) => {
+      const script = $("msbTurnstileScript");
+      if (!script) return reject(new Error("No se encontró el cargador de verificación de seguridad."));
+      const timeout = setTimeout(() => reject(new Error("La verificación de seguridad tardó demasiado. Comprueba tu conexión y vuelve a intentarlo.")), 12000);
+      script.addEventListener("load", () => { clearTimeout(timeout); window.turnstile ? resolve(window.turnstile) : reject(new Error("No se pudo iniciar la verificación de seguridad.")); }, { once:true });
+      script.addEventListener("error", () => { clearTimeout(timeout); reject(new Error("No se pudo cargar Cloudflare Turnstile. Desactiva bloqueadores para este sitio o inténtalo de nuevo.")); }, { once:true });
+    });
+  }
+  return msbTurnstileScriptPromise;
+}
+async function msbInitTurnstile() {
+  const turnstile = await msbWaitForTurnstileScript();
+  if (msbTurnstileWidgetId !== null) return;
+  const container = $("msbTurnstileContainer");
+  if (!container) throw new Error("No se encontró el espacio de verificación.");
+  msbTurnstileWidgetId = turnstile.render(container, {
+    sitekey: MSB_TURNSTILE_SITE_KEY,
+    theme: "auto",
+    size: "flexible",
+    callback: token => {
+      msbTurnstileToken = token;
+      $("msbTurnstileStatus").textContent = "Verificación completada.";
+      if (msbTurnstileTokenWaiter) { msbTurnstileTokenWaiter.resolve(token); msbTurnstileTokenWaiter = null; }
+    },
+    "expired-callback": () => {
+      msbTurnstileToken = null;
+      $("msbTurnstileStatus").textContent = "La verificación caducó. Completa nuevamente el desafío.";
+    },
+    "error-callback": () => {
+      msbTurnstileToken = null;
+      $("msbTurnstileStatus").textContent = "No se pudo verificar. Comprueba tu conexión e inténtalo de nuevo.";
+      if (msbTurnstileTokenWaiter) { msbTurnstileTokenWaiter.reject(new Error("Falló la verificación de seguridad.")); msbTurnstileTokenWaiter = null; }
+      return true;
+    }
+  });
+}
+async function msbGetTurnstileToken() {
+  await msbInitTurnstile();
+  if (msbTurnstileToken) return msbTurnstileToken;
+  const turnstile = window.turnstile;
+  const pending = new Promise((resolve, reject) => { msbTurnstileTokenWaiter = { resolve, reject }; });
+  if (msbTurnstileWidgetId !== null) turnstile.reset(msbTurnstileWidgetId);
+  return pending;
+}
+function msbResetTurnstileAfterUse() {
+  msbTurnstileToken = null;
+  if (msbTurnstileTokenWaiter) { msbTurnstileTokenWaiter.reject(new Error("La verificación se reinició.")); msbTurnstileTokenWaiter = null; }
+  if (window.turnstile && msbTurnstileWidgetId !== null) window.turnstile.reset(msbTurnstileWidgetId);
+  const status = $("msbTurnstileStatus");
+  if (status) status.textContent = "Completa la verificación para continuar.";
+}
+
 let authRegistrationMode = false;
 function showAuthChoice(mode) {
   $("authChoice").classList.toggle("hidden", !!mode);
@@ -2178,6 +2242,7 @@ function showAuthChoice(mode) {
   if (mode === "login") $("cloudSignUp").classList.add("hidden");
   if (mode === "register") $("cloudSignIn").classList.add("hidden");
   authFeedback(mode === "register" ? "Completa tu nombre, correo y contraseña." : "Ingresa con tus credenciales registradas.");
+  if (mode) msbInitTurnstile().catch(error => { const status=$("msbTurnstileStatus"); if(status)status.textContent=error.message; });
 }
 $("authChooseLogin")?.addEventListener("click",()=>showAuthChoice("login"));
 $("authChooseRegister")?.addEventListener("click",()=>showAuthChoice("register"));
@@ -2217,9 +2282,10 @@ document.getElementById("cloudSignUp").onclick = async () => {
   if (password !== confirmation) return authFeedback("Las contraseñas no coinciden. Vuelve a escribirlas para continuar.");
   const button=$("cloudSignUp"); button.disabled=true; $("authResendConfirmation")?.classList.add("hidden"); authFeedback("Creando tu cuenta…");
   try {
+    const captchaToken = await msbGetTurnstileToken();
     const { data, error } = await cloudClient.auth.signUp({
       email, password,
-      options: { data: { full_name: fullName }, emailRedirectTo: MSB_AUTH_REDIRECT_URL }
+      options: { data: { full_name: fullName }, emailRedirectTo: MSB_AUTH_REDIRECT_URL, captchaToken }
     });
     if (error) throw error;
     if (data.session && data.user) {
@@ -2246,7 +2312,7 @@ document.getElementById("cloudSignUp").onclick = async () => {
       $("authResendConfirmation")?.classList.remove("hidden");
       showAuthNotice("La cuenta ya existe","Si todavía no confirmaste el correo, puedes reenviar el enlace. Si ya lo confirmaste, vuelve a iniciar sesión.");
     }
-  } finally { button.disabled=false; }
+  } finally { msbResetTurnstileAfterUse(); button.disabled=false; }
 };
 
 $("authResendConfirmation")?.addEventListener("click", async () => {
@@ -2254,12 +2320,13 @@ $("authResendConfirmation")?.addEventListener("click", async () => {
   if(!email || !$("cloudEmail").checkValidity()) return authFeedback("Escribe primero el correo con el que creaste la cuenta.");
   const button=$("authResendConfirmation"); button.disabled=true; authFeedback("Reenviando el correo de confirmación…");
   try {
-    const { error } = await cloudClient.auth.resend({ type:"signup", email, options:{ emailRedirectTo:MSB_AUTH_REDIRECT_URL } });
+    const captchaToken = await msbGetTurnstileToken();
+    const { error } = await cloudClient.auth.resend({ type:"signup", email, options:{ emailRedirectTo:MSB_AUTH_REDIRECT_URL, captchaToken } });
     if(error) throw error;
     showAuthNotice("Correo reenviado","Si la cuenta necesita confirmación, Supabase enviará un nuevo enlace a "+email+". Revisa también Spam.","email");
     authFeedback("Solicitud de reenvío enviada.");
   } catch(e) { authFeedback("No se pudo reenviar el correo: "+(e.message||"Inténtalo de nuevo.")); }
-  finally { button.disabled=false; }
+  finally { msbResetTurnstileAfterUse(); button.disabled=false; }
 });
 
 document.getElementById("authCancelRegistration").onclick = () => {
@@ -2292,7 +2359,8 @@ document.getElementById("authForgotPassword").onclick = async () => {
   if(remaining>0){msbStartRecoveryCooldown(remaining);return showAuthNotice("Espera antes de volver a solicitarlo","Por seguridad, espera "+Math.ceil(remaining/1000)+" segundos antes de pedir otro enlace.");}
   const b=$("authForgotPassword");b.disabled=true;authFeedback("Enviando enlace de recuperación…");
   try{
-    const {error}=await cloudClient.auth.resetPasswordForEmail(email,{redirectTo:MSB_AUTH_REDIRECT_URL});
+    const captchaToken = await msbGetTurnstileToken();
+    const {error}=await cloudClient.auth.resetPasswordForEmail(email,{redirectTo:MSB_AUTH_REDIRECT_URL,captchaToken});
     if(error)throw error;
     msbStartRecoveryCooldown(60000);
     showAuthNotice("Revisa tu correo","Si existe una cuenta asociada a "+email+", recibirás un enlace para restablecer la contraseña. Revisa también Spam o Correo no deseado.",'email');
@@ -2305,7 +2373,7 @@ document.getElementById("authForgotPassword").onclick = async () => {
       b.disabled=false;
       showAuthNotice("No se pudo enviar el enlace",message||"Inténtalo nuevamente.");
     }
-  }
+  } finally { msbResetTurnstileAfterUse(); }
 };
 async function handleMSBAuthEvent(event) {
   if(event === "PASSWORD_RECOVERY") {
@@ -2338,7 +2406,8 @@ document.getElementById("cloudSignIn").onclick = async () => {
   if(!email || !password) return authFeedback("Escribe tu correo y contraseña.");
   const button=$("cloudSignIn"); button.disabled=true; authFeedback("Iniciando sesión…");
   try {
-    const { error } = await cloudClient.auth.signInWithPassword({ email, password });
+    const captchaToken = await msbGetTurnstileToken();
+    const { error } = await cloudClient.auth.signInWithPassword({ email, password, options:{ captchaToken } });
     if(error) throw error;
     await cloudRefreshSession();
     $("authResendConfirmation")?.classList.add("hidden");
@@ -2353,7 +2422,7 @@ document.getElementById("cloudSignIn").onclick = async () => {
       if(unconfirmed) $("authResendConfirmation")?.classList.remove("hidden");
     } else { authFeedback("No se pudo iniciar sesión: " + raw); showAuthNotice("No se pudo iniciar sesión",raw||"Comprueba tu conexión e inténtalo de nuevo."); }
   }
-  finally { button.disabled=false; }
+  finally { msbResetTurnstileAfterUse(); button.disabled=false; }
 };
 $("saveProfileName")?.addEventListener("click", async () => {
   if (!cloudUser) return;
