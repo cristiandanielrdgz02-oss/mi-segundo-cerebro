@@ -11,3 +11,5 @@ Run the full recovery suite, including disposable local Supabase Storage API upl
 Retry Storage API round-trip after correcting SHA256SUMS working directory.
 
 Retry local Supabase Storage API restore using the supported `supabase status --output env` syntax.
+
+Auth restore via disposable GoTrue API verification
