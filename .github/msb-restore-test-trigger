@@ -5,3 +5,5 @@ Retry isolated PostgreSQL 17 and disposable Storage filesystem restore against b
 Code commit: 563acd785335180452ee90f9b5e59845b1fc986d
 
 Restore test target updated to backup run 47607891698, including Auth users/identities data and Storage object mirror.
+
+Run the full recovery suite, including disposable local Supabase Storage API upload/download round-trip for all private bucket objects.
