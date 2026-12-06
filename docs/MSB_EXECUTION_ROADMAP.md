@@ -392,3 +392,28 @@ Continuar con etapa 1 sin esperar para tareas que no requieren secretos: revisar
 - La creación de backup ahora valida el manifiesto y archivos reales de Storage antes de cifrar; la auto-verificación comprueba el descifrado y el manifiesto `storage-manifest.json` correcto.
 - La prueba aislada manual ya está definida y habilitada en GitHub. Falta ejecutarla desde Actions sobre el run `47601920095`; no asumir restauración completa ni subir puntuación antes de obtener el resultado real.
 - No se modificó la base de producción, datos, políticas ni Storage durante la preparación de estas pruebas. La estrategia de recuperación de Auth completa sigue pendiente.
+### Continuidad — 2026-12-06 (ensayo real de recuperación completado)
+
+Esta nota **sustituye el estado pendiente** descrito en las notas anteriores del 2026-12-06: el propietario no necesita ejecutar nada manualmente; la restauración se disparó y verificó desde GitHub Actions.
+
+- Artifact real probado: backup run 47601920095, artifact 15968255530.
+- Ensayo aislado PostgreSQL 17 + Storage mirror: run 47607288705, success: https://github.com/cristiandanielrdgz02-oss/mi-segundo-cerebro/actions/runs/47607288705
+- CI de calidad tras incorporar el helper de restauración de binarios: run 47607288722, success: https://github.com/cristiandanielrdgz02-oss/mi-segundo-cerebro/actions/runs/47607288722
+- El artifact se descifró, se abrió gzip/tar y pasó SHA256SUMS.
+- Storage: 8 objetos / 5.128.956 bytes verificados en los dos buckets privados; los 8 se copiaron a un espejo temporal independiente y pasaron comparación SHA-256 byte por byte.
+- PostgreSQL 17: 17 tablas, 204 filas, 70 constraints, 27 FKs validadas, 21 políticas públicas y RLS en 17/17 tablas.
+- La prueba RLS sintética con dos usuarios terminó PASS.
+- Nuevo helper: scripts/restore_msb_storage_test.py. Añadidas pruebas unitarias de restauración correcta y rechazo de path traversal; el workflow ejecuta la restauración temporal antes de validar PostgreSQL.
+- Cambios de prueba/documentación no escriben en la base productiva ni en Storage productivo. No se borró ningún objeto.
+
+**Puntuación de etapa 1: 7.0/10.** El respaldo real, el descifrado, checksums, restauración de datos públicos en PostgreSQL y recuperación byte a byte de los binarios ya están demostrados. No se asigna 9/10 porque aún faltan Auth/identidades completas, carga a un Storage API real de ensayo, comparación de un proyecto Supabase-compatible limpio, E2E multi-dispositivo y la investigación de los dos objetos sin referencia.
+
+**Siguiente trabajo obligatorio, en este orden:**
+1. Ensayar Auth/identidades sin exponer PII, hashes ni credenciales en logs o artifacts.
+2. Probar la restauración de los objetos y metadatos contra un Storage API aislado.
+3. Preparar destino Supabase-compatible limpio y comparar catálogo, ACL, extensiones, triggers, roles y políticas de Storage.
+4. Ejecutar E2E autenticada de dos dispositivos/cuentas para sincronización, conflictos, cambio de cuenta y tombstones.
+5. Investigar los objetos sin referencia sin eliminarlos.
+6. Repetir backup/restauración en una ejecución nueva para comprobar reproducibilidad y no depender solo del artifact #3.
+
+La prueba de Storage actual es una recuperación de archivos a filesystem temporal; no presentarla como restauración completa de Supabase Storage. La prueba de Auth usa IDs sintéticos y no recupera identidades reales. La APK sigue bloqueada hasta que las siete etapas alcancen al menos 9/10.
