@@ -43,7 +43,7 @@ jobs:
       - name: Check Storage backup script syntax
         run: node --check scripts/backup_supabase_storage.mjs
       - name: Check recovery verification helpers syntax
-        run: python3 -m py_compile scripts/verify_msb_storage_manifest.py scripts/prepare_msb_restore_test.py scripts/restore_msb_storage_test.py test_msb_recovery_helpers.py
+        run: python3 -m py_compile scripts/verify_msb_storage_manifest.py scripts/prepare_msb_restore_test.py scripts/restore_msb_storage_test.py scripts/inspect_msb_auth_dump.py test_msb_recovery_helpers.py
       - name: Test recovery verification helpers
         run: python3 test_msb_recovery_helpers.py
 
