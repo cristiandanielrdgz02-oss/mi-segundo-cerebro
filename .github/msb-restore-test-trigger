@@ -28,3 +28,6 @@ Workflow fix: 285ab712c012ef57cd18a1922ef9146b30c4348e
 
 Run a clean disposable Supabase catalog comparison against the reviewed MSB baseline: 17 tables, 70 constraints, 27 validated FKs, 21 public RLS policies, RLS enabled on 17/17 tables, and 7 Storage object policies.
 Workflow commit: 258c264dad40a0d6d3e1a12da548c7688cff4317
+
+Retry catalog verification using a single scalar SQL query (no dollar-quoted DO block), then complete Auth API and two-account isolation checks.
+Fix commit: 61b4b4ab2d87948a0d5f018d35f91e0bdff37406
