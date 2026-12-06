@@ -16,6 +16,8 @@ assert.match(workflow, /MSB_BACKUP_SUPABASE_URL/);
 assert.match(workflow, /MSB_BACKUP_SERVICE_ROLE_KEY/);
 assert.match(workflow, /MSB_BACKUP_PASSPHRASE/);
 assert.match(workflow, /--remote="\$SUPABASE_DB_URL"/);
+assert.match(workflow, /version: 3\.5\.0/);
+assert.doesNotMatch(workflow, /version: latest/);
 assert.doesNotMatch(workflow, /--db-url/);
 assert.doesNotMatch(workflow, /SUPABASE_SERVICE_ROLE_KEY\s*:\s*["'][^$]/);
 assert.match(storageScript, /\["msb-files", "voice-recordings"\]/);
