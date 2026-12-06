@@ -105,10 +105,10 @@ jobs:
           else
             (cd "$backup" && sha256sum --check SHA256SUMS)
           fi
-          test -s "$BACKUP_ROOT/database/roles.sql"
-          test -s "$BACKUP_ROOT/database/schema.sql"
-          test -s "$BACKUP_ROOT/database/data.sql"
-          test -s "$BACKUP_ROOT/storage/storage-manifest.json"
+          test -s "$backup/database/roles.sql"
+          test -s "$backup/database/schema.sql"
+          test -s "$backup/database/data.sql"
+          test -s "$backup/storage/storage-manifest.json"
           python3 "$GITHUB_WORKSPACE/scripts/verify_msb_storage_manifest.py" "$backup"
 
       - name: Prepare Auth ID stubs for disposable restore
