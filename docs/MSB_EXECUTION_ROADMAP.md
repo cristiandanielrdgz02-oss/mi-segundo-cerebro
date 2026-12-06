@@ -386,3 +386,9 @@ Continuar con etapa 1 sin esperar para tareas que no requieren secretos: revisar
 - Añadidas pruebas unitarias de helpers Python al CI y comprobaciones del contrato de backup.
 - Estado: código y prueba aislada preparados; ejecución de restauración real todavía pendiente del propietario al abrir Actions → `MSB encrypted recovery restore test` y ejecutar con el `artifact_run_id` por defecto `47601920095`. No se necesita cambiar secretos ni compartir contraseña.
 - Etapa 1 sigue en **6.0/10**. Solo subir la puntuación después de una ejecución verde de restauración real y completar la estrategia independiente de Auth/configuración.
+### Continuidad — 2026-12-06 (ajustes de validación)
+
+- `SHA256SUMS` ahora se crea desde la raíz del backup para los respaldos nuevos. La prueba de restauración detecta también el formato heredado con prefijo `msb-recovery/` presente en el artifact #3.
+- La creación de backup ahora valida el manifiesto y archivos reales de Storage antes de cifrar; la auto-verificación comprueba el descifrado y el manifiesto `storage-manifest.json` correcto.
+- La prueba aislada manual ya está definida y habilitada en GitHub. Falta ejecutarla desde Actions sobre el run `47601920095`; no asumir restauración completa ni subir puntuación antes de obtener el resultado real.
+- No se modificó la base de producción, datos, políticas ni Storage durante la preparación de estas pruebas. La estrategia de recuperación de Auth completa sigue pendiente.
