@@ -428,3 +428,21 @@ La prueba de Storage actual es una recuperación de archivos a filesystem tempor
 - Se añadió el job storage-api-restore-test: arranca un stack Supabase local desechable, crea los buckets privados, sube y descarga los objetos por Storage API y compara SHA-256. Run 47608194700 está en curso; no contar este punto como superado hasta que termine en success.
 
 **Puntuación provisional: 7.5/10.** La recuperación del backup, public DB, archivos a filesystem y users/identities parciales ya se ejecuta y verifica sin producción. Para llegar a 9/10 todavía faltan Storage API real, restauración Auth/GoTrue completa, validación de destino Supabase-compatible, E2E autenticada multi-dispositivo y la investigación de los dos objetos sin referencia.
+
+
+### Corrección de evidencia — 2026-12-06 (migraciones y Auth)
+
+La nota histórica que indicaba 13 migraciones remotas y solo dos SQL locales queda superada por una comparación directa más reciente:
+
+- Supabase remoto: 15 migraciones.
+- `main/supabase/migrations`: 15 archivos.
+- Versiones y nombres: 15/15 coincidentes exactamente.
+- No hay que reconstruir ni inventar las migraciones históricas. La discrepancia queda cerrada a nivel de inventario; la restauración de catálogo en un proyecto Supabase limpio sigue siendo una prueba separada.
+
+Nueva ampliación de Auth:
+- Se añadió `scripts/verify_msb_auth_api_restore.mjs`, que consulta el endpoint de configuración GoTrue y pagina `auth.admin.listUsers` sin imprimir datos personales.
+- El workflow `.github/workflows/msb-recovery-restore-test.yml` incorpora un job aislado que descifra el backup y trata de importar `auth-data.sql` al esquema Auth de un Supabase local desechable; después contrasta el servicio GoTrue con el conteo restaurado.
+- El ensayo se ejecuta en el runner de GitHub; no utiliza la base productiva ni cambia contraseñas, sesiones o identidades en producción.
+- Ejecución lanzada: run 47610254461. No declarar recuperación Auth completa hasta que el job termine en success y se inspeccione el resultado.
+
+Estado actual de etapa 1: **8.0/10 provisional**. La prueba de Storage API ya pasó (run 47608803184); el inventario de migraciones está reconciliado; la prueba Auth/GoTrue, el destino Supabase limpio, E2E multi-dispositivo y la investigación de objetos residuales siguen pendientes de evidencia.
