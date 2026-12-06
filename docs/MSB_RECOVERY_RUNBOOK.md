@@ -144,3 +144,10 @@ Referencias oficiales para el formato y modos de conexión: https://supabase.com
 5. Si falla, abrir el primer paso rojo y revisar el mensaje sin publicar registros que puedan contener información privada.
 
 **Límite de alcance:** incluso si esta prueba pasa, acredita recuperación del dump de roles/esquema/datos públicos y la integridad de los archivos de Storage, no una restauración completa de Auth ni una recuperación de un proyecto Supabase íntegro. La estrategia Auth sigue pendiente.
+### Ajustes finales del verificador — 2026-12-06
+
+- El checksum del artefacto #3 usa rutas con prefijo `msb-recovery/`; los backups futuros usan rutas `./...` relativas al root interno. `msb-recovery-restore-test.yml` detecta ambos formatos y valida desde la raíz adecuada.
+- Antes de cifrar futuras copias, `msb-encrypted-recovery-backup.yml` ejecuta `verify_msb_storage_manifest.py`; además crea checksum relativo al backup y verifica descifrado, tar, checksums y nombre real `storage-manifest.json` antes de subir.
+- Los helpers verifican que no haya rutas vacías, absolutas o de traversal, archivos faltantes, archivos no incluidos, conteos/tamaños discrepantes o bucket marcado público.
+- La suite CI `MSB production quality` run 496 terminó en success después de incorporar el test de helpers y el test de contrato del workflow de restauración. Las comprobaciones posteriores al ajuste final siguen ejecutándose en runs 497/498 al momento de registrar esta nota.
+- La workflow manual `MSB encrypted recovery restore test` está activa en GitHub. Aún no se ha iniciado contra el artifact #3; el paso pendiente es dispararla manualmente con el `artifact_run_id` predeterminado `47601920095`.
