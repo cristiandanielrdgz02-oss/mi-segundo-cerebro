@@ -535,3 +535,11 @@ La nota anterior que marcaba el run 47762155047 como `in_progress` queda superad
 - Ajuste de reconexión tras revisar documentación actual de Supabase: el cliente Realtime ya reintenta con backoff y vuelve a unir canales tras cortes de red. Se retiró el reintento manual paralelo que podía duplicar canales/reconexiones; MSB observa `SUBSCRIBED` para reconciliar después de conectar o reconectar y registra estados de error sin competir con el mecanismo nativo.
 - Se agregó `test_msb_realtime_sync.mjs` y se incorporó a `msb-production-quality.yml` para verificar aislamiento por cuenta, ruta ligera, bloqueo/cola, fallback y uso de reconexión nativa.
 - **Pendiente de evidencia:** CI del PR, pruebas de desconexión/reconexión reales y comparación medida de latencia en tablet. No se afirma todavía que el retardo haya desaparecido; la puntuación de etapa 1 sigue en **8.5/10 provisional**. Sin cambios en producción, RLS, esquema ni Storage.
+
+
+### CI de la optimización Realtime — 2026-12-07
+
+- Workflow run **47861253099: SUCCESS, 2/2 jobs** (`pwa-update-checks` y `schema-restore-smoke`).
+- El nuevo chequeo `MSB lightweight Realtime task refresh and reconnect checks: OK` pasó junto con sintaxis JS inline, estabilidad, aislamiento/merge, colas de eliminación/tombstones, Biblioteca, limpieza de voz, manifiesto de esquema y restauración PostgreSQL 17.
+- El run anterior 47861082032 falló únicamente en el primer borrador del test por un marcador de fin de bloque incorrecto; se corrigió el test y la ejecución completa posterior pasó. No se ocultó ni se contó el intento fallido como éxito.
+- La mejora queda validada por CI automatizado, pero aún no por uso en la app publicada: el PR #38 permanece abierto, sin merge ni despliegue. Falta medir latencia y probar red intermitente en la tablet/navegador con la cuenta del propietario.
