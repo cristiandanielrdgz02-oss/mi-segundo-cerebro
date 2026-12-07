@@ -592,7 +592,7 @@ La nota anterior que marcaba el run 47762155047 como `in_progress` queda superad
 3. Estabilizar `storage-api-restore-test` de #37 (diagnóstico saneado + repetición) antes de integrarlo.
 4. E2E real con dos navegadores/dispositivos y dos cuentas controladas: edición offline, reconexión, conflicto, borrado, cambio de cuenta (requiere al propietario o un entorno con acceso a la app publicada).
 5. Decisión documentada del propietario de conservar los dos objetos Storage sin referencia.
-6. Investigar el fallo de Cloudflare Workers Builds.
+6. ~~Investigar el fallo de Cloudflare Workers Builds.~~ Diagnosticado (ver nota de despliegue Cloudflare).
 
 
 ### Migración de publicación Realtime aplicada — 2026-12-07
@@ -604,3 +604,11 @@ La nota anterior que marcaba el run 47762155047 como `in_progress` queda superad
 - `test_msb_schema_manifest.mjs` ahora exige que cada SQL local figure en el manifiesto y que toda tabla escuchada por `index.html` esté en la publicación. Prueba de mutación: al retirar `study_topics` del manifiesto, la prueba falla con el mensaje esperado.
 - Reversión, si fuera necesaria: `alter publication supabase_realtime drop table public.<tabla>;` (no afecta datos).
 - **Pendiente de evidencia real:** comprobar desde dos dispositivos que un cambio en horarios/temarios/cuestionarios/Biblioteca aparece en el otro sin recargar y que el canal llega a `SUBSCRIBED`. Etapa 1 sigue en **8.5/10 provisional**.
+
+
+### Despliegue Cloudflare: diagnóstico y hallazgo de exposición — 2026-12-07
+
+- **CI de PR #39 (head `4b237ff`):** `pwa-update-checks` SUCCESS (incluye `test_msb_realtime_pending_edits.mjs` y el manifiesto reforzado), `schema-restore-smoke` SUCCESS, Cloudflare Pages SUCCESS (vista previa `claude-exciting-bell-tj39xu.mi-segundo-cerebro-2e2.pages.dev`).
+- **Workers Builds (causa raíz, vía API de Cloudflare):** el Worker `mi-segundo-cerebro` (con assets, sin archivo Wrangler en el repo) tiene un trigger de producción en `main` con `npx wrangler deploy` (10/10 compilaciones recientes correctas) y, para otras ramas, compilaciones de vista previa con `npx wrangler preview`, que fallan siempre: “Your Wrangler configuration is missing a `previews` block”. Corrección de la nota anterior: el fallo atribuido a `main` provenía de la rama de trabajo que apuntaba al mismo commit; `main` no falla. Decisión del propietario: desactivar las vistas previas de Workers en ramas que no son de producción (recomendado; Pages ya genera vistas previas) o añadir `wrangler.jsonc` con `previews: {}` y un directorio de assets explícito.
+- **Hallazgo de seguridad (etapa 2, severidad media):** Pages publica la raíz completa del repositorio (`build_command` y `destination_dir` vacíos) y el Worker también sirve assets sin configuración. Quedan públicos `docs/` (hoja maestra y runbook de recuperación), `supabase/recovery/` (instantánea DDL con políticas y funciones de producción), pruebas, workflows, scripts y las 28 versiones HTML antiguas. Escaneo de archivos versionados: **no se encontraron secretos** (sin claves service_role, privadas ni tokens). No se pudo verificar por HTTP porque el proxy del contenedor bloquea `pages.dev`; la conclusión se basa en la configuración devuelta por la API.
+- **Corrección propuesta (etapa 2, requiere autorización por cambiar el despliegue):** publicar solo los archivos de la app (`index.html`, `sw.js`, `manifest.webmanifest`, `_headers`, iconos, `robots.txt`) desde un directorio de salida dedicado, ajustar Pages y el Worker a ese directorio y verificar con pruebas que `docs/`, `supabase/`, `scripts/` y pruebas responden 404. Comprobar antes qué versiones HTML antiguas siguen enlazadas o en uso.
