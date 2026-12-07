@@ -144,6 +144,7 @@ assert.equal(syncCalls.length, callsBeforeStale, "Los callbacks de la cuenta ant
 downloadImpl = async () => { throw new Error("simulated read failure"); };
 newChannel.registrations.find(x => x.config.table === "tasks").callback();
 await runTimers();
+await new Promise(resolve => setImmediate(resolve));
 assert.ok(syncCalls.includes(1000), "Si falla la ruta ligera debe programar sincronización completa de respaldo");
 assert.ok(syncCalls.some(x => Array.isArray(x) && x[0] === "message"), "El fallo debe informar al usuario");
 
