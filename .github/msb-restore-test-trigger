@@ -34,3 +34,5 @@ Fix commit: 61b4b4ab2d87948a0d5f018d35f91e0bdff37406
 
 Retry after scoping clean-schema comparison to MSB-owned public schema; Supabase-managed Storage policies are verified by the separate Storage API recovery job.
 Fix commit: a62b0ea056487c70a0a0c9aafba7114ba386cb7b
+
+Run full Stage 1 recovery suite against fresh encrypted backup 47761975698: disposable PostgreSQL restore, local Supabase Storage API round-trip, Auth/GoTrue restoration, clean catalog comparison, and synthetic two-account isolation E2E.
