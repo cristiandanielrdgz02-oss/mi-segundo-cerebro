@@ -514,3 +514,14 @@ La nota anterior que marcaba el run 47762155047 como `in_progress` queda superad
 - La repetición desde un backup cifrado recién creado quedó completada: backup run 47761975698, restore run 47762155047. La calidad del commit correctivo también pasó en run 47762467277.
 
 **Estado actualizado de etapa 1:** se consideran superadas las validaciones automatizadas de backup/restauración PostgreSQL, Auth/GoTrue, Storage API, aislamiento sintético de dos cuentas y catálogo MSB en Supabase local. Se mantiene **8.5/10 provisional**: no se aumenta la puntuación hasta completar E2E real en dos dispositivos/navegadores con dos cuentas controladas, validar continuidad de sesión/sincronización/cambio de cuenta/conflictos/tombstones en esa ejecución y cerrar con una decisión documentada de conservar los dos objetos huérfanos (su procedencia no es recuperable con los logs actuales). No tocar producción ni borrar esos objetos para forzar el cierre.
+
+
+### Mejora de resiliencia de sincronización Realtime — 2026-12-07
+
+- Se adelantó la suscripción Realtime al inicio de la sesión autenticada, inmediatamente después de validar/cargar el perfil y antes de esperar la carga de grabaciones. Esto reduce la ventana en la que podrían ocurrir cambios remotos sin una suscripción activa.
+- Se añadió manejo explícito de estados de Supabase Realtime: `SUBSCRIBED`, `CHANNEL_ERROR`, `TIMED_OUT` y `CLOSED`. Los fallos generan reintentos con espera exponencial limitada a 30 segundos; al reconectar se agenda una sincronización de reconciliación para recuperar cambios ocurridos durante la desconexión.
+- Los reintentos quedan ligados a una generación de suscripción y al UUID de la cuenta. Al cambiar de usuario se cancela el temporizador y se invalida cualquier callback anterior, evitando que una reconexión de la cuenta anterior reactive su canal.
+- Al recuperar conectividad se renueva la suscripción y se programa la reconciliación.
+- Se conserva el filtro `user_id=eq.<UUID de la sesión>` para cada tabla escuchada. No se modificaron RLS, datos, Storage, esquema ni producción.
+- Se conserva la protección contra bucles: los eventos recibidos mientras corre la sincronización completa no generan otra sincronización inmediata, porque los propios upserts también emiten eventos. La descarga de la ejecución en curso reconcilia el estado remoto; la cobertura de conflictos concurrentes durante esa ventana sigue pendiente de E2E específico.
+- **Validación pendiente:** ejecutar CI del PR y pruebas reales en dos dispositivos/navegadores, incluyendo desconexión/reconexión, cambio de cuenta y cambios remotos concurrentes. Esta mejora no demuestra todavía una reducción cuantificada de latencia ni cierra etapa 1. Puntuación se mantiene en **8.5/10 provisional**.
