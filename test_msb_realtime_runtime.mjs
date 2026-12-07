@@ -118,11 +118,12 @@ taskListenerA();
 await runTimers();
 assert.equal(cloudTaskRefreshQueued, true, "Los eventos durante una descarga deben quedar en cola");
 resolveFirst();
+downloadImpl = async () => {};
 await Promise.resolve();
 await Promise.resolve();
 await runTimers();
 assert.equal(downloads.length, 3, "La cola debe producir una segunda reconciliación tras liberar el bloqueo");
-downloadImpl = async () => {};
+assert.equal(cloudTaskRefreshBusy, false, "La reconciliación encolada debe liberar el bloqueo");
 
 const oldChannel = channelA();
 cloudUser = { id: "user-B" };
