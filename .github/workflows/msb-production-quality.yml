@@ -32,6 +32,8 @@ jobs:
         run: node test_msb_sync_merge.mjs
       - name: Check lightweight Realtime task refresh and reconnect contract
         run: node test_msb_realtime_sync.mjs
+      - name: Exercise Realtime sync runtime behavior
+        run: node test_msb_realtime_runtime.mjs
       - name: Check deletion queue tombstone retention
         run: node test_msb_delete_queue.mjs
       - name: Check verified deletion tombstone persistence
