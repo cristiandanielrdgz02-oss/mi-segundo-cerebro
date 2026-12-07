@@ -17,12 +17,16 @@ const setTimeoutFake = (fn, delay = 0) => {
 };
 const clearTimeoutFake = id => timers.delete(id);
 const runTimers = async () => {
-  const batch = [...timers.entries()].sort((a, b) => a[1].delay - b[1].delay);
-  timers.clear();
-  for (const [, timer] of batch) {
-    timer.fn();
-    await Promise.resolve();
-    await Promise.resolve();
+  let rounds = 0;
+  while (timers.size) {
+    assert.ok(++rounds <= 10, "Los temporizadores no deben crear un bucle infinito");
+    const batch = [...timers.entries()].sort((a, b) => a[1].delay - b[1].delay);
+    timers.clear();
+    for (const [, timer] of batch) {
+      timer.fn();
+      await Promise.resolve();
+      await Promise.resolve();
+    }
   }
 };
 
