@@ -972,9 +972,9 @@ async function cloudRefreshSession() {
   const nextUserId = nextUser?.id || null;
   if (previousUserId && previousUserId !== nextUserId) {
     clearTimeout(cloudSyncTimer);
-    clearTimeout(taskRealtimeRetryTimer);
     taskRealtimeGeneration++;
-    taskRealtimeRetryAttempt = 0;
+    clearTimeout(cloudTaskRefreshTimer);
+    cloudTaskRefreshQueued = false;
     cloudSyncQueued = false;
     if (taskRealtimeChannel) { cloudClient.removeChannel(taskRealtimeChannel); taskRealtimeChannel = null; }
   }
@@ -1052,9 +1052,10 @@ let cloudSyncBusy = false;
 let cloudSyncQueued = false;
 let cloudSyncTimer = null;
 let taskRealtimeChannel = null;
-let taskRealtimeRetryTimer = null;
-let taskRealtimeRetryAttempt = 0;
 let taskRealtimeGeneration = 0;
+let cloudTaskRefreshTimer = null;
+let cloudTaskRefreshBusy = false;
+let cloudTaskRefreshQueued = false;
 let applyingCloudChanges = false;
 let cloudSyncOwnerId = null;
 
@@ -1711,11 +1712,15 @@ async function cloudSyncAll() {
   const contextGeneration=msbAccountContextGeneration;
   const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;
   if (!userId || !cloudClient) return false;
-  if (cloudSyncBusy) {
-    if (cloudSyncOwnerId === userId) cloudSyncQueued = true;
-    else cloudSyncQueued = true;
+  if (cloudTaskRefreshBusy) {
+    cloudSyncQueued = true;
     return false;
   }
+  if (cloudSyncBusy) {
+    cloudSyncQueued = true;
+    return false;
+  }
+  cloudTaskRefreshQueued = false;
   cloudSyncBusy = true;
   cloudSyncOwnerId = userId;
   const syncStateRevision = msbMarkSyncPending(userId);
@@ -1764,7 +1769,11 @@ async function cloudSyncAll() {
     cloudSyncOwnerId = null;
     if (cloudSyncQueued) {
       cloudSyncQueued = false;
+      cloudTaskRefreshQueued = false;
       setTimeout(() => { if (cloudUser?.id) cloudSyncAll(); }, 300);
+    } else if (cloudTaskRefreshQueued) {
+      cloudTaskRefreshQueued = false;
+      setTimeout(() => { if (cloudUser?.id) cloudRefreshTasksOnly(); }, 200);
     }
   }
 }
@@ -1777,6 +1786,51 @@ function scheduleCloudSync(delay = 900) {
     if (!navigator.onLine) { cloudStatus("Sin conexión · cambios pendientes"); return; }
     cloudSyncAll();
   }, delay);
+}
+
+function scheduleCloudTaskRefresh(delay = 250) {
+  if (!cloudUser || applyingCloudChanges) return;
+  clearTimeout(cloudTaskRefreshTimer);
+  cloudTaskRefreshTimer = setTimeout(() => {
+    cloudTaskRefreshTimer = null;
+    void cloudRefreshTasksOnly();
+  }, delay);
+}
+
+async function cloudRefreshTasksOnly() {
+  const userId = cloudUser?.id;
+  const contextGeneration = msbAccountContextGeneration;
+  const isCurrent = () => cloudUser?.id === userId && msbAccountContextGeneration === contextGeneration;
+  if (!userId || !cloudClient || !isCurrent()) return false;
+  if (cloudSyncBusy || cloudTaskRefreshBusy) {
+    cloudTaskRefreshQueued = true;
+    return false;
+  }
+  cloudTaskRefreshBusy = true;
+  try {
+    const snapshot = JSON.parse(JSON.stringify(readForUser("msb_tasks", [], userId)));
+    await cloudDownloadTasks(userId, snapshot);
+    if (!isCurrent()) return false;
+    cloudStatus("Conectado", true);
+    return true;
+  } catch (e) {
+    if (isCurrent()) {
+      cloudStatus("Pendiente de actualizar");
+      cloudMessage("No se pudo actualizar la lista de tareas: " + (e.message || String(e)) + ". Se intentará una sincronización completa.");
+      scheduleCloudSync(1000);
+    }
+    return false;
+  } finally {
+    cloudTaskRefreshBusy = false;
+    if (cloudSyncQueued) {
+      cloudSyncQueued = false;
+      cloudTaskRefreshQueued = false;
+      setTimeout(() => { if (cloudUser?.id) cloudSyncAll(); }, 200);
+    } else if (cloudTaskRefreshQueued) {
+      cloudTaskRefreshQueued = false;
+      setTimeout(() => { if (cloudUser?.id) cloudRefreshTasksOnly(); }, 200);
+    }
+  }
 }
 window.addEventListener("online", () => {
   if (!cloudUser) return;
@@ -1791,46 +1845,32 @@ function setupTaskRealtime() {
   if (!cloudUser || !cloudClient) return;
   const subscribedUserId = cloudUser.id;
   const generation = ++taskRealtimeGeneration;
-  clearTimeout(taskRealtimeRetryTimer);
-  taskRealtimeRetryTimer = null;
   if (taskRealtimeChannel) {
     const previousChannel = taskRealtimeChannel;
     taskRealtimeChannel = null;
     cloudClient.removeChannel(previousChannel);
   }
-  const scheduleRealtimeRetry = (status, err) => {
-    if (generation !== taskRealtimeGeneration || cloudUser?.id !== subscribedUserId) return;
-    console.warn("MSB Realtime subscription:", status, err || "");
-    clearTimeout(taskRealtimeRetryTimer);
-    const delay = Math.min(30000, 1000 * Math.pow(2, Math.min(taskRealtimeRetryAttempt, 5)));
-    taskRealtimeRetryAttempt++;
-    taskRealtimeRetryTimer = setTimeout(() => {
-      if (generation === taskRealtimeGeneration && cloudUser?.id === subscribedUserId && navigator.onLine) setupTaskRealtime();
-    }, delay);
+  const onTaskChange = () => {
+    if (cloudUser?.id === subscribedUserId && generation === taskRealtimeGeneration) scheduleCloudTaskRefresh(250);
   };
-  const onRemoteChange = () => {
-    if (cloudUser?.id !== subscribedUserId || generation !== taskRealtimeGeneration) return;
-    // Evitar bucles: los upserts propios también emiten eventos mientras corre
-    // la sincronización. La descarga de esa misma ejecución reconcilia el snapshot.
-    if (!cloudSyncBusy) scheduleCloudSync(350);
+  const onOtherDataChange = () => {
+    if (cloudUser?.id === subscribedUserId && generation === taskRealtimeGeneration) scheduleCloudSync(500);
   };
   taskRealtimeChannel = cloudClient.channel("msb-data-" + subscribedUserId)
-    .on("postgres_changes", { event: "*", schema: "public", table: "tasks", filter: "user_id=eq." + subscribedUserId }, onRemoteChange)
-    .on("postgres_changes", { event: "*", schema: "public", table: "class_schedule", filter: "user_id=eq." + subscribedUserId }, onRemoteChange)
-    .on("postgres_changes", { event: "*", schema: "public", table: "study_topics", filter: "user_id=eq." + subscribedUserId }, onRemoteChange)
-    .on("postgres_changes", { event: "*", schema: "public", table: "msb_quizzes", filter: "user_id=eq." + subscribedUserId }, onRemoteChange)
-    .on("postgres_changes", { event: "*", schema: "public", table: "msb_voice_transcripts", filter: "user_id=eq." + subscribedUserId }, onRemoteChange)
-    .on("postgres_changes", { event: "*", schema: "public", table: "msb_files", filter: "user_id=eq." + subscribedUserId }, onRemoteChange)
+    .on("postgres_changes", { event: "*", schema: "public", table: "tasks", filter: "user_id=eq." + subscribedUserId }, onTaskChange)
+    .on("postgres_changes", { event: "*", schema: "public", table: "class_schedule", filter: "user_id=eq." + subscribedUserId }, onOtherDataChange)
+    .on("postgres_changes", { event: "*", schema: "public", table: "study_topics", filter: "user_id=eq." + subscribedUserId }, onOtherDataChange)
+    .on("postgres_changes", { event: "*", schema: "public", table: "msb_quizzes", filter: "user_id=eq." + subscribedUserId }, onOtherDataChange)
+    .on("postgres_changes", { event: "*", schema: "public", table: "msb_voice_transcripts", filter: "user_id=eq." + subscribedUserId }, onOtherDataChange)
+    .on("postgres_changes", { event: "*", schema: "public", table: "msb_files", filter: "user_id=eq." + subscribedUserId }, onOtherDataChange)
     .subscribe((status, err) => {
       if (generation !== taskRealtimeGeneration || cloudUser?.id !== subscribedUserId) return;
       if (status === "SUBSCRIBED") {
-        taskRealtimeRetryAttempt = 0;
-        clearTimeout(taskRealtimeRetryTimer);
-        taskRealtimeRetryTimer = null;
-        // Reconciliar tras conectar/reconectar por si hubo cambios sin conexión.
+        // Supabase Realtime ya gestiona el reintento exponencial y la reincorporación
+        // del canal tras cortes de red. Reconciliar al conectar o reconectar.
         scheduleCloudSync(250);
       } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
-        scheduleRealtimeRetry(status, err);
+        console.warn("MSB Realtime subscription:", status, err || "");
       }
     });
 }
