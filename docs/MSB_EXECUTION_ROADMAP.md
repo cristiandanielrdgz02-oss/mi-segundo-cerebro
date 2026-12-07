@@ -641,3 +641,38 @@ Autorización del propietario: “tienes mi permiso para cualquier cambio actual
 - Los dos objetos Storage históricos sin referencia permanecen preservados. Decisión operativa: conservarlos sin alterar ni exponer rutas hasta disponer de evidencia de procedencia o una política de retención aprobada; los logs históricos consultados no permiten atribuirlos.
 - **Límite restante:** la prueba Chromium no es una prueba del flujo completo de sincronización de la aplicación MSB entre dos dispositivos físicos ni cubre conflictos/tombstones bajo desconexión real. Se necesita una validación final de la app desplegada con dos cuentas/dispositivos controlados y continuidad de sincronización.
 - La puntuación de etapa 1 se mantiene en **8.5/10 provisional** hasta cerrar esa validación de aplicación real y documentar el resultado. No se ha fusionado PR #37 ni desplegado a producción.
+
+## Eliminaciones entre dispositivos que reaparecían — corrección (2026-12-07)
+
+**Etapa 1 · criterio "eliminaciones que no reaparecen".** Diagnóstico sobre el código de `main` (7edc0c6), confirmado con una prueba que falla contra esa versión:
+
+- **Resurrección en la nube:** `cloudSyncAcademicData` y `cloudSyncExtendedData` hacían `upsert` de *todos* los registros locales (horarios, temarios, exámenes, transcripciones, metadatos de Biblioteca). Si el dispositivo A eliminaba un registro, el dispositivo B lo volvía a crear en la nube en su siguiente sincronización y A lo recibía de nuevo.
+- **Copias fantasma locales:** `cloudDownloadTasks` y `msbMergeAcademicRecords` conservaban localmente cualquier registro ausente de la nube, incluso los que ya habían estado en ella (tareas con `cloudId`), por lo que la eliminación hecha en otro dispositivo nunca desaparecía en éste.
+- **Lecturas sin paginar:** las descargas no paginaban; con más filas que el límite de PostgREST se habría trabajado con listas truncadas.
+
+**Corrección (semántica documentada: la eliminación gana):**
+
+- Un registro "ya sincronizado" (`cloudId` o `cloudSynced:true`, marcado solo cuando la nube lo confirma) se **actualiza** (`UPDATE … RETURNING`) en lugar de `upsert`. 0 filas actualizadas = otro dispositivo lo eliminó → se retira localmente y no se recrea, aunque tuviera una edición local pendiente.
+- Los registros que nunca llegaron a la nube (creados sin conexión) se siguen subiendo con `upsert`.
+- Al fusionar, un registro ya sincronizado que no aparece en la lista remota **completa** se retira. En Biblioteca también se libera su original en caché local (solo si su propietario es la cuenta actual).
+- `msbSelectAllRows` lee por páginas con `count:'exact'` y avanza por filas recibidas. Si la lista llega incompleta lanza un error y no se elimina nada localmente.
+- Restaurar un respaldo quita `cloudId`/`cloudSynced`/`cloudAttachmentPath` de los registros importados (`msbDetachBackupRecordFromCloud`), de modo que lo restaurado se vuelve a crear en la nube en vez de confundirse con una eliminación remota.
+- Verificado en producción (solo lectura): las seis tablas tienen política RLS `FOR ALL` del propietario, por lo que `UPDATE … RETURNING` devuelve la fila y "0 filas" significa realmente "eliminada".
+- **Transición:** exámenes, transcripciones y archivos locales sin marca `cloudSynced` (datos anteriores a esta versión) usan `upsert` una última vez y quedan marcados en esa misma sincronización. Las tareas, horarios y temarios ya usaban `cloudId`, así que quedan protegidos de inmediato.
+
+**Pruebas:**
+
+- Automatizadas: nueva `test_msb_cross_device_deletions.mjs`, añadida a CI. Ejecuta el código real de sincronización en dos contextos aislados que comparten una nube simulada en memoria con un límite de 3 filas por respuesta. Cubre:
+  - paginación;
+  - eliminación en A con edición pendiente en B para los seis módulos;
+  - creación sin conexión que sí se sube;
+  - convergencia de A;
+  - restauración de respaldo que recrea;
+  - una lista truncada que no borra nada.
+- Mutación: la misma prueba **falla** contra `index.html` de `main` ("B no debe recrear el horario eliminado en A"). Esta prueba además destapó un fallo en la primera versión de la paginación (saltaba filas si el servidor limitaba a menos de 1000), ya corregido.
+- Se actualizaron sin debilitar `test_msb_sync_merge.mjs`, `test_msb_realtime_pending_edits.mjs` y `test_msb7_static.mjs`. Suite local completa en verde.
+- Simuladas/real: sin pruebas en dispositivo real todavía.
+
+**Pendiente:** E2E con la app real en dos contextos Chromium contra Supabase local (Realtime, desconexión/reconexión, eliminación, cambio de cuenta) y la prueba del propietario en dos dispositivos. Las eliminaciones remotas siguen llegando en la siguiente sincronización completa, no en vivo: Realtime no filtra DELETE por usuario y se descartó escuchar eliminaciones sin filtro por privacidad.
+
+**Etapa 1: 8.5/10 provisional (sin cambio)** hasta disponer de la evidencia E2E y de dispositivo real.

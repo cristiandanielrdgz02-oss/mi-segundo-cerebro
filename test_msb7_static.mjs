@@ -74,7 +74,7 @@ assert.ok(html.includes('id="msbExportBackup"'), "Debe ofrecer descarga de respa
 assert.ok(html.includes('id="msbImportBackup"'), "Debe permitir restaurar un respaldo de cuenta");
 assert.ok(html.includes('format:"msb-backup",version:1'), "El respaldo debe tener un formato y versión identificables");
 assert.ok(html.includes('payload.userId!==userId'), "No debe restaurar datos de otra cuenta");
-assert.ok(html.includes("msbMergeBackupRecords(current,validation.data[key])"), "La restauración debe combinar sin sobrescribir datos existentes");
+assert.ok(html.includes("msbMergeBackupRecords(current,validation.data[key].map(msbDetachBackupRecordFromCloud))"), "La restauración debe combinar sin sobrescribir datos existentes y recrear en la nube lo que falte");
 assert.ok(html.includes("msb_task_deletions"), "El respaldo debe conservar las colas de borrado para evitar resucitar registros");
 assert.ok(html.includes("navigator.storage.persist()"), "Debe permitir solicitar almacenamiento persistente");
 

@@ -5,7 +5,9 @@ import vm from "node:vm";
 const html = fs.readFileSync(new URL("./index.html", import.meta.url), "utf8");
 const declaration = html.match(/function msbMergeAcademicRecords\(remoteRecords, localRecords, syncSnapshot\) \{[\s\S]*?\n\}/)?.[0];
 assert.ok(declaration, "Debe existir la función de fusión de registros académicos");
-const mergeAcademicRecords = vm.runInNewContext("(" + declaration + ")");
+const syncedHelper = html.match(/const msbWasCloudSynced = [^\n]+\n/)?.[0];
+assert.ok(syncedHelper, "Debe existir el criterio de registro ya sincronizado");
+const mergeAcademicRecords = vm.runInNewContext(syncedHelper + "(" + declaration + ")");
 
 {
   const baseline = [{ id: "local-class-1", client_uid: "class-1", name: "Biología", day: "Lunes", start: "07:00", end: "08:00", type: "Presencial" }];

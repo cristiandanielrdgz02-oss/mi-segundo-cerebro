@@ -38,6 +38,8 @@ jobs:
         run: node test_msb_realtime_runtime.mjs
       - name: Check Realtime refresh never overwrites pending local edits
         run: node test_msb_realtime_pending_edits.mjs
+      - name: Check deletions on one device never reappear on another
+        run: node test_msb_cross_device_deletions.mjs
       - name: Check public build publishes only app files
         run: node test_msb_public_build.mjs
       - name: Check deletion queue tombstone retention
