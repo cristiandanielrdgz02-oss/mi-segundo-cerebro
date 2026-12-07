@@ -285,3 +285,20 @@ Esta prueba demuestra que el dump Auth puede importarse en un stack local desech
 - Pendiente para cerrar etapa 1 >=9/10: restauración integral de plataforma/catálogo en destino Supabase-compatible limpio; E2E autenticada de dos cuentas/dispositivos (incluyendo login, sesiones y sincronización); revisar referencias de los dos objetos históricos sin borrarlos; repetir la recuperación con un backup reciente para demostrar reproducibilidad.
 
 **Puntuación de etapa 1: 8.5/10 provisional.** Se eleva desde 8.0 por evidencia de importación Auth en Supabase local y lectura por GoTrue. No se declara 9/10 hasta completar las pruebas E2E y de reconstrucción limpia restantes. No hubo escrituras ni eliminaciones en producción.
+
+
+## Revisión no destructiva de objetos Storage sin referencia — 2026-12-07
+
+Consulta read-only de `storage.objects` comparada con `public.voice_recordings`, `public.msb_files` y `public.attachments`:
+
+- Se confirman dos objetos sin fila de referencia: un audio MP4 en `voice-recordings` (2,605,757 bytes) y una imagen JPEG en `msb-files` (630,331 bytes), ambos creados el 2026-11-27 con unos 16 minutos de diferencia.
+- Ambos tienen campos owner/owner_id presentes, pero ninguno coincide con un ID de usuario actualmente existente en `auth.users`; metadata de usuario vacía. Esto no basta para identificar al propietario histórico ni para inferir que el contenido sea descartable.
+- Cero registros huérfanos en sentido inverso: cada fila actual de `msb_files` y `attachments` conserva su objeto de Storage.
+- Las consultas de logs para las dos ventanas de creación (15:35–15:59 y 16:00–16:24 UTC) no devolvieron eventos. La causa de los residuos sigue sin determinarse.
+- Se preservan ambos objetos sin modificación, descarga ni publicación de rutas. No ejecutar borrado ni limpieza automática.
+
+## Repetición de recuperación desde backup fresco — 2026-12-07
+
+- Backup nuevo run 47761975698: **SUCCESS**. Artifact 16034521886, 4,726,525 bytes, SHA-256 `25418878149ba610ddae7129e553f11bd6d2cada38c97fa01feb4615162909ba`, expiración 2027-03-07.
+- Restauración integral actualizada para ese artifact: run 47762155047, **IN_PROGRESS** al corte. Incluye PostgreSQL 17, Storage API, Auth/GoTrue, comparación catálogo Supabase limpio y aislamiento sintético de dos cuentas. No declarar PASS hasta que termine.
+- La inspección no modificó producción ni objetos.
