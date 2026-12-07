@@ -624,3 +624,20 @@ Autorización del propietario: “tienes mi permiso para cualquier cambio actual
 - **Cambio en Cloudflare:** Pages `build_command = bash scripts/build_public.sh`, `destination_dir = dist`. Worker Builds: mismo comando de build en producción, en la configuración base de vistas previas y en las 50 vistas previas existentes; los comandos de despliegue no cambian.
 - **Verificación:** vista previa de Pages `a7839b00` desplegada desde `dist` (13 assets; las vistas previas de Pages están protegidas por Cloudflare Access). Vista previa del Worker (build `0dfe5e54`) **SUCCESS** por primera vez; por HTTP real sirve la app (`MSB · Mi Segundo Cerebro 7.3.7`) y `/docs/MSB_EXECUTION_ROADMAP.md` responde `Not found`.
 - **Pendiente:** fusionar en `main` (la configuración nueva de producción requiere el script) y repetir la comprobación HTTP sobre el dominio de producción.
+
+### Validación E2E de dos contextos Chromium y corrección de CI — 2026-12-07
+
+- Corregido el job `auth-api-restore-test`: cada job de GitHub Actions es una máquina independiente; Playwright/Chromium no quedaban instalados en Auth al estar instalados únicamente en Storage. La dependencia se incorporó al job correcto.
+- El primer reintento encontró además que el stack local Supabase Auth no arrancaba con el conjunto de servicios predeterminado. Se redujeron servicios no necesarios para Auth y se añadieron diagnósticos de arranque sanitizados. Chromium se instala después de validar GoTrue, para no competir por recursos durante el arranque.
+- Commit validado: `93b784c1c44a2df6f6b6dd7fdb378502a0951985`, PR #37.
+- Restore run 47854117181: **SUCCESS, 3/3 jobs**:
+  - PostgreSQL restore: SUCCESS.
+  - Storage API restore: SUCCESS.
+  - Auth API restore: SUCCESS; 10 usuarios y 10 identidades importados en Supabase local desechable; GoTrue saludable y conteo admin coincidente.
+  - Catálogo MSB: 17 tablas, 70 constraints, 27 FKs validadas, 21 políticas y RLS 17/17.
+  - Prueba Chromium de dos contextos independientes: **PASS**. Dos usuarios sintéticos autenticados por separado; persistencia de sesión/datos tras reload; aislamiento de lectura entre cuentas; rechazo de escritura con owner falsificado; cierre de sesión en A no afecta sesión B.
+- Calidad run 47854117250: **SUCCESS, 2/2 jobs** (`pwa-update-checks` y `schema-restore-smoke`).
+- Toda la prueba usa un Supabase local desechable y cuentas sintéticas. No se modificó producción.
+- Los dos objetos Storage históricos sin referencia permanecen preservados. Decisión operativa: conservarlos sin alterar ni exponer rutas hasta disponer de evidencia de procedencia o una política de retención aprobada; los logs históricos consultados no permiten atribuirlos.
+- **Límite restante:** la prueba Chromium no es una prueba del flujo completo de sincronización de la aplicación MSB entre dos dispositivos físicos ni cubre conflictos/tombstones bajo desconexión real. Se necesita una validación final de la app desplegada con dos cuentas/dispositivos controlados y continuidad de sincronización.
+- La puntuación de etapa 1 se mantiene en **8.5/10 provisional** hasta cerrar esa validación de aplicación real y documentar el resultado. No se ha fusionado PR #37 ni desplegado a producción.
