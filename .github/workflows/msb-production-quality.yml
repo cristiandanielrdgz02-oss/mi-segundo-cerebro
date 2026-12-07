@@ -34,6 +34,8 @@ jobs:
         run: node test_msb_realtime_sync.mjs
       - name: Exercise Realtime sync runtime behavior
         run: node test_msb_realtime_runtime.mjs
+      - name: Check Realtime refresh never overwrites pending local edits
+        run: node test_msb_realtime_pending_edits.mjs
       - name: Check deletion queue tombstone retention
         run: node test_msb_delete_queue.mjs
       - name: Check verified deletion tombstone persistence

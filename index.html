@@ -972,6 +972,7 @@ async function cloudRefreshSession() {
   const nextUserId = nextUser?.id || null;
   if (previousUserId && previousUserId !== nextUserId) {
     clearTimeout(cloudSyncTimer);
+    cloudSyncTimer = null;
     taskRealtimeGeneration++;
     clearTimeout(cloudTaskRefreshTimer);
     cloudTaskRefreshQueued = false;
@@ -1783,6 +1784,7 @@ function scheduleCloudSync(delay = 900) {
   msbMarkSyncPending(cloudUser.id);
   clearTimeout(cloudSyncTimer);
   cloudSyncTimer = setTimeout(() => {
+    cloudSyncTimer = null;
     if (!navigator.onLine) { cloudStatus("Sin conexión · cambios pendientes"); return; }
     cloudSyncAll();
   }, delay);
@@ -1804,6 +1806,14 @@ async function cloudRefreshTasksOnly() {
   if (!userId || !cloudClient || !isCurrent()) return false;
   if (cloudSyncBusy || cloudTaskRefreshBusy) {
     cloudTaskRefreshQueued = true;
+    return false;
+  }
+  // La ruta ligera solo descarga. Si este dispositivo tiene cambios aún no
+  // subidos (sincronización pendiente o programada), una descarga aislada
+  // podría revertirlos; en ese caso se delega en la sincronización completa,
+  // que sube antes de descargar.
+  if (cloudSyncTimer || msbReadSyncState(userId)?.pending) {
+    scheduleCloudSync(250);
     return false;
   }
   cloudTaskRefreshBusy = true;
@@ -2557,7 +2567,7 @@ $("confirmDeleteAccount")?.addEventListener("click", async () => {
     }
     const payload = await response.json().catch(()=>({}));
     if (!response.ok || !payload.ok) throw new Error(payload.error || "El servicio no pudo completar la eliminación.");
-    clearTimeout(cloudSyncTimer); cloudSyncQueued = false;
+    clearTimeout(cloudSyncTimer); cloudSyncTimer = null; cloudSyncQueued = false;
     const deletedUserId = cloudUser.id;
     for (const key of accountScopedKeys) localStorage.removeItem(key + "::" + deletedUserId);
     try {
@@ -2590,6 +2600,10 @@ $("confirmDeleteAccount")?.addEventListener("click", async () => {
 
 document.getElementById("cloudSignOut").onclick = async () => {
   clearTimeout(cloudSyncTimer);
+  cloudSyncTimer = null;
+  clearTimeout(cloudTaskRefreshTimer);
+  cloudTaskRefreshTimer = null;
+  cloudTaskRefreshQueued = false;
   cloudSyncQueued = false;
   if(taskRealtimeChannel){
     await cloudClient.removeChannel(taskRealtimeChannel);
@@ -3616,7 +3630,7 @@ $('saveOriginalFiles').onclick=async()=>{
   $('masterFileInfo').textContent='Originales guardados en este dispositivo; comprobando sincronización.';
   $('masterFiles').value='';masterSelectedFiles=[];$('analyzeMasterFiles').disabled=true;
   if(!cloudClient)throw new Error('No hay una conexión de nube disponible. Los originales permanecen guardados en este dispositivo.');
-  const syncCompleted=await msbRunCloudSyncWhenIdle({isBusy:()=>cloudSyncBusy,runSync:()=>cloudSyncAll(),isCurrent:sameAccount,wait:()=>new Promise(resolve=>setTimeout(resolve,100)),timeoutMs:30000});
+  const syncCompleted=await msbRunCloudSyncWhenIdle({isBusy:()=>cloudSyncBusy||cloudTaskRefreshBusy,runSync:()=>cloudSyncAll(),isCurrent:sameAccount,wait:()=>new Promise(resolve=>setTimeout(resolve,100)),timeoutMs:30000});
   if(!sameAccount()||!syncCompleted)return;
   const pending=msbPendingOriginalIds(savedIds,readForUser('msb_file_library',[],ownerId));
   if(pending.length){$('masterStatus').textContent='Los archivos se guardaron localmente, pero '+pending.length+' aún no tienen una copia confirmada en la nube. Conserva este dispositivo y revisa la sincronización.';$('masterFileInfo').textContent='Copia local guardada; copia privada pendiente.';return;}
@@ -3655,7 +3669,7 @@ $('saveMasterContent').onclick=async()=>{
   }
   renderMSBLibrary();$('masterReview').classList.add('hidden');$('masterFiles').value='';$('masterFileInfo').textContent='Originales guardados localmente; verificando la copia en la nube…';masterSelectedFiles=[];masterAnalysis=null;localSaveComplete=true;
   if(!cloudClient)throw new Error('No hay una conexión de nube disponible. El contenido permanece guardado en este dispositivo.');
-  const syncCompleted=await msbRunCloudSyncWhenIdle({isBusy:()=>cloudSyncBusy,runSync:()=>cloudSyncAll(),isCurrent:sameSaveContext,wait:()=>new Promise(resolve=>setTimeout(resolve,100)),timeoutMs:30000});
+  const syncCompleted=await msbRunCloudSyncWhenIdle({isBusy:()=>cloudSyncBusy||cloudTaskRefreshBusy,runSync:()=>cloudSyncAll(),isCurrent:sameSaveContext,wait:()=>new Promise(resolve=>setTimeout(resolve,100)),timeoutMs:30000});
   if(!sameSaveContext()||!syncCompleted)return;
   const pending=msbPendingOriginalIds(expectedOriginalIds,readForUser('msb_file_library',[],saveOwner));
   if(pending.length){$('masterStatus').textContent='El contenido se guardó localmente, pero '+pending.length+' original(es) no tienen una copia confirmada en la nube. Conserva este dispositivo y revisa la sincronización.';$('masterFileInfo').textContent='Copia local guardada; copia privada pendiente.';return;}

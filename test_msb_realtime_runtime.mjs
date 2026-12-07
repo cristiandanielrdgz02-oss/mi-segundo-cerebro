@@ -77,6 +77,9 @@ const context = {
   set taskRealtimeChannel(v) { taskRealtimeChannel = v; },
   get taskRealtimeGeneration() { return taskRealtimeGeneration; },
   set taskRealtimeGeneration(v) { taskRealtimeGeneration = v; },
+  // Estado estable: sin sincronización completa programada ni cambios locales pendientes.
+  cloudSyncTimer: null,
+  msbReadSyncState: () => null,
   readForUser: () => [{ id: "local-task", client_uid: "uid-1" }],
   cloudDownloadTasks: async (...args) => { downloads.push(args); return downloadImpl(...args); },
   cloudSyncAll: () => { syncCalls.push("full"); },
