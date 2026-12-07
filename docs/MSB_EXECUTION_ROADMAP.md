@@ -497,3 +497,20 @@ Estado actual de etapa 1: **8.0/10 provisional**. La prueba de Storage API ya pa
 - Confirmado también: cero filas huérfanas en `msb_files` y `attachments` (todos los registros tienen objeto Storage). Los dos objetos residuales se mantienen intactos; prohibida cualquier limpieza automática.
 - No hubo escrituras en DB productiva ni operaciones sobre objetos Storage productivos durante esta inspección.
 - Puntuación etapa 1 permanece **8.5/10 provisional** hasta completar restore run 47762155047 y la prueba E2E real multi-dispositivo/cuenta del propietario.
+
+
+### Cierre de validaciones automatizadas de recuperación — 2026-12-07 (actualización)
+
+La nota anterior que marcaba el run 47762155047 como `in_progress` queda superada por el resultado final consultado en GitHub Actions:
+
+- **Restore run 47762155047: SUCCESS, 3/3 jobs.**
+  - `restore-test`: PostgreSQL 17.12 restaurado en entorno desechable; checksum y estructura verificados; 8 objetos / 5.128.956 bytes comprobados en espejo temporal; Auth IDs y datos públicos restaurados; RLS sintética aprobada.
+  - `auth-api-restore-test`: importó 10 usuarios y 10 identidades al Supabase local desechable; GoTrue saludable; `admin.listUsers` coincide con los usuarios restaurados. E2E de dos cuentas sintéticas: ambas acceden a sus propios datos y se rechazan lecturas/escrituras cruzadas.
+  - `storage-api-restore-test`: recuperación y round-trip por API de Storage en stack local desechable, con comprobación de integridad; no se tocó Storage productivo.
+- **Calidad run 47762467277: SUCCESS, 2/2 jobs.** Pasaron `schema-restore-smoke` y `pwa-update-checks`; las 11 pruebas Python de recuperación y las comprobaciones JS/PWA/sincronización/borrado también pasaron.
+- La comparación contra un Supabase local limpio confirmó el catálogo público esperado: 17 tablas, 70 constraints, 27 FKs validadas, 21 políticas públicas y RLS en 17/17 tablas. Esto valida el catálogo restaurado en el stack local, pero no demuestra equivalencia exhaustiva de cada configuración de plataforma, extensión, ACL global o proveedor externo del proyecto productivo.
+- La prueba de dos cuentas es automatizada y usa cuentas sintéticas en un único runner/stack local. **No equivale todavía a una prueba de dos dispositivos físicos o navegadores reales** ni valida el comportamiento de red/intermitencia en dispositivos distintos.
+- Los dos objetos Storage sin referencia siguen preservados. La investigación no encontró eventos históricos ni identidad propietaria vigente; con la evidencia disponible no es posible atribuirlos ni determinar su causa. No se borraron ni modificaron.
+- La repetición desde un backup cifrado recién creado quedó completada: backup run 47761975698, restore run 47762155047. La calidad del commit correctivo también pasó en run 47762467277.
+
+**Estado actualizado de etapa 1:** se consideran superadas las validaciones automatizadas de backup/restauración PostgreSQL, Auth/GoTrue, Storage API, aislamiento sintético de dos cuentas y catálogo MSB en Supabase local. Se mantiene **8.5/10 provisional**: no se aumenta la puntuación hasta completar E2E real en dos dispositivos/navegadores con dos cuentas controladas, validar continuidad de sesión/sincronización/cambio de cuenta/conflictos/tombstones en esa ejecución y cerrar con una decisión documentada de conservar los dos objetos huérfanos (su procedencia no es recuperable con los logs actuales). No tocar producción ni borrar esos objetos para forzar el cierre.
