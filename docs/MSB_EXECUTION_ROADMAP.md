@@ -588,8 +588,19 @@ La nota anterior que marcaba el run 47762155047 como `in_progress` queda superad
 
 **Pendiente, en orden:**
 1. CI de esta rama; después decidir con el propietario cómo integrar (PR nuevo que sustituya a #38, o llevar los commits a #38).
-2. Autorización para la migración de publicación Realtime (5 tablas).
+2. ~~Autorización para la migración de publicación Realtime (5 tablas).~~ Hecho (ver nota siguiente).
 3. Estabilizar `storage-api-restore-test` de #37 (diagnóstico saneado + repetición) antes de integrarlo.
 4. E2E real con dos navegadores/dispositivos y dos cuentas controladas: edición offline, reconexión, conflicto, borrado, cambio de cuenta (requiere al propietario o un entorno con acceso a la app publicada).
 5. Decisión documentada del propietario de conservar los dos objetos Storage sin referencia.
 6. Investigar el fallo de Cloudflare Workers Builds.
+
+
+### Migración de publicación Realtime aplicada — 2026-12-07
+
+- Autorización del propietario: respuesta “haz lo que creas mejor” a la pregunta explícita sobre esta migración.
+- Documentación actual de Supabase (Context7): si una tabla escuchada no pertenece a `supabase_realtime`, el servidor rechaza la suscripción (“Unable to subscribe to changes with given parameters”). MSB usa un canal único con 6 tablas, por lo que la ausencia de 5 tablas pudo invalidar también los eventos de `tasks`. Los logs de Realtime de las últimas 24 h solo muestran replicación de la publicación de broadcast y “Stopping Postgres Changes streaming … no active subscriptions”: compatible con esa hipótesis, pero **no la demuestra**.
+- Migración `20261207203944_add_msb_sync_tables_to_realtime_publication` aplicada a producción (idempotente, solo `alter publication … add table`; sin cambios de datos, RLS ni permisos). Verificación posterior en vivo: publicación = `class_schedule, msb_files, msb_quizzes, msb_user_state, msb_voice_transcripts, study_topics, tasks`; 17 tablas, 21 políticas, RLS 17/17; 16 migraciones remotas.
+- Archivo local con la misma versión en `supabase/migrations/`. El manifiesto registra la migración como `post_snapshot_migrations` (no altera los conteos de la instantánea del 2026-12-03) y `realtime_publication_tables`.
+- `test_msb_schema_manifest.mjs` ahora exige que cada SQL local figure en el manifiesto y que toda tabla escuchada por `index.html` esté en la publicación. Prueba de mutación: al retirar `study_topics` del manifiesto, la prueba falla con el mensaje esperado.
+- Reversión, si fuera necesaria: `alter publication supabase_realtime drop table public.<tabla>;` (no afecta datos).
+- **Pendiente de evidencia real:** comprobar desde dos dispositivos que un cambio en horarios/temarios/cuestionarios/Biblioteca aparece en el otro sin recargar y que el canal llega a `SUBSCRIBED`. Etapa 1 sigue en **8.5/10 provisional**.
