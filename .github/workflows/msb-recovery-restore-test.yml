@@ -318,8 +318,11 @@ jobs:
             "$backup" "$RUNNER_TEMP/msb-storage-api-restore/mirror"
           unset MSB_BACKUP_PASSPHRASE
 
-      - name: Install Supabase JS client
-        run: npm install --no-save --no-package-lock @supabase/supabase-js@2
+      - name: Install Supabase JS client and browser test dependencies
+        run: npm install --no-save --no-package-lock @supabase/supabase-js@2 playwright
+
+      - name: Install Chromium for isolated browser contexts
+        run: npx playwright install --with-deps chromium
 
       - name: Restore through a disposable local Supabase Storage API
         shell: bash
@@ -461,3 +464,4 @@ jobs:
           echo "MSB_EXPECTED_AUTH_USERS=$expected_users" >> "$GITHUB_ENV"
           echo "Restored Auth rows in disposable Supabase: users=$expected_users identities=$expected_identities (values withheld)."
           node "$GITHUB_WORKSPACE/scripts/verify_msb_auth_api_restore.mjs"
+          node "$GITHUB_WORKSPACE/scripts/e2e_msb_two_browser_contexts.mjs"
