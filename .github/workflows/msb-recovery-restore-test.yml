@@ -403,8 +403,11 @@ jobs:
           python3 scripts/inspect_msb_auth_dump.py < "$backup/database/auth-data.sql"
           unset MSB_BACKUP_PASSPHRASE
 
-      - name: Install Supabase JS client
-        run: npm install --no-save --no-package-lock @supabase/supabase-js@2
+      - name: Install Supabase JS client and browser test dependencies
+        run: npm install --no-save --no-package-lock @supabase/supabase-js@2 playwright
+
+      - name: Install Chromium for isolated browser contexts
+        run: npx playwright install --with-deps chromium
 
       - name: Restore Auth data and verify GoTrue in disposable Supabase
         shell: bash
