@@ -40,7 +40,7 @@ try {
 
   browser = await chromium.launch({ headless: true });
   const contexts = [await browser.newContext(), await browser.newContext()];
-  const pages = await Promise.all(contexts.map(async (context) => {
+  const pages = await Promise.all(contexts.map(async (context, index) => {
     const page = await context.newPage();
     await page.goto(`http://127.0.0.1:${port}/`);
     await page.evaluate(({ apiUrl, anonKey, email, password }) => {
@@ -51,7 +51,7 @@ try {
         if (error || !data.session) throw new Error("Browser context sign-in failed.");
         window.msbUserId = data.user.id;
       });
-    }, { apiUrl, anonKey, email: emails[pages.length], password });
+    }, { apiUrl, anonKey, email: emails[index], password });
     return page;
   }));
 
