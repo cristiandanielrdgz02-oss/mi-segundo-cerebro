@@ -676,3 +676,49 @@ Autorización del propietario: “tienes mi permiso para cualquier cambio actual
 **Pendiente:** E2E con la app real en dos contextos Chromium contra Supabase local (Realtime, desconexión/reconexión, eliminación, cambio de cuenta) y la prueba del propietario en dos dispositivos. Las eliminaciones remotas siguen llegando en la siguiente sincronización completa, no en vivo: Realtime no filtra DELETE por usuario y se descartó escuchar eliminaciones sin filtro por privacidad.
 
 **Etapa 1: 8.5/10 provisional (sin cambio)** hasta disponer de la evidencia E2E y de dispositivo real.
+
+## Validación de la aplicación real en dos navegadores, bucle de sincronización y avisos privados (2026-12-07)
+
+**Tipo de prueba: automatizada con la APLICACIÓN REAL** (`dist/index.html` publicado, Chromium/Playwright) contra un **Supabase local y desechable** (Auth, PostgREST, Realtime, Storage).
+- El Supabase local se construye con el esquema `public` del respaldo cifrado (solo `schema.sql`; el resto del respaldo se borra antes de arrancar: **ningún usuario ni dato real**), más las migraciones del repositorio y un fixture idempotente de publicación Realtime/Storage.
+- La URL y la clave se reemplazan una sola vez. Todo host externo se bloquea y se registra; la prueba falla si se intenta contactar `*.supabase.co`.
+- Script: `scripts/e2e_msb_real_app_sync.mjs`. Job de CI: `app-real-sync-e2e` en `msb-recovery-restore-test.yml`.
+- **No es una prueba en dispositivos físicos**; esa sigue pendiente del propietario.
+
+**Escenarios (14/14 PASS en el commit 23dbe45, run 47925…/job 146999409880):**
+1. Inicio de sesión real en dos dispositivos de la misma cuenta.
+2. Alta → otro dispositivo en vivo: 1,6 s.
+3. Edición → 0,9 s.
+4. Horario → 1,4 s.
+5. Sin conexión: tareas creadas y editadas sin red, con cambios simultáneos en el otro dispositivo; al reconectar no se pierde nada (subida en 0,6 s; convergencia en 0,8 s).
+6. Eliminación en A mientras B está sin conexión y con una edición pendiente de ese registro: **no reaparece** ni en la nube ni en B (tareas y horarios).
+7. Eliminación con ambos en línea: 0,9 s.
+8. **Eliminación del último horario: 1,6 s** (requiere el aviso privado; antes solo llegaba con la sincronización periódica de 30 s).
+9. Segunda cuenta independiente:
+   - Bob no ve datos de Alice.
+   - RLS rechaza leer, insertar en nombre de otro, actualizar y borrar filas ajenas desde el cliente de la app.
+   - **Bob no puede suscribirse al tema privado de Alice** (rechazado y 0 mensajes recibidos).
+10. Cambio de cuenta en el mismo navegador sin mezclar ni subir datos ajenos.
+11. Persistencia tras recargar.
+12. **0 escrituras en 20 s de reposo** en cada dispositivo.
+13. Ninguna petición hacia producción (solo se bloquearon tesseract y la telemetría del Worker).
+
+**Defectos encontrados con esta prueba y corregidos:**
+- **Bucle de sincronización por reescritura total.** Cada sincronización completa reescribía TODAS las filas (tareas, horarios, temarios, exámenes, transcripciones, Biblioteca) y resolvía la materia de cada una, aunque nada hubiera cambiado. En producción, a las 15:00 UTC se registraron 470 PATCH de `tasks` y 554 lecturas de `subjects` en una hora.
+  - Con Realtime activo en esas tablas, cada reescritura generaba eventos (también para el propio dispositivo) que disparaban otra sincronización.
+  - Evidencia: con el código anterior y los avisos activos, el dispositivo 2 nunca quedó en reposo (job 146998352989).
+  - Corrección: huella `cloudKey` del contenido confirmado en la nube; lo que no cambió no se escribe. Prueba unitaria: una sincronización sin cambios hace 0 escrituras; una edición, exactamente 1; recibir una edición, 0. Falla contra el código anterior.
+  - **Riesgo actual en producción:** el cliente desplegado sigue reescribiendo todas las filas en cada sincronización. Fusionar #40 lo elimina.
+- **Eliminaciones que no llegaban en vivo.** Postgres Changes no filtra DELETE ni les aplica RLS (documentación oficial de Supabase).
+  - Corrección: migración `20261207233000_msb_private_account_change_broadcast.sql`, **pendiente de aplicar en producción**.
+    - Un trigger envía `{table, op}` (sin datos ni identificadores) con `realtime.send` al tema privado `msb-user:<uuid>`.
+    - Una política SELECT en `realtime.messages` limita cada usuario a su propio tema; no hay política de publicación desde el cliente.
+    - Un fallo del aviso nunca revierte la escritura.
+  - El cliente se suscribe además a ese canal privado. Es compatible hacia atrás: si el servidor lo rechaza, siguen el canal anterior y la sincronización periódica.
+  - El manifiesto la registra como `pending_production_migrations` con su delta de inventario (+1 función, +7 triggers, +1 política de realtime). Tras aplicarla hará falta una instantánea nueva.
+- **CI:** las listas `--exclude` usaban nombres que Supabase CLI 3.5 ignora en silencio (`mail`, `pooler`, `functions`), por lo que arrancaban mailpit, supavisor y edge-runtime. Eso provocó límites de descarga del registro y una colisión de puertos en `auth-api-restore-test`. Corregido; la prueba valida cada nombre.
+
+**Estado de la Etapa 1: 8.8/10 (sube desde 8.5, con evidencia de la app real).** Para cerrar ≥ 9/10 falta:
+1. Aplicar la migración de avisos privados en producción y verificarla (requiere autorización).
+2. Fusionar #40 con todos los checks en verde.
+3. Prueba del propietario en dos dispositivos físicos (misma cuenta) y con una segunda cuenta.
