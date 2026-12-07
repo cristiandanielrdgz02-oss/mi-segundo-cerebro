@@ -121,6 +121,9 @@ resolveFirst();
 downloadImpl = async () => {};
 await new Promise(resolve => setImmediate(resolve));
 await runTimers();
+for (let i = 0; i < 5 && cloudTaskRefreshBusy; i++) {
+  await new Promise(resolve => setImmediate(resolve));
+}
 assert.equal(downloads.length, 3, "La cola debe producir una segunda reconciliación tras liberar el bloqueo");
 assert.equal(cloudTaskRefreshBusy, false, "La reconciliación encolada debe liberar el bloqueo");
 
