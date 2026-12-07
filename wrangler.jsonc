@@ -1,0 +1,16 @@
+{
+  // Worker de recursos estáticos que duplica la publicación de Cloudflare Pages.
+  // Solo sirve dist/, generado por scripts/build_public.sh (comando de build en
+  // Cloudflare Workers Builds). No contiene código de servidor ni bindings.
+  "name": "mi-segundo-cerebro",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist"
+  },
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "invocation_logs": true }
+  },
+  // Necesario para `npx wrangler preview` en ramas distintas de main.
+  "previews": {}
+}
