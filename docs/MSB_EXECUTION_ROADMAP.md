@@ -543,3 +543,15 @@ La nota anterior que marcaba el run 47762155047 como `in_progress` queda superad
 - El nuevo chequeo `MSB lightweight Realtime task refresh and reconnect checks: OK` pasó junto con sintaxis JS inline, estabilidad, aislamiento/merge, colas de eliminación/tombstones, Biblioteca, limpieza de voz, manifiesto de esquema y restauración PostgreSQL 17.
 - El run anterior 47861082032 falló únicamente en el primer borrador del test por un marcador de fin de bloque incorrecto; se corrigió el test y la ejecución completa posterior pasó. No se ocultó ni se contó el intento fallido como éxito.
 - La mejora queda validada por CI automatizado, pero aún no por uso en la app publicada: el PR #38 permanece abierto, sin merge ni despliegue. Falta medir latencia y probar red intermitente en la tablet/navegador con la cuenta del propietario.
+
+
+### Prueba de comportamiento Realtime (2026-12-07)
+
+- La prueba estática anterior no ejecutaba los callbacks de la aplicación; por tanto, solo demostraba la presencia de protecciones en el código. No debe presentarse como simulación funcional.
+- Se añadió `test_msb_realtime_runtime.mjs`, que evalúa el bloque real de sincronización extraído de `index.html` dentro de un entorno Node aislado con un canal Supabase simulado y temporizadores deterministas.
+- Casos incluidos: seis suscripciones con filtro por UUID, evento de tareas que dispara solo descarga ligera, eventos de otros módulos que conservan sincronización completa, eventos concurrentes encolados, cambio de cuenta y retirada del canal anterior, callbacks tardíos de cuenta antigua ignorados, fallback cuando falla la descarga ligera y recuperación del listener `online`.
+- Se conectó la prueba de comportamiento al workflow `msb-production-quality.yml`. No usa credenciales ni conecta a Supabase productivo; no modifica base de datos, Storage, RLS ni despliegues.
+- **Estado al registrar el cambio:** prueba añadida y CI pendiente de ejecutar sobre el head actualizado. No contar los casos como aprobados hasta que GitHub Actions confirme el resultado.
+- **Límite explícito:** el canal es simulado; esta prueba valida el comportamiento del código cliente bajo eventos controlados, no la entrega real del servicio Realtime ni la latencia de red en dispositivos físicos. Sigue pendiente la validación real de desconexión/reconexión en tablet y navegador.
+- La nota anterior sobre reintentos manuales exponenciales queda superada por la corrección posterior: el cliente Supabase Realtime administra la reconexión nativa; MSB reconcilia al recibir `SUBSCRIBED` y no mantiene un segundo bucle de reintentos.
+- La etapa 1 permanece en **8.5/10 provisional**. No se integra ni despliega el PR hasta revisar CI y las pruebas de dispositivo.
