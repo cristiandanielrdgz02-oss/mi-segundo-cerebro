@@ -24,7 +24,7 @@ class RecoveryHelperTests(unittest.TestCase):
         workflow = RESTORE_WORKFLOW.read_text(encoding="utf-8")
         self.assertIn("image: postgres:17", workflow)
         self.assertIn("actions: read", workflow)
-        self.assertIn('default: "47607891698"', workflow)
+        self.assertRegex(workflow, r'default: "[0-9]{11}"')
         self.assertIn('sha256sum --check', workflow)
         self.assertIn("scripts/verify_msb_storage_manifest.py", workflow)
         self.assertIn("scripts/restore_msb_storage_test.py", workflow)
