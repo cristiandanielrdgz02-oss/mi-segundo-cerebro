@@ -54,4 +54,19 @@ assert.ok(snapshot.includes("ALTER TABLE public.msb_telemetry_events ENABLE ROW 
 assert.ok(snapshot.includes("ALTER DEFAULT PRIVILEGES FOR ROLE postgres"));
 assert.ok(snapshot.includes("CREATE EVENT TRIGGER ensure_rls ON ddl_command_end"));
 assert.ok(snapshot.includes("REVIEW ONLY: do not run against production"));
+// Migraciones posteriores a la instantánea: todo archivo local debe estar registrado.
+const post=manifest.post_snapshot_migrations||[];
+const localMigrations=fs.readdirSync(new URL("./supabase/migrations/",import.meta.url)).filter(f=>f.endsWith(".sql")).sort();
+assert.deepEqual(localMigrations,[...manifest.repository_migrations,...post.map(x=>x.file)].sort(),"Cada migración local debe figurar en el manifiesto");
+for(const m of post){
+  assert.match(m.version,/^\d{14}$/);
+  assert.equal(m.file,m.version+"_"+m.name+".sql");
+  assert.equal(m.changes_inventory_counts,false,"Una migración que cambie el inventario exige una instantánea nueva");
+}
+// Toda tabla que index.html escucha por Realtime debe pertenecer a la publicación;
+// si falta una, el servidor rechaza la suscripción del canal completo.
+const html=fs.readFileSync(new URL("./index.html",import.meta.url),"utf8");
+const listened=[...new Set([...html.matchAll(/"postgres_changes",\s*\{[^}]*table:\s*"([a-z_]+)"/g)].map(x=>x[1]))];
+assert.ok(listened.length>=6,"Debe detectar las tablas escuchadas por Realtime");
+for(const t of listened)assert.ok(manifest.realtime_publication_tables.includes(t),"La tabla "+t+" debe estar en supabase_realtime");
 console.log("MSB production schema manifest and DDL snapshot checks: OK");

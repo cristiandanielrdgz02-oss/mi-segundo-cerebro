@@ -790,5 +790,30 @@
     "post_merge_workflow_run_id": 47401577756,
     "test_file": "test_msb_schema_restore.sql",
     "scope": "isolated PostgreSQL 17 with Auth/Storage shims and synthetic two-user RLS isolation; not a full Supabase platform restore"
-  }
+  },
+  "post_snapshot_migrations": [
+    {
+      "version": "20261207203944",
+      "name": "add_msb_sync_tables_to_realtime_publication",
+      "file": "20261207203944_add_msb_sync_tables_to_realtime_publication.sql",
+      "applied_at": "2026-12-07",
+      "changes_inventory_counts": false,
+      "effect": "supabase_realtime publication: tasks, msb_user_state + class_schedule, study_topics, msb_quizzes, msb_voice_transcripts, msb_files",
+      "verified_live": {
+        "public_tables": 17,
+        "policies": 21,
+        "rls_enabled_tables": 17,
+        "remote_migrations": 16
+      }
+    }
+  ],
+  "realtime_publication_tables": [
+    "class_schedule",
+    "msb_files",
+    "msb_quizzes",
+    "msb_user_state",
+    "msb_voice_transcripts",
+    "study_topics",
+    "tasks"
+  ]
 }

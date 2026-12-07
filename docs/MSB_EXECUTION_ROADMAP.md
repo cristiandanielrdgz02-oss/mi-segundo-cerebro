@@ -1,6 +1,6 @@
 # MSB — Hoja maestra de ejecución y continuidad
 
-Última actualización: 2026-12-04  
+Última actualización: 2026-12-07  
 Rama de referencia: `main`  
 Commit de referencia al abrir esta hoja: `5fb4e24ec5754009197b84118ffd90d2369216f1`
 
@@ -514,3 +514,113 @@ La nota anterior que marcaba el run 47762155047 como `in_progress` queda superad
 - La repetición desde un backup cifrado recién creado quedó completada: backup run 47761975698, restore run 47762155047. La calidad del commit correctivo también pasó en run 47762467277.
 
 **Estado actualizado de etapa 1:** se consideran superadas las validaciones automatizadas de backup/restauración PostgreSQL, Auth/GoTrue, Storage API, aislamiento sintético de dos cuentas y catálogo MSB en Supabase local. Se mantiene **8.5/10 provisional**: no se aumenta la puntuación hasta completar E2E real en dos dispositivos/navegadores con dos cuentas controladas, validar continuidad de sesión/sincronización/cambio de cuenta/conflictos/tombstones en esa ejecución y cerrar con una decisión documentada de conservar los dos objetos huérfanos (su procedencia no es recuperable con los logs actuales). No tocar producción ni borrar esos objetos para forzar el cierre.
+
+
+### Mejora de resiliencia de sincronización Realtime — 2026-12-07
+
+- Se adelantó la suscripción Realtime al inicio de la sesión autenticada, inmediatamente después de validar/cargar el perfil y antes de esperar la carga de grabaciones. Esto reduce la ventana en la que podrían ocurrir cambios remotos sin una suscripción activa.
+- Se añadió manejo explícito de estados de Supabase Realtime: `SUBSCRIBED`, `CHANNEL_ERROR`, `TIMED_OUT` y `CLOSED`. Los fallos generan reintentos con espera exponencial limitada a 30 segundos; al reconectar se agenda una sincronización de reconciliación para recuperar cambios ocurridos durante la desconexión.
+- Los reintentos quedan ligados a una generación de suscripción y al UUID de la cuenta. Al cambiar de usuario se cancela el temporizador y se invalida cualquier callback anterior, evitando que una reconexión de la cuenta anterior reactive su canal.
+- Al recuperar conectividad se renueva la suscripción y se programa la reconciliación.
+- Se conserva el filtro `user_id=eq.<UUID de la sesión>` para cada tabla escuchada. No se modificaron RLS, datos, Storage, esquema ni producción.
+- Se conserva la protección contra bucles: los eventos recibidos mientras corre la sincronización completa no generan otra sincronización inmediata, porque los propios upserts también emiten eventos. La descarga de la ejecución en curso reconcilia el estado remoto; la cobertura de conflictos concurrentes durante esa ventana sigue pendiente de E2E específico.
+- **Validación pendiente:** ejecutar CI del PR y pruebas reales en dos dispositivos/navegadores, incluyendo desconexión/reconexión, cambio de cuenta y cambios remotos concurrentes. Esta mejora no demuestra todavía una reducción cuantificada de latencia ni cierra etapa 1. Puntuación se mantiene en **8.5/10 provisional**.
+
+
+### Optimización incremental de tareas y reconexión nativa — 2026-12-07
+
+- Se separó el evento Realtime de `tasks` de los demás módulos: ahora agenda una reconciliación ligera que ejecuta `cloudDownloadTasks` (incluye el merge local/remoto existente, filtros de tombstones, restauración de evidencias y render). No vuelve a subir tareas ni recorre horarios, exámenes, transcripciones, grabaciones o Biblioteca para cada cambio remoto de tarea.
+- La ruta ligera captura el UUID y la generación de contexto de la cuenta, evita solaparse con `cloudSyncAll`, encola cambios recibidos durante una operación activa y libera el bloqueo en `finally`. Si falla, informa el estado y cae a una sincronización completa de respaldo.
+- La sincronización completa espera a que termine una actualización ligera; los cambios de tareas que lleguen mientras corre la sincronización completa quedan encolados para una reconciliación posterior. La sincronización completa sigue siendo la ruta para cambios locales y otros módulos.
+- Ajuste de reconexión tras revisar documentación actual de Supabase: el cliente Realtime ya reintenta con backoff y vuelve a unir canales tras cortes de red. Se retiró el reintento manual paralelo que podía duplicar canales/reconexiones; MSB observa `SUBSCRIBED` para reconciliar después de conectar o reconectar y registra estados de error sin competir con el mecanismo nativo.
+- Se agregó `test_msb_realtime_sync.mjs` y se incorporó a `msb-production-quality.yml` para verificar aislamiento por cuenta, ruta ligera, bloqueo/cola, fallback y uso de reconexión nativa.
+- **Pendiente de evidencia:** CI del PR, pruebas de desconexión/reconexión reales y comparación medida de latencia en tablet. No se afirma todavía que el retardo haya desaparecido; la puntuación de etapa 1 sigue en **8.5/10 provisional**. Sin cambios en producción, RLS, esquema ni Storage.
+
+
+### CI de la optimización Realtime — 2026-12-07
+
+- Workflow run **47861253099: SUCCESS, 2/2 jobs** (`pwa-update-checks` y `schema-restore-smoke`).
+- El nuevo chequeo `MSB lightweight Realtime task refresh and reconnect checks: OK` pasó junto con sintaxis JS inline, estabilidad, aislamiento/merge, colas de eliminación/tombstones, Biblioteca, limpieza de voz, manifiesto de esquema y restauración PostgreSQL 17.
+- El run anterior 47861082032 falló únicamente en el primer borrador del test por un marcador de fin de bloque incorrecto; se corrigió el test y la ejecución completa posterior pasó. No se ocultó ni se contó el intento fallido como éxito.
+- La mejora queda validada por CI automatizado, pero aún no por uso en la app publicada: el PR #38 permanece abierto, sin merge ni despliegue. Falta medir latencia y probar red intermitente en la tablet/navegador con la cuenta del propietario.
+
+
+### Prueba de comportamiento Realtime (2026-12-07)
+
+- La prueba estática anterior no ejecutaba los callbacks de la aplicación; por tanto, solo demostraba la presencia de protecciones en el código. No debe presentarse como simulación funcional.
+- Se añadió `test_msb_realtime_runtime.mjs`, que evalúa el bloque real de sincronización extraído de `index.html` dentro de un entorno Node aislado con un canal Supabase simulado y temporizadores deterministas.
+- Casos incluidos: seis suscripciones con filtro por UUID, evento de tareas que dispara solo descarga ligera, eventos de otros módulos que conservan sincronización completa, eventos concurrentes encolados, cambio de cuenta y retirada del canal anterior, callbacks tardíos de cuenta antigua ignorados, fallback cuando falla la descarga ligera y recuperación del listener `online`.
+- Se conectó la prueba de comportamiento al workflow `msb-production-quality.yml`. No usa credenciales ni conecta a Supabase productivo; no modifica base de datos, Storage, RLS ni despliegues.
+- **Estado al registrar el cambio:** prueba añadida y CI pendiente de ejecutar sobre el head actualizado. No contar los casos como aprobados hasta que GitHub Actions confirme el resultado.
+- **Límite explícito:** el canal es simulado; esta prueba valida el comportamiento del código cliente bajo eventos controlados, no la entrega real del servicio Realtime ni la latencia de red en dispositivos físicos. Sigue pendiente la validación real de desconexión/reconexión en tablet y navegador.
+- La nota anterior sobre reintentos manuales exponenciales queda superada por la corrección posterior: el cliente Supabase Realtime administra la reconexión nativa; MSB reconcilia al recibir `SUBSCRIBED` y no mantiene un segundo bucle de reintentos.
+- La etapa 1 permanece en **8.5/10 provisional**. No se integra ni despliega el PR hasta revisar CI y las pruebas de dispositivo.
+
+
+### Auditoría inicial del programador principal y corrección de PR #38 — 2026-12-07
+
+**Contexto verificado (evidencia):**
+- `main` = `5ec4dd0`; CI de calidad en `main` SUCCESS (`pwa-update-checks`, `schema-restore-smoke`). El check externo **Cloudflare Workers Builds** falla en `main`, #37 y #38 mientras **Cloudflare Pages** pasa; pendiente identificar si existe un proyecto Workers conectado por error (no bloquea Pages, pero ensucia el estado `unstable` de los PR).
+- PR abiertos: **#37** (E2E de dos contextos Chromium contra Supabase local desechable) y **#38** (resiliencia Realtime). Ambos 0 commits detrás de `main`, `mergeable=true`, `mergeable_state=unstable`.
+- #37: su último restore run 47856112905 tiene `auth-api-restore-test` y `restore-test` SUCCESS, pero `storage-api-restore-test` FAILURE (“Disposable local Supabase stack failed to start”, sin diagnóstico porque el log se descarta). El mismo job pasó en 47854117181 y en `main` (47762155047): probable inestabilidad del arranque del stack local; #37 solo añadió diagnóstico saneado al job de Auth, no al de Storage. Antes de integrar #37: añadir el mismo diagnóstico saneado al job de Storage y repetir.
+- Suite local (Node 22 / Python 3) ejecutada en `main` y en la rama de #38: 14/14 y 16/16 pruebas JS + 11 pruebas Python PASS.
+
+**Defectos confirmados en PR #38 (antes de integrarlo):**
+1. **Riesgo de pérdida de datos (crítico para etapa 1).** La ruta ligera `cloudRefreshTasksOnly` solo descarga. Si el dispositivo tenía una edición de tarea aún no subida (sincronización pendiente o programada), un evento Realtime de `tasks` (p. ej. otro dispositivo) revertía localmente la edición antes de subirla; la siguiente sincronización subía el valor antiguo. Reproducido ejecutando el código real de #38 con cliente simulado (tarea marcada completada → volvía a pendiente).
+2. **Falso error en Biblioteca.** Las dos esperas de `msbRunCloudSyncWhenIdle` solo miraban `cloudSyncBusy`; con #38, si coincidía una actualización ligera, `cloudSyncAll()` devolvía `false` y se mostraba “La sincronización no confirmó un resultado correcto”.
+3. `cloudSyncTimer` nunca volvía a `null` tras dispararse (necesario para la guarda de 1).
+
+**Corrección implementada** en la rama `claude/exciting-bell-tj39xu` (parte del head de #38, `b3402df`, sin reescribir su historia):
+- `cloudRefreshTasksOnly` delega en la sincronización completa (sube antes de descargar) si hay sincronización pendiente (`msb_sync_state`) o programada.
+- `cloudSyncTimer` se libera al dispararse, al cerrar sesión, al borrar la cuenta y al cambiar de cuenta; al cerrar sesión también se cancela la actualización ligera pendiente.
+- Las esperas de Biblioteca consideran `cloudSyncBusy || cloudTaskRefreshBusy`.
+- Nueva prueba `test_msb_realtime_pending_edits.mjs` (ejecuta el código real de `cloudDownloadTasks`/`cloudRefreshTasksOnly`): falla contra #38 original y pasa con la corrección; añadida al CI. `test_msb_realtime_runtime.mjs` declara explícitamente el estado estable (sin cambios pendientes) que asume.
+- Prueba de humo en Chromium local: la página carga sin `pageerror`; los recursos externos (CDN/Supabase/Turnstile) no son accesibles desde el contenedor, así que no es una prueba funcional autenticada.
+
+**Hallazgo de sincronización en producción (solo lectura, sin cambios):**
+- La publicación `supabase_realtime` contiene solo `tasks` y `msb_user_state`. La app se suscribe también a `class_schedule`, `study_topics`, `msb_quizzes`, `msb_voice_transcripts` y `msb_files`, que **nunca emiten eventos**. Esos módulos solo se actualizan entre dispositivos al volver a la pestaña, recuperar red, reconectar o editar localmente.
+- Según la documentación de Supabase Realtime, los eventos DELETE **no son filtrables**; con el filtro `user_id=eq.<uuid>`, los borrados remotos de tareas no llegan en vivo (se reconcilian por tombstones y sincronización completa; no hay pérdida, pero sí retraso). No se propone escuchar DELETE sin filtro: RLS no se aplica a DELETE y expondría claves primarias de otras cuentas.
+- Corrección propuesta (requiere autorización por ser cambio de producción): migración `alter publication supabase_realtime add table public.class_schedule, public.study_topics, public.msb_quizzes, public.msb_voice_transcripts, public.msb_files;`. RLS SELECT existe en las cinco (1 política cada una) y cada suscripción filtra por UUID. Debe ir con migración versionada en `supabase/migrations`, actualización del manifiesto y prueba.
+- Catálogo en vivo sin cambios respecto al manifiesto: 17 tablas, RLS 17/17, 21 políticas, 70 constraints, 0 FK sin validar, 0 índices inválidos, 0 buckets públicos.
+- Advisors de seguridad (para etapa 2): protección de contraseñas filtradas desactivada; `msb_reserve_ai_usage`/`msb_finish_ai_usage` SECURITY DEFINER ejecutables por `authenticated` (revisar si es intencional); dos tablas de telemetría con RLS sin políticas (acceso solo por funciones; informativo).
+
+**Etapa 1: 8.5/10 provisional (sin cambio).** La corrección elimina un riesgo de pérdida de datos introducido por #38, pero no añade evidencia de dispositivos reales.
+
+**Pendiente, en orden:**
+1. CI de esta rama; después decidir con el propietario cómo integrar (PR nuevo que sustituya a #38, o llevar los commits a #38).
+2. ~~Autorización para la migración de publicación Realtime (5 tablas).~~ Hecho (ver nota siguiente).
+3. Estabilizar `storage-api-restore-test` de #37 (diagnóstico saneado + repetición) antes de integrarlo.
+4. E2E real con dos navegadores/dispositivos y dos cuentas controladas: edición offline, reconexión, conflicto, borrado, cambio de cuenta (requiere al propietario o un entorno con acceso a la app publicada).
+5. Decisión documentada del propietario de conservar los dos objetos Storage sin referencia.
+6. ~~Investigar el fallo de Cloudflare Workers Builds.~~ Diagnosticado (ver nota de despliegue Cloudflare).
+
+
+### Migración de publicación Realtime aplicada — 2026-12-07
+
+- Autorización del propietario: respuesta “haz lo que creas mejor” a la pregunta explícita sobre esta migración.
+- Documentación actual de Supabase (Context7): si una tabla escuchada no pertenece a `supabase_realtime`, el servidor rechaza la suscripción (“Unable to subscribe to changes with given parameters”). MSB usa un canal único con 6 tablas, por lo que la ausencia de 5 tablas pudo invalidar también los eventos de `tasks`. Los logs de Realtime de las últimas 24 h solo muestran replicación de la publicación de broadcast y “Stopping Postgres Changes streaming … no active subscriptions”: compatible con esa hipótesis, pero **no la demuestra**.
+- Migración `20261207203944_add_msb_sync_tables_to_realtime_publication` aplicada a producción (idempotente, solo `alter publication … add table`; sin cambios de datos, RLS ni permisos). Verificación posterior en vivo: publicación = `class_schedule, msb_files, msb_quizzes, msb_user_state, msb_voice_transcripts, study_topics, tasks`; 17 tablas, 21 políticas, RLS 17/17; 16 migraciones remotas.
+- Archivo local con la misma versión en `supabase/migrations/`. El manifiesto registra la migración como `post_snapshot_migrations` (no altera los conteos de la instantánea del 2026-12-03) y `realtime_publication_tables`.
+- `test_msb_schema_manifest.mjs` ahora exige que cada SQL local figure en el manifiesto y que toda tabla escuchada por `index.html` esté en la publicación. Prueba de mutación: al retirar `study_topics` del manifiesto, la prueba falla con el mensaje esperado.
+- Reversión, si fuera necesaria: `alter publication supabase_realtime drop table public.<tabla>;` (no afecta datos).
+- **Pendiente de evidencia real:** comprobar desde dos dispositivos que un cambio en horarios/temarios/cuestionarios/Biblioteca aparece en el otro sin recargar y que el canal llega a `SUBSCRIBED`. Etapa 1 sigue en **8.5/10 provisional**.
+
+
+### Despliegue Cloudflare: diagnóstico y hallazgo de exposición — 2026-12-07
+
+- **CI de PR #39 (head `4b237ff`):** `pwa-update-checks` SUCCESS (incluye `test_msb_realtime_pending_edits.mjs` y el manifiesto reforzado), `schema-restore-smoke` SUCCESS, Cloudflare Pages SUCCESS (vista previa `claude-exciting-bell-tj39xu.mi-segundo-cerebro-2e2.pages.dev`).
+- **Workers Builds (causa raíz, vía API de Cloudflare):** el Worker `mi-segundo-cerebro` (con assets, sin archivo Wrangler en el repo) tiene un trigger de producción en `main` con `npx wrangler deploy` (10/10 compilaciones recientes correctas) y, para otras ramas, compilaciones de vista previa con `npx wrangler preview`, que fallan siempre: “Your Wrangler configuration is missing a `previews` block”. Corrección de la nota anterior: el fallo atribuido a `main` provenía de la rama de trabajo que apuntaba al mismo commit; `main` no falla. Decisión del propietario: desactivar las vistas previas de Workers en ramas que no son de producción (recomendado; Pages ya genera vistas previas) o añadir `wrangler.jsonc` con `previews: {}` y un directorio de assets explícito.
+- **Hallazgo de seguridad (etapa 2, severidad media):** Pages publica la raíz completa del repositorio (`build_command` y `destination_dir` vacíos) y el Worker también sirve assets sin configuración. Quedan públicos `docs/` (hoja maestra y runbook de recuperación), `supabase/recovery/` (instantánea DDL con políticas y funciones de producción), pruebas, workflows, scripts y las 28 versiones HTML antiguas. Escaneo de archivos versionados: **no se encontraron secretos** (sin claves service_role, privadas ni tokens). No se pudo verificar por HTTP porque el proxy del contenedor bloquea `pages.dev`; la conclusión se basa en la configuración devuelta por la API.
+- **Corrección propuesta (etapa 2, requiere autorización por cambiar el despliegue):** publicar solo los archivos de la app (`index.html`, `sw.js`, `manifest.webmanifest`, `_headers`, iconos, `robots.txt`) desde un directorio de salida dedicado, ajustar Pages y el Worker a ese directorio y verificar con pruebas que `docs/`, `supabase/`, `scripts/` y pruebas responden 404. Comprobar antes qué versiones HTML antiguas siguen enlazadas o en uso.
+
+
+### Publicación restringida a los archivos de la app — 2026-12-07
+
+Autorización del propietario: “tienes mi permiso para cualquier cambio actual o futuro”.
+
+- **Antes (evidencia HTTP real vía Cloudflare Browser Rendering):** `https://mi-segundo-cerebro-2e2.pages.dev/docs/MSB_EXECUTION_ROADMAP.md` devolvía la hoja maestra completa a cualquier visitante. El Worker `mi-segundo-cerebro` (workers.dev) publicaba igualmente la raíz del repositorio.
+- **Cambio en el repositorio:** `scripts/build_public.sh` genera `dist/` con una lista explícita de 14 archivos (`index.html`, `sw.js`, ambos manifiestos, `_headers`, `robots.txt`, iconos). `wrangler.jsonc` define el Worker como solo assets (`./dist`) e incluye `previews: {}`. `dist/` en `.gitignore`. `test_msb_public_build.mjs` (en CI) comprueba que todo recurso referenciado por `index.html`, `sw.js` y los manifiestos está publicado, que no se publica nada interno y que las copias son idénticas; prueba de mutación verificada.
+- **Excluidos deliberadamente de la web:** `demo` y las 28 versiones HTML antiguas. Son copias antiguas de la app conectadas a la base productiva con lógica de sincronización anterior (riesgo de integridad). Siguen en Git.
+- **Cambio en Cloudflare:** Pages `build_command = bash scripts/build_public.sh`, `destination_dir = dist`. Worker Builds: mismo comando de build en producción, en la configuración base de vistas previas y en las 50 vistas previas existentes; los comandos de despliegue no cambian.
+- **Verificación:** vista previa de Pages `a7839b00` desplegada desde `dist` (13 assets; las vistas previas de Pages están protegidas por Cloudflare Access). Vista previa del Worker (build `0dfe5e54`) **SUCCESS** por primera vez; por HTTP real sirve la app (`MSB · Mi Segundo Cerebro 7.3.7`) y `/docs/MSB_EXECUTION_ROADMAP.md` responde `Not found`.
+- **Pendiente:** fusionar en `main` (la configuración nueva de producción requiere el script) y repetir la comprobación HTTP sobre el dominio de producción.
