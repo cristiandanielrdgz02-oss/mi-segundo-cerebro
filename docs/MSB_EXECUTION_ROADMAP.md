@@ -1,6 +1,6 @@
 # MSB — Hoja maestra de ejecución y continuidad
 
-Última actualización: 2026-12-04  
+Última actualización: 2026-12-07  
 Rama de referencia: `main`  
 Commit de referencia al abrir esta hoja: `5fb4e24ec5754009197b84118ffd90d2369216f1`
 
@@ -555,3 +555,41 @@ La nota anterior que marcaba el run 47762155047 como `in_progress` queda superad
 - **Límite explícito:** el canal es simulado; esta prueba valida el comportamiento del código cliente bajo eventos controlados, no la entrega real del servicio Realtime ni la latencia de red en dispositivos físicos. Sigue pendiente la validación real de desconexión/reconexión en tablet y navegador.
 - La nota anterior sobre reintentos manuales exponenciales queda superada por la corrección posterior: el cliente Supabase Realtime administra la reconexión nativa; MSB reconcilia al recibir `SUBSCRIBED` y no mantiene un segundo bucle de reintentos.
 - La etapa 1 permanece en **8.5/10 provisional**. No se integra ni despliega el PR hasta revisar CI y las pruebas de dispositivo.
+
+
+### Auditoría inicial del programador principal y corrección de PR #38 — 2026-12-07
+
+**Contexto verificado (evidencia):**
+- `main` = `5ec4dd0`; CI de calidad en `main` SUCCESS (`pwa-update-checks`, `schema-restore-smoke`). El check externo **Cloudflare Workers Builds** falla en `main`, #37 y #38 mientras **Cloudflare Pages** pasa; pendiente identificar si existe un proyecto Workers conectado por error (no bloquea Pages, pero ensucia el estado `unstable` de los PR).
+- PR abiertos: **#37** (E2E de dos contextos Chromium contra Supabase local desechable) y **#38** (resiliencia Realtime). Ambos 0 commits detrás de `main`, `mergeable=true`, `mergeable_state=unstable`.
+- #37: su último restore run 47856112905 tiene `auth-api-restore-test` y `restore-test` SUCCESS, pero `storage-api-restore-test` FAILURE (“Disposable local Supabase stack failed to start”, sin diagnóstico porque el log se descarta). El mismo job pasó en 47854117181 y en `main` (47762155047): probable inestabilidad del arranque del stack local; #37 solo añadió diagnóstico saneado al job de Auth, no al de Storage. Antes de integrar #37: añadir el mismo diagnóstico saneado al job de Storage y repetir.
+- Suite local (Node 22 / Python 3) ejecutada en `main` y en la rama de #38: 14/14 y 16/16 pruebas JS + 11 pruebas Python PASS.
+
+**Defectos confirmados en PR #38 (antes de integrarlo):**
+1. **Riesgo de pérdida de datos (crítico para etapa 1).** La ruta ligera `cloudRefreshTasksOnly` solo descarga. Si el dispositivo tenía una edición de tarea aún no subida (sincronización pendiente o programada), un evento Realtime de `tasks` (p. ej. otro dispositivo) revertía localmente la edición antes de subirla; la siguiente sincronización subía el valor antiguo. Reproducido ejecutando el código real de #38 con cliente simulado (tarea marcada completada → volvía a pendiente).
+2. **Falso error en Biblioteca.** Las dos esperas de `msbRunCloudSyncWhenIdle` solo miraban `cloudSyncBusy`; con #38, si coincidía una actualización ligera, `cloudSyncAll()` devolvía `false` y se mostraba “La sincronización no confirmó un resultado correcto”.
+3. `cloudSyncTimer` nunca volvía a `null` tras dispararse (necesario para la guarda de 1).
+
+**Corrección implementada** en la rama `claude/exciting-bell-tj39xu` (parte del head de #38, `b3402df`, sin reescribir su historia):
+- `cloudRefreshTasksOnly` delega en la sincronización completa (sube antes de descargar) si hay sincronización pendiente (`msb_sync_state`) o programada.
+- `cloudSyncTimer` se libera al dispararse, al cerrar sesión, al borrar la cuenta y al cambiar de cuenta; al cerrar sesión también se cancela la actualización ligera pendiente.
+- Las esperas de Biblioteca consideran `cloudSyncBusy || cloudTaskRefreshBusy`.
+- Nueva prueba `test_msb_realtime_pending_edits.mjs` (ejecuta el código real de `cloudDownloadTasks`/`cloudRefreshTasksOnly`): falla contra #38 original y pasa con la corrección; añadida al CI. `test_msb_realtime_runtime.mjs` declara explícitamente el estado estable (sin cambios pendientes) que asume.
+- Prueba de humo en Chromium local: la página carga sin `pageerror`; los recursos externos (CDN/Supabase/Turnstile) no son accesibles desde el contenedor, así que no es una prueba funcional autenticada.
+
+**Hallazgo de sincronización en producción (solo lectura, sin cambios):**
+- La publicación `supabase_realtime` contiene solo `tasks` y `msb_user_state`. La app se suscribe también a `class_schedule`, `study_topics`, `msb_quizzes`, `msb_voice_transcripts` y `msb_files`, que **nunca emiten eventos**. Esos módulos solo se actualizan entre dispositivos al volver a la pestaña, recuperar red, reconectar o editar localmente.
+- Según la documentación de Supabase Realtime, los eventos DELETE **no son filtrables**; con el filtro `user_id=eq.<uuid>`, los borrados remotos de tareas no llegan en vivo (se reconcilian por tombstones y sincronización completa; no hay pérdida, pero sí retraso). No se propone escuchar DELETE sin filtro: RLS no se aplica a DELETE y expondría claves primarias de otras cuentas.
+- Corrección propuesta (requiere autorización por ser cambio de producción): migración `alter publication supabase_realtime add table public.class_schedule, public.study_topics, public.msb_quizzes, public.msb_voice_transcripts, public.msb_files;`. RLS SELECT existe en las cinco (1 política cada una) y cada suscripción filtra por UUID. Debe ir con migración versionada en `supabase/migrations`, actualización del manifiesto y prueba.
+- Catálogo en vivo sin cambios respecto al manifiesto: 17 tablas, RLS 17/17, 21 políticas, 70 constraints, 0 FK sin validar, 0 índices inválidos, 0 buckets públicos.
+- Advisors de seguridad (para etapa 2): protección de contraseñas filtradas desactivada; `msb_reserve_ai_usage`/`msb_finish_ai_usage` SECURITY DEFINER ejecutables por `authenticated` (revisar si es intencional); dos tablas de telemetría con RLS sin políticas (acceso solo por funciones; informativo).
+
+**Etapa 1: 8.5/10 provisional (sin cambio).** La corrección elimina un riesgo de pérdida de datos introducido por #38, pero no añade evidencia de dispositivos reales.
+
+**Pendiente, en orden:**
+1. CI de esta rama; después decidir con el propietario cómo integrar (PR nuevo que sustituya a #38, o llevar los commits a #38).
+2. Autorización para la migración de publicación Realtime (5 tablas).
+3. Estabilizar `storage-api-restore-test` de #37 (diagnóstico saneado + repetición) antes de integrarlo.
+4. E2E real con dos navegadores/dispositivos y dos cuentas controladas: edición offline, reconexión, conflicto, borrado, cambio de cuenta (requiere al propietario o un entorno con acceso a la app publicada).
+5. Decisión documentada del propietario de conservar los dos objetos Storage sin referencia.
+6. Investigar el fallo de Cloudflare Workers Builds.
