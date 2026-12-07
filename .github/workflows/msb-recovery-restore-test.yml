@@ -1,6 +1,11 @@
 name: MSB encrypted recovery restore test
 
 on:
+  pull_request:
+    paths:
+      - ".github/workflows/msb-recovery-restore-test.yml"
+      - "scripts/e2e_msb_two_browser_contexts.mjs"
+      - ".github/msb-restore-test-trigger"
   workflow_dispatch:
     inputs:
       artifact_run_id:
@@ -53,7 +58,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" || "$GITHUB_EVENT_NAME" == "push" ]]
+          [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" || "$GITHUB_EVENT_NAME" == "push" || "$GITHUB_EVENT_NAME" == "pull_request" ]]
           [[ "$ARTIFACT_RUN_ID" =~ ^[0-9]+$ ]]
           if [[ -z "${MSB_BACKUP_PASSPHRASE:-}" || ${#MSB_BACKUP_PASSPHRASE} -lt 24 || "$MSB_BACKUP_PASSPHRASE" == *$'\n'* ]]; then
             echo "::error::MSB_BACKUP_PASSPHRASE is missing or invalid."
