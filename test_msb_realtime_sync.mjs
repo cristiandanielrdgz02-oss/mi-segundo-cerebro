@@ -9,7 +9,7 @@ const functionBlock = (startMarker, endMarker, label) => {
   return html.slice(start, end);
 };
 
-const refresh = functionBlock("async function cloudRefreshTasksOnly()", "\nfunction scheduleCloudSync", "la actualización ligera de tareas");
+const refresh = functionBlock("async function cloudRefreshTasksOnly()", "\nwindow.addEventListener(\"online\"", "la actualización ligera de tareas");
 assert.match(refresh, /const userId = cloudUser\?\.id/, "Debe capturar la cuenta al iniciar");
 assert.match(refresh, /msbAccountContextGeneration/, "Debe invalidar resultados si cambia el contexto de cuenta");
 assert.match(refresh, /cloudDownloadTasks\(userId, snapshot\)/, "Debe descargar y reconciliar tareas sin recorrer los demás módulos");
