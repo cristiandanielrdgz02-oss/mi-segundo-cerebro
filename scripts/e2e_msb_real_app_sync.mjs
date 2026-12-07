@@ -262,6 +262,20 @@ try {
     assert.ok(!(await dbRows("tasks", users.alice.id)).some(r => r.title === "E2E simultánea en línea"));
   });
 
+  await step("Eliminar el ÚLTIMO horario se propaga en vivo (aviso privado de eliminaciones)", async () => {
+    // Sin el aviso privado, ningún otro registro de horario cambia y Postgres Changes
+    // no entrega DELETE: el otro dispositivo solo lo vería en la sincronización periódica (~30 s).
+    await addClass(A1, "Física E2E", "Martes");
+    await waitFor(async () => (await localClasses(A2)).some(c => c.name === "Física E2E" && c.cloudId), { label: "horario en el dispositivo 2", timeout: 30000 });
+    await waitFor(() => syncIdle(A2), { label: "dispositivo 2 en reposo" });
+    const t0 = Date.now();
+    await deleteClass(A1, "Física E2E");
+    await waitFor(async () => !(await localClasses(A2)).some(c => c.name === "Física E2E"), { label: "eliminación del último horario en el dispositivo 2", timeout: 45000 });
+    latencies.eliminacion_ultimo_horario_hasta_otro_dispositivo_ms = Date.now() - t0;
+    assert.ok(latencies.eliminacion_ultimo_horario_hasta_otro_dispositivo_ms < 10000,
+      "La eliminación debe llegar en vivo (< 10 s), no esperar a la sincronización periódica: " + latencies.eliminacion_ultimo_horario_hasta_otro_dispositivo_ms + " ms");
+  });
+
   await step("Segunda cuenta independiente: aislamiento en interfaz, Realtime y API (RLS)", async () => {
     await signIn(B1, "bob");
     assert.deepEqual(await localTasks(B1), [], "Bob no debe ver datos de Alice");
@@ -288,6 +302,21 @@ try {
       return { updated: (u.data || []).length, deleted: (d.data || []).length };
     }, aliceTaskId);
     assert.deepEqual(tamper, { updated: 0, deleted: 0 }, "Bob no debe poder modificar ni borrar datos de Alice");
+    // Bob intenta escuchar el tema privado de avisos de Alice: debe ser rechazado y no recibir nada.
+    await ev(B1, aliceId => {
+      window.__spy = { status: [], messages: 0 };
+      window.__spyChannel = cloudClient.channel("msb-user:" + aliceId, { config: { private: true } })
+        .on("broadcast", { event: "change" }, () => { window.__spy.messages++; })
+        .subscribe(status => window.__spy.status.push(status));
+    }, users.alice.id);
+    await B1.page.waitForTimeout(3000);
+    await addTask(A1, "E2E señal privada de Alice");
+    await waitFor(async () => (await localTasks(A2)).some(t => t.name === "E2E señal privada de Alice"), { label: "aviso propio de Alice" });
+    await B1.page.waitForTimeout(2000);
+    const spy = await ev(B1, () => window.__spy);
+    assert.equal(spy.messages, 0, "Bob no debe recibir avisos del tema privado de Alice");
+    assert.ok(!spy.status.includes("SUBSCRIBED"), "Realtime Authorization debe rechazar el tema privado ajeno: " + spy.status.join(","));
+    await ev(B1, () => cloudClient.removeChannel(window.__spyChannel));
     assert.ok((await dbRows("tasks", users.alice.id)).every(r => r.title !== "alterada"));
     assert.ok(!(await dbRows("tasks", users.alice.id)).some(r => r.title === "forjada"));
   });

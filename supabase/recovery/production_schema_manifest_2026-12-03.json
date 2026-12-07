@@ -815,5 +815,22 @@
     "msb_voice_transcripts",
     "study_topics",
     "tasks"
+  ],
+  "pending_production_migrations": [
+    {
+      "version": "20261207233000",
+      "name": "msb_private_account_change_broadcast",
+      "file": "20261207233000_msb_private_account_change_broadcast.sql",
+      "status": "pending_review_not_applied",
+      "inventory_delta": {
+        "functions": 1,
+        "public_triggers": 7,
+        "realtime_message_policies": 1,
+        "public_tables": 0,
+        "public_policies": 0
+      },
+      "effect": "Aviso privado por cuenta (realtime.send al tema msb-user:<uuid>) en INSERT/UPDATE/DELETE de 7 tablas; política SELECT en realtime.messages limitada al tema propio",
+      "requires_after_apply": "nueva instantánea del esquema e inventario (functions 8, public_triggers 10) y verificación en vivo"
+    }
   ]
 }

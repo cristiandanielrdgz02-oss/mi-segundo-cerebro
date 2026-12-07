@@ -977,7 +977,7 @@ async function cloudRefreshSession() {
     clearTimeout(cloudTaskRefreshTimer);
     cloudTaskRefreshQueued = false;
     cloudSyncQueued = false;
-    if (taskRealtimeChannel) { cloudClient.removeChannel(taskRealtimeChannel); taskRealtimeChannel = null; }
+    void msbRemoveRealtimeChannels();
   }
   if (nextUserId !== activeLocalUserId) {
     msbAccountContextGeneration++;
@@ -1053,6 +1053,14 @@ let cloudSyncBusy = false;
 let cloudSyncQueued = false;
 let cloudSyncTimer = null;
 let taskRealtimeChannel = null;
+let accountChangeChannel = null;
+// Retira los dos canales de la cuenta (Postgres Changes y aviso privado).
+function msbRemoveRealtimeChannels() {
+  const channels = [taskRealtimeChannel, accountChangeChannel].filter(Boolean);
+  taskRealtimeChannel = null;
+  accountChangeChannel = null;
+  return Promise.all(channels.map(channel => cloudClient.removeChannel(channel)));
+}
 let taskRealtimeGeneration = 0;
 let cloudTaskRefreshTimer = null;
 let cloudTaskRefreshBusy = false;
@@ -1946,11 +1954,7 @@ function setupTaskRealtime() {
   if (!cloudUser || !cloudClient) return;
   const subscribedUserId = cloudUser.id;
   const generation = ++taskRealtimeGeneration;
-  if (taskRealtimeChannel) {
-    const previousChannel = taskRealtimeChannel;
-    taskRealtimeChannel = null;
-    cloudClient.removeChannel(previousChannel);
-  }
+  void msbRemoveRealtimeChannels();
   const onTaskChange = () => {
     if (cloudUser?.id === subscribedUserId && generation === taskRealtimeGeneration) scheduleCloudTaskRefresh(250);
   };
@@ -1974,6 +1978,23 @@ function setupTaskRealtime() {
         console.warn("MSB Realtime subscription:", status, err || "");
       }
     });
+  // Aviso privado por cuenta (Broadcast + Realtime Authorization). A diferencia de
+  // Postgres Changes, también llega cuando otro dispositivo ELIMINA un registro.
+  // Solo trae tabla y operación; los datos se leen después con RLS. Si el servidor
+  // aún no lo admite, el canal anterior y la sincronización periódica siguen activos.
+  const subscribeAccountChanges = () => {
+    if (generation !== taskRealtimeGeneration || cloudUser?.id !== subscribedUserId) return;
+    accountChangeChannel = cloudClient.channel("msb-user:" + subscribedUserId, { config: { private: true } })
+      .on("broadcast", { event: "change" }, message => {
+        if (message?.payload?.table === "tasks") onTaskChange();
+        else onOtherDataChange();
+      })
+      .subscribe((status, err) => {
+        if (generation !== taskRealtimeGeneration || cloudUser?.id !== subscribedUserId) return;
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") console.warn("MSB aviso privado de cambios:", status, err || "");
+      });
+  };
+  Promise.resolve(cloudClient.realtime?.setAuth?.()).catch(() => {}).finally(subscribeAccountChanges);
 }
 const $=id=>document.getElementById(id);
 const localStorageKey = (key) => localStorageKeyForUser(key, cloudUser?.id);
@@ -2696,10 +2717,7 @@ document.getElementById("cloudSignOut").onclick = async () => {
   cloudTaskRefreshTimer = null;
   cloudTaskRefreshQueued = false;
   cloudSyncQueued = false;
-  if(taskRealtimeChannel){
-    await cloudClient.removeChannel(taskRealtimeChannel);
-    taskRealtimeChannel=null;
-  }
+  await msbRemoveRealtimeChannels();
   const { error } = await cloudClient.auth.signOut();
   if(error){
     cloudMessage("No se pudo cerrar la sesión: " + error.message);

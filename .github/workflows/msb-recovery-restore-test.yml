@@ -584,10 +584,18 @@ jobs:
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/msb-app-e2e/schema.sql" >"$RUNNER_TEMP/msb-app-e2e-schema.log" 2>&1 || {
             echo "::error::MSB public schema import into disposable Supabase failed; SQL values are withheld."; exit 1; }
           rm -f "$RUNNER_TEMP/msb-app-e2e/schema.sql"
-          # Migraciones del repositorio posteriores a la instantánea del esquema.
-          for migration in "$GITHUB_WORKSPACE"/supabase/migrations/20261207203944_*.sql; do
-            psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$migration" >/dev/null
-          done
+          # Migraciones del repositorio posteriores a la instantánea (aplicadas en
+          # producción y pendientes de aplicar), en orden, tal como las lista el manifiesto.
+          python3 - "$GITHUB_WORKSPACE/supabase/recovery/production_schema_manifest_2026-12-03.json" > "$RUNNER_TEMP/msb-app-e2e-migrations" <<'PY'
+          import json, sys
+          m = json.load(open(sys.argv[1], encoding="utf-8"))
+          files = sorted(x["file"] for x in m.get("post_snapshot_migrations", []) + m.get("pending_production_migrations", []))
+          print("\n".join(files))
+          PY
+          while read -r migration; do
+            echo "Applying repository migration $migration"
+            psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/migrations/$migration" >/dev/null
+          done < "$RUNNER_TEMP/msb-app-e2e-migrations"
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/scripts/e2e/msb_local_stack_fixture.sql" >/dev/null
           published="$(psql "$DB_URL" -Atc "select count(*) from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename in ('tasks','voice_recordings','class_schedule','study_topics','msb_quizzes','msb_voice_transcripts','msb_files')")"
           [[ "$published" == "7" ]] || { echo "::error::Realtime publication incomplete ($published/7)"; exit 1; }

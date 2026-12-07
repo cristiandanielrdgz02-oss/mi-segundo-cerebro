@@ -56,8 +56,18 @@ assert.ok(snapshot.includes("CREATE EVENT TRIGGER ensure_rls ON ddl_command_end"
 assert.ok(snapshot.includes("REVIEW ONLY: do not run against production"));
 // Migraciones posteriores a la instantánea: todo archivo local debe estar registrado.
 const post=manifest.post_snapshot_migrations||[];
+// Migraciones revisadas en el repositorio que aún NO se aplicaron en producción:
+// deben declarar su estado y el cambio de inventario que exigirá una instantánea nueva.
+const pending=manifest.pending_production_migrations||[];
+for(const m of pending){
+  assert.match(m.version,/^\d{14}$/);
+  assert.equal(m.file,m.version+"_"+m.name+".sql");
+  assert.equal(m.status,"pending_review_not_applied","Una migración pendiente no puede figurar como aplicada");
+  assert.ok(m.inventory_delta&&typeof m.inventory_delta==="object","Debe declarar su cambio de inventario");
+  assert.ok(!post.some(x=>x.version===m.version),"No puede estar pendiente y aplicada a la vez");
+}
 const localMigrations=fs.readdirSync(new URL("./supabase/migrations/",import.meta.url)).filter(f=>f.endsWith(".sql")).sort();
-assert.deepEqual(localMigrations,[...manifest.repository_migrations,...post.map(x=>x.file)].sort(),"Cada migración local debe figurar en el manifiesto");
+assert.deepEqual(localMigrations,[...manifest.repository_migrations,...post.map(x=>x.file),...pending.map(x=>x.file)].sort(),"Cada migración local debe figurar en el manifiesto");
 for(const m of post){
   assert.match(m.version,/^\d{14}$/);
   assert.equal(m.file,m.version+"_"+m.name+".sql");
