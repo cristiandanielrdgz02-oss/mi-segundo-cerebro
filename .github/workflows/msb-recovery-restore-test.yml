@@ -346,7 +346,7 @@ jobs:
           trap cleanup EXIT
           cd "$stack_dir"
           supabase init >/dev/null
-          if ! supabase start --exclude studio,mail,analytics,pooler,functions,realtime,imgproxy,postgres-meta,logflare,vector >"$RUNNER_TEMP/msb-supabase-start.log" 2>&1; then
+          if ! supabase start --exclude studio,mailpit,supavisor,edge-runtime,imgproxy,postgres-meta,logflare,vector,realtime >"$RUNNER_TEMP/msb-supabase-start.log" 2>&1; then
             echo "::error::Disposable local Supabase Storage stack failed to start. Sanitized diagnostics follow."
             df -h / | tail -1 | awk '{print "Disk free on /: " $4 " of " $2}'
             free -m | awk '/Mem:/ {print "Memory available (MiB): " $7 " of " $2}'
@@ -435,7 +435,7 @@ jobs:
           trap cleanup EXIT
           cd "$stack_dir"
           supabase init >/dev/null
-          if ! supabase start --exclude studio,mail,analytics,pooler,functions,realtime,storage-api,imgproxy,postgres-meta,logflare,vector >"$RUNNER_TEMP/msb-supabase-auth-start.log" 2>&1; then
+          if ! supabase start --exclude studio,mailpit,supavisor,edge-runtime,imgproxy,postgres-meta,logflare,vector,realtime,storage-api >"$RUNNER_TEMP/msb-supabase-auth-start.log" 2>&1; then
             echo "::error::Disposable local Supabase Auth stack failed to start. Sanitized diagnostics follow."
             python3 - "$RUNNER_TEMP/msb-supabase-auth-start.log" <<'PY'
           import re, sys
@@ -565,7 +565,7 @@ jobs:
           trap cleanup EXIT
           cd "$stack_dir"
           supabase init >/dev/null
-          if ! supabase start --exclude studio,mail,analytics,pooler,functions,imgproxy,postgres-meta,logflare,vector >"$RUNNER_TEMP/msb-app-e2e-start.log" 2>&1; then
+          if ! supabase start --exclude studio,mailpit,supavisor,edge-runtime,imgproxy,postgres-meta,logflare,vector >"$RUNNER_TEMP/msb-app-e2e-start.log" 2>&1; then
             echo "::error::Disposable local Supabase stack failed to start. Sanitized diagnostics follow."
             df -h / || true; free -m || true; docker ps -a --format '{{.Names}} {{.Status}}' || true
             python3 - "$RUNNER_TEMP/msb-app-e2e-start.log" <<'PY'

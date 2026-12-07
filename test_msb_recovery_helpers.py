@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -32,7 +33,15 @@ class RecoveryHelperTests(unittest.TestCase):
         self.assertIn("scripts/restore_msb_auth_test.py", workflow)
         self.assertIn("Restore Auth users and identities into disposable PostgreSQL 17", workflow)
         self.assertIn("storage-api-restore-test:", workflow)
-        self.assertIn("supabase start --exclude studio,mail,analytics,pooler,functions,realtime", workflow)
+        self.assertIn("supabase start --exclude studio,mailpit,supavisor,edge-runtime,imgproxy,postgres-meta,logflare,vector,realtime", workflow)
+        # Supabase CLI 3.5 ignora en silencio los nombres desconocidos: un nombre mal
+        # escrito arranca (y descarga) servicios innecesarios.
+        valid = {"gotrue", "realtime", "storage-api", "imgproxy", "kong", "mailpit", "postgrest",
+                 "postgres-meta", "studio", "edge-runtime", "logflare", "vector", "supavisor"}
+        excludes = re.findall(r"supabase start --exclude ([\w,-]+)", workflow)
+        self.assertEqual(len(excludes), 3)
+        for names in excludes:
+            self.assertTrue(set(names.split(",")) <= valid, names)
         self.assertIn("scripts/restore_msb_storage_api_test.mjs", workflow)
         auth_workflow = AUTH_WORKFLOW.read_text(encoding="utf-8")
         self.assertIn("--schema auth --data-only --use-copy", auth_workflow)
