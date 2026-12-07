@@ -86,12 +86,16 @@ try {
   if (!forged) throw new Error("Browser B forged a write owned by Browser A.");
 
   await Promise.all(pages.map(page => page.reload()));
-  const persistence = await Promise.all(pages.map(async (page, i) => page.evaluate(async (expectedId) => {
-    const { data: { session }, error } = await window.msb.auth.getSession();
+  const persistence = await Promise.all(pages.map(async (page, i) => page.evaluate(({ expectedId, apiUrl, anonKey }) => {
+    window.msb = window.supabase.createClient(apiUrl, anonKey, {
+      auth: { persistSession: true, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "msb-browser-e2e-auth" },
+    });
+    return window.msb.auth.getSession().then(async ({ data: { session }, error }) => {
     if (error || !session || session.user.id !== expectedId) return false;
     const { data, error: readError } = await window.msb.from("subjects").select("id").eq("user_id", expectedId);
     return !readError && data.some(row => row.id);
-  }, ids[i])));
+    });
+  }, { expectedId: ids[i], apiUrl, anonKey }))));
   if (!persistence.every(Boolean)) throw new Error("Browser session/data did not persist after reload.");
 
   await pageA.evaluate(() => window.msb.auth.signOut());
