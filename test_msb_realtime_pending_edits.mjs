@@ -21,6 +21,7 @@ if (!hasLightRefresh) {
 
 const syncStateHelpers = slice("const msbSyncStateKey = ", "async function ensureCloudProfile(", "el estado de sincronización pendiente");
 const pagingHelper = slice("async function msbSelectAllRows(", "\n// Actualiza una fila", "la lectura paginada");
+const cloudKeyHelpers = slice("const msbWasCloudSynced = ", "\n// Lee todas las filas", "las huellas de contenido sincronizado");
 const download = slice("async function cloudDownloadTasks(", "\nasync function cloudSyncExtendedData(", "la descarga de tareas");
 const refresh = slice("async function cloudRefreshTasksOnly()", "\nwindow.addEventListener(\"online\"", "la actualización ligera de tareas");
 
@@ -65,7 +66,7 @@ function makeContext({ remoteRows, localTasks, pending, timerArmed = false }) {
     }
   };
   vm.createContext(ctx);
-  vm.runInContext(syncStateHelpers + "\n" + pagingHelper + "\n" + download + "\n" + refresh, ctx, { filename: "index.html#realtime-pending" });
+  vm.runInContext(syncStateHelpers + "\n" + cloudKeyHelpers + "\n" + pagingHelper + "\n" + download + "\n" + refresh, ctx, { filename: "index.html#realtime-pending" });
   if (pending) vm.runInContext("msbMarkSyncPending('user-A')", ctx);
   return { ctx, events };
 }

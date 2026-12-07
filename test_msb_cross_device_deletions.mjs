@@ -26,7 +26,7 @@ function makeCloud() {
   const tables = new Map();
   const storage = new Map();
   let nextId = 100;
-  const stats = { pagedReads: 0 };
+  const stats = { pagedReads: 0, writes: [] };
   const rowsOf = t => { if (!tables.has(t)) tables.set(t, []); return tables.get(t); };
   const from = table => {
     const st = { op: "select", filters: [], returning: false, single: false, maybe: false, limit: null, range: null, count: false };
@@ -54,6 +54,7 @@ function makeCloud() {
     };
     const run = () => {
       const rows = rowsOf(table);
+      if (st.op !== "select") stats.writes.push(st.op + " " + table);
       if (st.op === "select") {
         const all = rows.filter(match);
         let page = all;
@@ -205,6 +206,21 @@ await A.sync();
 assert.deepEqual(A.get("msb_tasks").map(t => t.client_uid).sort(), ["task-2", "task-3", "task-4", "task-new"]);
 assert.deepEqual(A.get("msb_classes").map(c => c.client_uid).sort(), ["class-2", "class-new"]);
 assert.deepEqual(A.get("msb_topics").map(t => t.client_uid), ["topic-2"], "A también debe retirar el temario eliminado en la nube");
+
+// 6b. Sin cambios, una sincronización no escribe nada (evita el bucle de eventos
+//     Realtime y la reescritura de todas las filas). Una edición escribe una sola fila.
+for (const d of [A, B]) await d.sync();
+cloud.stats.writes.length = 0;
+await A.sync();
+await B.sync();
+assert.deepEqual(cloud.stats.writes, [], "Una sincronización sin cambios no debe escribir en la nube");
+A.set("msb_classes", A.get("msb_classes").map(c => c.client_uid === "class-2" ? { ...c, start: "09:30" } : c));
+await A.sync();
+assert.deepEqual(cloud.stats.writes, ["update class_schedule"], "Una edición debe escribir exactamente una fila");
+cloud.stats.writes.length = 0;
+await B.sync();
+assert.equal(B.get("msb_classes").find(c => c.client_uid === "class-2").start, "09:30", "El otro dispositivo recibe la edición");
+assert.deepEqual(cloud.stats.writes, [], "Recibir una edición no debe provocar escrituras de vuelta");
 
 // 7. Restaurar un respaldo antiguo SÍ recrea lo que falta (no se confunde con una eliminación remota).
 const oldBackupTask = { ...taskToDelete };
