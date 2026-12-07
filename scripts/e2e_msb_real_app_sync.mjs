@@ -112,8 +112,13 @@ async function device(label) {
   });
   const page = await context.newPage();
   page.on("pageerror", e => pageErrors.push(label + ": " + e.message));
+  const writes = [];
+  page.on("request", r => {
+    const u = new URL(r.url());
+    if (u.pathname.startsWith("/rest/v1/") && ["POST", "PATCH", "DELETE"].includes(r.method())) writes.push({ at: Date.now(), method: r.method(), path: u.pathname });
+  });
   page.on("dialog", d => d.dismiss());
-  return { label, context, page };
+  return { label, context, page, writes };
 }
 const ev = (d, fn, arg) => d.page.evaluate(fn, arg);
 const localTasks = d => ev(d, () => (typeof tasks !== "undefined" ? tasks : []).map(t => ({ uid: t.client_uid, name: t.name, done: !!t.done, cloudId: t.cloudId || null })));
@@ -342,6 +347,21 @@ try {
     await waitFor(() => realtimeJoined(A1), { label: "Realtime tras recargar" });
     await waitFor(() => syncIdle(A1), { label: "sincronización tras recargar" });
     assert.deepEqual((await localTasks(A1)).map(t => t.name).sort(), before);
+  });
+
+  await step("En reposo no hay bucle de sincronización (sin escrituras sin acción del usuario)", async () => {
+    // Si cada sincronización reescribe filas sin cambios y esos eventos disparan otra
+    // sincronización (también en el propio dispositivo), se crea un bucle de escrituras.
+    for (const d of [A1, A2]) await waitFor(() => syncIdle(d), { label: "reposo en " + d.label, timeout: 30000 });
+    await A1.page.waitForTimeout(3000);
+    const since = Date.now();
+    await A1.page.waitForTimeout(20000);
+    const quiet = {};
+    for (const d of [A1, A2]) quiet[d.label] = d.writes.filter(w => w.at >= since).map(w => w.method + " " + w.path);
+    latencies.escrituras_en_20s_de_reposo = Object.fromEntries(Object.entries(quiet).map(([k, v]) => [k, v.length]));
+    for (const [label, list] of Object.entries(quiet)) {
+      assert.equal(list.length, 0, label + " escribió " + list.length + " veces sin acción del usuario: " + JSON.stringify(list.slice(0, 8)));
+    }
   });
 
   await step("Ninguna petición salió hacia producción", async () => {
