@@ -5,6 +5,10 @@ on:
     paths:
       - ".github/workflows/msb-recovery-restore-test.yml"
       - "scripts/e2e_msb_two_browser_contexts.mjs"
+      - "scripts/e2e_msb_real_app_sync.mjs"
+      - "scripts/e2e/**"
+      - "scripts/build_public.sh"
+      - "index.html"
       - ".github/msb-restore-test-trigger"
   workflow_dispatch:
     inputs:
@@ -491,3 +495,105 @@ jobs:
           node "$GITHUB_WORKSPACE/scripts/verify_msb_auth_api_restore.mjs"
           npx playwright install --with-deps chromium
           node "$GITHUB_WORKSPACE/scripts/e2e_msb_two_browser_contexts.mjs"
+
+  app-real-sync-e2e:
+    # E2E de la aplicación real (dist/index.html) en Chromium contra un Supabase
+    # local desechable con Auth, PostgREST, Realtime y Storage. Solo usa el ESQUEMA
+    # del respaldo (schema.sql): no se cargan usuarios ni datos reales.
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      actions: read
+      contents: read
+    env:
+      ARTIFACT_RUN_ID: "47761975698"
+      BACKUP_ROOT: msb-recovery
+    steps:
+      - name: Checkout MSB repository
+        uses: actions/checkout@v4
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+
+      - name: Download encrypted backup artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: msb-encrypted-recovery-${{ env.ARTIFACT_RUN_ID }}
+          run-id: ${{ env.ARTIFACT_RUN_ID }}
+          repository: ${{ github.repository }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: downloaded-artifact
+
+      - name: Decrypt backup and keep only the public schema
+        env:
+          MSB_BACKUP_PASSPHRASE: ${{ secrets.MSB_BACKUP_PASSPHRASE }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          encrypted_file="$(find downloaded-artifact -type f -name '*.gpg' -print -quit)"
+          [[ -n "$encrypted_file" && -s "$encrypted_file" ]]
+          work="$RUNNER_TEMP/msb-app-e2e"
+          mkdir -p "$work"
+          printf '%s' "$MSB_BACKUP_PASSPHRASE" |
+            gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+              --output "$work/msb-recovery.tar.gz" --decrypt "$encrypted_file"
+          unset MSB_BACKUP_PASSPHRASE
+          tar -xzf "$work/msb-recovery.tar.gz" -C "$work"
+          (cd "$work/$BACKUP_ROOT" && sha256sum --check --quiet SHA256SUMS)
+          cp "$work/$BACKUP_ROOT/database/schema.sql" "$work/schema.sql"
+          # Borrar de inmediato todo lo que contiene datos reales; solo queda el esquema.
+          rm -rf "$work/$BACKUP_ROOT" "$work/msb-recovery.tar.gz" downloaded-artifact
+          test -s "$work/schema.sql"
+
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save --no-package-lock @supabase/supabase-js@2 playwright
+          npx playwright install --with-deps chromium
+
+      - name: Build the public app bundle
+        run: bash scripts/build_public.sh
+
+      - name: Real app sync E2E against disposable Supabase (Realtime + Storage)
+        shell: bash
+        run: |
+          set -euo pipefail
+          stack_dir="$RUNNER_TEMP/msb-local-supabase-app"
+          mkdir -p "$stack_dir"
+          cleanup() { cd "$stack_dir"; supabase stop >/dev/null 2>&1 || true; rm -f "$RUNNER_TEMP/msb-app-e2e-env"; }
+          trap cleanup EXIT
+          cd "$stack_dir"
+          supabase init >/dev/null
+          if ! supabase start --exclude studio,mail,analytics,pooler,functions,imgproxy,postgres-meta,logflare,vector >"$RUNNER_TEMP/msb-app-e2e-start.log" 2>&1; then
+            echo "::error::Disposable local Supabase stack failed to start. Sanitized diagnostics follow."
+            df -h / || true; free -m || true; docker ps -a --format '{{.Names}} {{.Status}}' || true
+            python3 - "$RUNNER_TEMP/msb-app-e2e-start.log" <<'PY'
+          import re, sys
+          text = open(sys.argv[1], encoding="utf-8", errors="replace").read()
+          text = re.sub(r'eyJ[\w-]+\.[\w-]+\.[\w-]+', '[REDACTED_JWT]', text)
+          text = re.sub(r'\bsb_(?:secret|publishable)_[\w-]+', '[REDACTED_KEY]', text)
+          text = re.sub(r'(?i)([\w-]*(?:key|secret|password|token|anon|service_role)[\w-]*)(["\'=: ]+)[^\s,"\']+', r'\1\2[REDACTED]', text)
+          lines = [line for line in text.splitlines() if re.search(r'(?i)error|failed|unhealthy|timeout|denied|conflict|port|cannot|unable', line)]
+          print("\n".join(lines[-80:]) if lines else "No matching diagnostic lines; full log withheld to protect credentials.")
+          PY
+            exit 1
+          fi
+          supabase status --output env > "$RUNNER_TEMP/msb-app-e2e-env"
+          set -a; source "$RUNNER_TEMP/msb-app-e2e-env"; set +a
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/msb-app-e2e/schema.sql" >"$RUNNER_TEMP/msb-app-e2e-schema.log" 2>&1 || {
+            echo "::error::MSB public schema import into disposable Supabase failed; SQL values are withheld."; exit 1; }
+          rm -f "$RUNNER_TEMP/msb-app-e2e/schema.sql"
+          # Migraciones del repositorio posteriores a la instantánea del esquema.
+          for migration in "$GITHUB_WORKSPACE"/supabase/migrations/20261207203944_*.sql; do
+            psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$migration" >/dev/null
+          done
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/scripts/e2e/msb_local_stack_fixture.sql" >/dev/null
+          published="$(psql "$DB_URL" -Atc "select count(*) from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename in ('tasks','voice_recordings','class_schedule','study_topics','msb_quizzes','msb_voice_transcripts','msb_files')")"
+          [[ "$published" == "7" ]] || { echo "::error::Realtime publication incomplete ($published/7)"; exit 1; }
+          cd "$GITHUB_WORKSPACE"
+          MSB_E2E_SUPABASE_URL="$API_URL" \
+          MSB_E2E_ANON_KEY="${ANON_KEY:-${PUBLISHABLE_KEY:-}}" \
+          MSB_E2E_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
+          MSB_E2E_DIST="$GITHUB_WORKSPACE/dist" \
+            node scripts/e2e_msb_real_app_sync.mjs
