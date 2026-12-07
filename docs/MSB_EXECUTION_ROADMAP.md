@@ -483,3 +483,17 @@ Estado actual de etapa 1: **8.0/10 provisional**. La prueba de Storage API ya pa
 - Context7 confirma que las cuatro llamadas JS usan las firmas actuales de Supabase Auth para `captchaToken`.
 - **Pendiente de verificación en producción:** comprobar que CAPTCHA está habilitado y el secreto del widget guardado en Supabase Auth; el conector disponible no permite leer esa configuración. Ejecutar E2E de token válido/ausente/inválido/caducado/reutilizado y los cuatro flujos de Auth.
 - No se modifica la puntuación de etapa 1. Turnstile no sustituye Pwned Passwords. El merge habilita pruebas en main; no equivale a demostrar protección de servidor hasta verificar Supabase Auth.
+
+
+### Repetición de recuperación desde backup fresco — 2026-12-07
+
+- Backup cifrado nuevo: workflow run 47761975698 — SUCCESS. Artifact `msb-encrypted-recovery-47761975698`, ID 16034521886, 4,726,525 bytes; SHA-256 del artifact `25418878149ba610ddae7129e553f11bd6d2cada38c97fa01feb4615162909ba`; retención hasta 2027-03-07. Exportó PostgreSQL/roles, Auth users/identities y Storage privado; checksums/encriptación completados.
+- Calidad del commit de backup: run 47761975693, completado SUCCESS.
+- Se actualizó el workflow de restauración para usar este artifact fresco y se lanzó la suite completa: run 47762155047. Al registrar esta nota está **in_progress**; incluye PostgreSQL 17, espejo Storage, Supabase local desechable, GoTrue/Auth, comparación de catálogo y E2E sintética de dos cuentas. No declarar aprobada hasta que los tres jobs terminen SUCCESS.
+- Calidad del commit que dispara la suite: run 47762155017, en cola al registrar esta nota.
+- Auditoría SQL de solo lectura sobre Storage confirma exactamente dos objetos sin referencia: uno en `voice-recordings` (2,605,757 bytes, audio/mp4; creado 2026-11-27 15:43 UTC) y uno en `msb-files` (630,331 bytes, image/jpeg; creado 2026-11-27 15:59 UTC). No se consultaron ni publicaron las rutas.
+- Ambos registros tienen owner/owner_id pero esos valores no corresponden a un `auth.users.id` actual; `user_metadata` está vacío. No se puede atribuir con certeza a una cuenta activa ni determinar causa histórica.
+- Logs unificados consultados para las ventanas históricas 15:35–15:59 y 16:00–16:24 UTC del 2026-11-27 devolvieron cero eventos. Por tanto no hay evidencia de logs suficiente para reconstruir la carga o la pérdida de metadatos.
+- Confirmado también: cero filas huérfanas en `msb_files` y `attachments` (todos los registros tienen objeto Storage). Los dos objetos residuales se mantienen intactos; prohibida cualquier limpieza automática.
+- No hubo escrituras en DB productiva ni operaciones sobre objetos Storage productivos durante esta inspección.
+- Puntuación etapa 1 permanece **8.5/10 provisional** hasta completar restore run 47762155047 y la prueba E2E real multi-dispositivo/cuenta del propietario.
