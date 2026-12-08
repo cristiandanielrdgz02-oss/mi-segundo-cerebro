@@ -421,7 +421,7 @@ jobs:
           unset MSB_BACKUP_PASSPHRASE
 
       - name: Install Supabase JS client and browser test dependencies
-        run: npm install --no-save --no-package-lock @supabase/supabase-js@2 playwright
+        run: npm install --no-save --no-package-lock @supabase/supabase-js@2.120.0 playwright
 
       - name: Restore Auth data and verify GoTrue in disposable Supabase
         shell: bash
@@ -551,7 +551,7 @@ jobs:
 
       - name: Install browser test dependencies
         run: |
-          npm install --no-save --no-package-lock @supabase/supabase-js@2 playwright
+          npm install --no-save --no-package-lock @supabase/supabase-js@2.120.0 playwright
           npx playwright install --with-deps chromium
 
       - name: Build the public app bundle

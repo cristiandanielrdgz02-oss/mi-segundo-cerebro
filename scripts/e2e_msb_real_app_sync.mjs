@@ -93,6 +93,16 @@ const dbRows = async (table, userId) => {
 
 // ---------- Navegador ----------
 const UMD_SOURCE = fs.readFileSync(UMD, "utf8");
+// La página exige integridad (SRI) al cargar supabase-js: el bundle local servido en su
+// lugar debe ser byte a byte la versión fijada, o el navegador lo rechazará.
+{
+  const html = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
+  const m = html.match(/supabase-js@[\d.]+\/dist\/umd\/supabase\.js" integrity="(sha384-[^"]+)"/);
+  assert.ok(m, "index.html debe cargar supabase-js fijado con integridad SRI");
+  const { createHash } = await import("node:crypto");
+  const local = "sha384-" + createHash("sha384").update(fs.readFileSync(UMD)).digest("base64");
+  assert.equal(local, m[1], "El bundle UMD local no coincide con la versión fijada en index.html");
+}
 const TURNSTILE_STUB = `window.turnstile={_w:{},_n:0,
  render(el,o){const id=++this._n;this._w[id]=o;setTimeout(()=>o.callback('e2e-local-token'),10);return id;},
  reset(id){const o=this._w[id];if(o)setTimeout(()=>o.callback('e2e-local-token'),10);},
