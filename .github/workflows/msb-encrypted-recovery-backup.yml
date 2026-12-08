@@ -78,7 +78,7 @@ jobs:
           python3 scripts/inspect_msb_auth_dump.py < "$BACKUP_ROOT/database/auth-data.sql"
 
       - name: Install Storage export dependency
-        run: npm install --no-save --no-package-lock @supabase/supabase-js@2
+        run: npm install --no-save --no-package-lock @supabase/supabase-js@2.120.0 --ignore-scripts
 
       - name: Export private Storage objects
         env:
