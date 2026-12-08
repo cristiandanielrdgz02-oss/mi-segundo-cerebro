@@ -59,7 +59,7 @@ const authProbe = fs.readFileSync(paths[2], "utf8");
 const authValidateStart = authProbe.indexOf("- name: Validate read-only export secret");
 const authValidateEnd = authProbe.indexOf("- name: Stream Auth users", authValidateStart);
 assert.ok(authValidateStart >= 0 && authValidateEnd > authValidateStart, "Auth export validation step must exist");
-assert.doesNotMatch(authProbe.slice(authValidateStart, authValidateEnd), /SUPABASE_DB_URL: \$\{\{ secrets\./, "Auth export validation must not receive the database URL");
+assert.doesNotMatch(authProbe.slice(authValidateStart, authValidateEnd), /^\s+SUPABASE_DB_URL:/m, "Auth export validation must not receive the database URL");
 
 const quality = fs.readFileSync(paths[3], "utf8");
 assert.match(quality, /permissions:\n  contents: read/);
