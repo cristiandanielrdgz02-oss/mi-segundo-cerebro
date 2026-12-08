@@ -853,7 +853,7 @@ Autorización del propietario: “tienes mi permiso para cualquier cambio actual
 5. Verificar el despliegue de producción posterior a la fusión de #43 (CSP, SRI y bitrate de voz); no darlo por hecho solo por el merge.
 6. Completar el endurecimiento de workflows del PR #46; #44 quedó incorporado íntegramente en #43 y #45 fue sustituido por #46 para rebasar sin conflictos.
 
-**Puntuación de etapa 2:** **7.5/10**. Los controles técnicos de código (CSP, límites de Storage y bitrate) están probados pero sin desplegar. Al desplegarlos junto con #44 y #45 sube a ~8.0; con los pasos 1–3 del propietario, a ~8.5–9.0; con el 4, a ≥ 9.0.
+**Puntuación de etapa 2:** **8.0/10 provisional** tras fusionar #43 y verificar el despliegue de producción (CSP, SRI, límites de Storage, bitrate y privacidad de logs). No equivale a cierre: faltan el endurecimiento de workflows (#46), 2FA de Cloudflare, protección de `main`, secret scanning/push protection y un destino privado para los backups. La puntuación no subirá a 9 hasta que los controles pendientes tengan evidencia verificable.
 
 
 ### Estado de integración de PRs (2026-12-08)
