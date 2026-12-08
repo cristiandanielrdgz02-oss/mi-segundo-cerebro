@@ -892,7 +892,7 @@
       "authenticated tenía MAINTAIN/TRUNCATE/REFERENCES/TRIGGER en 12 tablas públicas",
       "Los privilegios por defecto de postgres y supabase_admin concedían ALL en tablas, ALL en secuencias y EXECUTE en funciones a anon/authenticated/PUBLIC"
     ],
-    "remediation_migration": "20261208004500_msb_restrict_public_schema_privileges.sql",
+    "remediation_migration": "20261208004512_msb_restrict_public_schema_privileges.sql",
     "status": "applied_partial_supabase_admin_acl_unresolved",
     "unresolved": [
       "El rol postgres no es miembro de supabase_admin y no puede cambiar sus 24 entradas de privilegios por defecto; requiere acceso de propietario del rol o soporte de Supabase.",
