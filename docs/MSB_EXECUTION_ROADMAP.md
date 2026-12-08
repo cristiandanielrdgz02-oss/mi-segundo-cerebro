@@ -837,7 +837,7 @@ Autorización del propietario: “tienes mi permiso para cualquier cambio actual
   - Prueba en Chromium con la CSP aplicada: cargan JSZip, Mammoth, XLSX, pdf.js (con worker), Tesseract (OCR real "HOLA 2026"), Turnstile y supabase-js; un script y un `fetch` a un dominio ajeno quedan bloqueados.
   - `test_msb_security_headers.mjs` (en CI) rechaza comodines, `http:`, `unsafe-eval`, orígenes no justificados y directivas debilitadas. Prueba de mutación: 7/7 detectadas.
   - El E2E de la app real sirve la CSP publicada y falla ante cualquier violación. 16/16 escenarios correctos con la CSP activa. Mutación: quitar el origen `wss` hace fallar el E2E.
-- Bucket `voice-recordings`: no tenía límite de tamaño ni de tipo. Migración **pendiente, no aplicada** `20261208120000_msb_voice_bucket_limits.sql` (50 MB y `audio/*`), registrada en el manifiesto. Probada contra la API de Storage local: audio aceptado; HTML y binarios rechazados (415); carpeta ajena rechazada.
+- Bucket `voice-recordings`: no tenía límite de tamaño ni de tipo. Migración `20261208042700_msb_voice_bucket_limits.sql` **aplicada en producción el 2026-12-08** (verificado: bucket privado, 50 MB, `audio/*`; 1 objeto existente conservado) (50 MB y `audio/*`), registrada en el manifiesto. Probada contra la API de Storage local: audio aceptado; HTML y binarios rechazados (415); carpeta ajena rechazada.
 - **Defecto funcional corregido:** la grabadora usaba el bitrate por defecto de Chromium (121 kbps medidos). Las clases de más de ~55 min ya superaban el límite de 50 MB del plan y las de más de ~22 min el de 20 MB de transcripción. Ahora pide 32 kbps (medido 32 kbps en el E2E): ~4,8 h y ~1,9 h respectivamente.
 - Nuevo escenario E2E de grabación de voz con micrófono simulado: objeto privado en Storage, fila en `voice_recordings`, bitrate ≤ 48 kbps y escritura en carpeta ajena rechazada.
 - Revisión de configuración (solo lectura) en `docs/MSB_STAGE2_CONFIG_REVIEW_2026-12-08.md` (rama local `claude/msb-stage2-config-report`):
@@ -850,6 +850,6 @@ Autorización del propietario: “tienes mi permiso para cualquier cambio actual
 2. Ruleset de `main`: PR obligatorio, checks requeridos y sin force-push (N1).
 3. Secret scanning y push protection (M1).
 4. Backups fuera del repositorio público (H2).
-5. Fusionar #44 y #45, aplicar la migración de voz y desplegar la CSP.
+5. Fusionar #44, #45 y #43 para desplegar la CSP y el bitrate de voz (la migración de voz ya está aplicada).
 
 **Puntuación de etapa 2:** **7.5/10**. Los controles técnicos de código (CSP, límites de Storage y bitrate) están probados pero sin desplegar. Al desplegarlos junto con #44 y #45 sube a ~8.0; con los pasos 1–3 del propietario, a ~8.5–9.0; con el 4, a ≥ 9.0.

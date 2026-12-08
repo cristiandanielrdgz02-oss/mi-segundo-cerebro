@@ -889,6 +889,32 @@
         "postgres_default_acl_remaining": 0,
         "supabase_admin_default_acl_remaining": 24
       }
+    },
+    {
+      "version": "20261208042700",
+      "name": "msb_voice_bucket_limits",
+      "file": "20261208042700_msb_voice_bucket_limits.sql",
+      "applied_at": "2026-12-08",
+      "changes_inventory_counts": false,
+      "effect": "Fija file_size_limit=50 MB y allowed_mime_types=['audio/*'] en el bucket privado voice-recordings. Solo metadatos del bucket; no cambia tablas, políticas, funciones ni objetos.",
+      "verified_live": {
+        "public_tables": 17,
+        "policies": 21,
+        "rls_enabled_tables": 17,
+        "remote_migrations": 20,
+        "voice_recordings_bucket": {
+          "public": false,
+          "file_size_limit": 52428800,
+          "allowed_mime_types": [
+            "audio/*"
+          ]
+        },
+        "msb_files_bucket_unchanged": {
+          "public": false,
+          "file_size_limit": 26214400
+        },
+        "voice_objects_preserved": 1
+      }
     }
   ],
   "realtime_publication_tables": [
@@ -923,14 +949,5 @@
       "supabase_admin_default_acl_remaining": 24
     }
   },
-  "pending_production_migrations": [
-    {
-      "version": "20261208120000",
-      "name": "msb_voice_bucket_limits",
-      "file": "20261208120000_msb_voice_bucket_limits.sql",
-      "status": "pending_review_not_applied",
-      "inventory_delta": {},
-      "effect": "Fija file_size_limit=50 MB y allowed_mime_types=['audio/*'] en el bucket privado voice-recordings. Solo metadatos del bucket; no cambia tablas, políticas, funciones ni objetos."
-    }
-  ]
+  "pending_production_migrations": []
 }

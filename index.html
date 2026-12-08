@@ -2916,7 +2916,7 @@ async function loadCloudRecordings(userId = cloudUser?.id){
     item.append(info,del);box.append(item);
   }
 }
-// Igual que el límite del bucket voice-recordings (migración 20261208120000).
+// Igual que el límite del bucket voice-recordings (migración 20261208042700).
 const MSB_VOICE_MAX_BYTES=50*1024*1024;
 const MSB_VOICE_BITS_PER_SECOND=32000;
 $("uploadExistingAudio").addEventListener("click",async()=>{
