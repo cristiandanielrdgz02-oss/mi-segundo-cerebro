@@ -745,9 +745,9 @@ Autorización del propietario: “tienes mi permiso para cualquier cambio actual
 - Las funciones `msb_reserve_ai_usage` y `msb_finish_ai_usage` son `SECURITY DEFINER`, pero el Worker las invoca con el JWT del usuario. Sus cuerpos validan `auth.uid()`, limitan la acción de reserva y filtran el cierre por `user_id = auth.uid()` y estado reservado. Se conserva su ejecución para `authenticated`; se revoca la ejecución de las demás funciones públicas a clientes.
 - Las tablas de telemetría no tienen políticas RLS, pero tampoco conceden acceso directo a `authenticated`; el Worker las usa mediante el secreto de servicio y un límite por usuario.
 
-**Corrección preparada en rama `security/least-privilege-public-schema`:**
-- Migración `20261208004500_msb_restrict_public_schema_privileges.sql`: retira privilegios DDL-adjacent de las tablas existentes; revoca `EXECUTE` de funciones públicas a `PUBLIC`, `anon` y `authenticated`, reotorgando solo los dos RPC de cuota; elimina privilegios por defecto amplios para futuras tablas, secuencias y funciones.
-- La prueba de restauración PostgreSQL 17 aplica la migración y verifica que CRUD sigue disponible, desaparecen privilegios elevados, los RPC necesarios siguen disponibles y los defaults propiedad de `postgres` quedan cerrados. Los defaults de `supabase_admin` quedan registrados como pendiente por limitación de rol.
+**Corrección integrada y aplicada (PR #41, commit `e97b93f`, migración remota `20261208004512`):**
+- Migración `20261208004512_msb_restrict_public_schema_privileges.sql`: retira `MAINTAIN/TRUNCATE/REFERENCES/TRIGGER` de los roles cliente; revoca `EXECUTE` de funciones públicas a `PUBLIC`, `anon` y `authenticated`, reotorgando solo los dos RPC de cuota; cierra los privilegios por defecto de futuras tablas, secuencias y funciones creadas por `postgres`.
+- CI PR #41: `pwa-update-checks` SUCCESS y `schema-restore-smoke` SUCCESS en ejecución `47956416496`. Prueba transaccional en producción con ROLLBACK: PASS. Tras aplicar la migración, verificación en vivo: cero grants elevados en las 17 tablas; CRUD preservado en las 7 tablas principales; solo los dos RPC de cuota siguen ejecutables por authenticated; defaults de postgres = 0 grants amplios.
 - No se modifican filas, políticas RLS, Storage ni secretos.
 
 **Auditoría del Worker Cloudflare `msb-ai-api`:**
@@ -759,4 +759,4 @@ Autorización del propietario: “tienes mi permiso para cualquier cambio actual
 - No se pudo certificar el escaneo de secretos del historial GitHub ni la protección contra contraseñas filtradas de Supabase Auth. Esta última sigue pendiente.
 - La CSP no se activó: el HTML usa scripts inline y servicios externos; una política restrictiva sin hashes/nonces podría romper login, Turnstile, Supabase y la app.
 
-**Estado:** migración y pruebas en rama, pendientes CI, revisión de PR y aplicación controlada. No declarar la Etapa 2 cerrada hasta verificar privilegios en producción, resolver los defaults de `supabase_admin`, configuración Auth, 2FA, XSS y secretos del historial.
+**Limitación restante:** permanecen 24 entradas de privilegios por defecto propiedad de `supabase_admin`; el rol `postgres` del conector no puede cambiarlas (no es miembro de ese rol). También siguen pendientes protección contra contraseñas filtradas, 2FA, escaneo de secretos del historial y revisión completa de XSS/CSP. Etapa 2 continúa abierta.
