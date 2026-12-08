@@ -14,24 +14,25 @@ const pins = new Map([
 
 for (const path of paths) {
   const source = fs.readFileSync(path, "utf8");
-  for (const [action, sha] of pins) {
-    const escaped = action.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&");
-    const matches = [...source.matchAll(new RegExp("^\\s*uses:\\s*" + escaped + "@([^\\s]+)", "gm"))];
-    for (const match of matches) assert.equal(match[1], sha, path + " must pin " + action);
+  const actionLines = source.split(/\r?\n/).filter(line => /^\s*uses:/.test(line));
+  assert.ok(actionLines.length > 0, path + " must contain external actions");
+  for (const line of actionLines) {
+    const match = line.match(/^\s*uses:\s*([^@\s]+)@([0-9a-f]{40})(?:\s+#.*)?$/);
+    assert.ok(match, path + " has an unpinned or malformed action reference: " + line.trim());
+    assert.equal(pins.get(match[1]), match[2], path + " has an unreviewed action SHA for " + match[1]);
   }
-  const floating = source.match(/^\\s*uses:\\s*[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+@(?:v?\\d|main|master|latest)[^\\s]*$/gm) || [];
-  assert.deepEqual(floating, [], path + " contains floating external action references");
 }
 
 const backup = fs.readFileSync(paths[0], "utf8");
-const jobEnv = backup.match(/  encrypted-backup:[\\s\\S]*?    env:\\n([\\s\\S]*?)    steps:/);
-assert.ok(jobEnv, "backup job env must remain explicit");
-assert.doesNotMatch(jobEnv[1], /secrets\\./, "backup job-level env must not contain secrets");
-assert.match(backup, /name: Export PostgreSQL roles, schema and data\\n        env:[\\s\\S]*?SUPABASE_DB_URL: \\$\\{\\{ secrets\\.MSB_BACKUP_DB_URL \\}\\}/);
-assert.match(backup, /name: Export Auth users and identities for encrypted recovery\\n        env:[\\s\\S]*?SUPABASE_DB_URL: \\$\\{\\{ secrets\\.MSB_BACKUP_DB_URL \\}\\}/);
-assert.match(backup, /name: Export private Storage objects\\n        env:[\\s\\S]*?SUPABASE_SERVICE_ROLE_KEY: \\$\\{\\{ secrets\\.MSB_BACKUP_SERVICE_ROLE_KEY \\}\\}/);
-assert.match(backup, /name: Create checksums and encrypted archive\\n        env:[\\s\\S]*?MSB_BACKUP_PASSPHRASE: \\$\\{\\{ secrets\\.MSB_BACKUP_PASSPHRASE \\}\\}/);
-assert.doesNotMatch(backup, /name: Install Supabase CLI\\n        env:/, "third-party CLI setup must not receive secrets");
-assert.doesNotMatch(backup, /name: Install Storage export dependency\\n        env:/, "npm install must not receive production secrets");
+const jobStart = backup.indexOf("  encrypted-backup:");
+const stepsStart = backup.indexOf("    steps:", jobStart);
+assert.ok(jobStart >= 0 && stepsStart > jobStart, "backup job structure must be present");
+assert.doesNotMatch(backup.slice(jobStart, stepsStart), /secrets\./, "backup job-level env must not contain secrets");
+assert.match(backup, /name: Export PostgreSQL roles, schema and data\n        env:[\s\S]*?SUPABASE_DB_URL: \$\{\{ secrets\.MSB_BACKUP_DB_URL \}\}/);
+assert.match(backup, /name: Export Auth users and identities for encrypted recovery\n        env:[\s\S]*?SUPABASE_DB_URL: \$\{\{ secrets\.MSB_BACKUP_DB_URL \}\}/);
+assert.match(backup, /name: Export private Storage objects\n        env:[\s\S]*?SUPABASE_SERVICE_ROLE_KEY: \$\{\{ secrets\.MSB_BACKUP_SERVICE_ROLE_KEY \}\}/);
+assert.match(backup, /name: Create checksums and encrypted archive\n        env:[\s\S]*?MSB_BACKUP_PASSPHRASE: \$\{\{ secrets\.MSB_BACKUP_PASSPHRASE \}\}/);
+assert.doesNotMatch(backup, /name: Install Supabase CLI\n        env:/, "third-party CLI setup must not receive secrets");
+assert.doesNotMatch(backup, /name: Install Storage export dependency\n        env:/, "npm install must not receive production secrets");
 
 console.log("MSB backup/restore workflow security contract: PASS");
