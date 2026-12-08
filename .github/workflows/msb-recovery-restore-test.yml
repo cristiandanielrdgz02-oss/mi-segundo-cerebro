@@ -336,7 +336,7 @@ jobs:
       - name: Install Supabase JS client
         # Este job no usa navegador: no instalar Chromium ni dependencias del
         # sistema aquí (consumen disco y CPU justo antes de arrancar Docker).
-        run: npm install --no-save --no-package-lock @supabase/supabase-js@2
+        run: npm install --no-save --no-package-lock @supabase/supabase-js@2.120.0 --ignore-scripts
 
       - name: Restore through a disposable local Supabase Storage API
         shell: bash
@@ -427,7 +427,7 @@ jobs:
           unset MSB_BACKUP_PASSPHRASE
 
       - name: Install Supabase JS client and browser test dependencies
-        run: npm install --no-save --no-package-lock @supabase/supabase-js@2 playwright
+        run: npm install --no-save --no-package-lock @supabase/supabase-js@2.120.0 --ignore-scripts playwright
 
       - name: Restore Auth data and verify GoTrue in disposable Supabase
         shell: bash
@@ -559,7 +559,7 @@ jobs:
 
       - name: Install browser test dependencies
         run: |
-          npm install --no-save --no-package-lock @supabase/supabase-js@2 playwright
+          npm install --no-save --no-package-lock @supabase/supabase-js@2.120.0 --ignore-scripts playwright
           npx playwright install --with-deps chromium
 
       - name: Build the public app bundle
