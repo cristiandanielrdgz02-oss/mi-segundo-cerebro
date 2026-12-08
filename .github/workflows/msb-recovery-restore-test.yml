@@ -10,6 +10,8 @@ on:
       - "scripts/build_public.sh"
       - "index.html"
       - ".github/msb-restore-test-trigger"
+      - "supabase/migrations/**"
+      - "supabase/recovery/production_schema_manifest_2026-12-03.json"
   workflow_dispatch:
     inputs:
       artifact_run_id:

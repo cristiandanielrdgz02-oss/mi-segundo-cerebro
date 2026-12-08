@@ -734,6 +734,14 @@ Autorización del propietario: “tienes mi permiso para cualquier cambio actual
 - **Prueba funcional en producción dentro de una transacción revertida:** una actualización sin cambios de una tarea generó exactamente 1 mensaje privado en el tema `msb-user:` con solo `{table, op}`. Todo se revirtió (ningún dato modificado).
 - Manifiesto: la migración pasa a `post_snapshot_migrations` con `inventory_delta` y `verified_live`. La prueba del manifiesto exige ahora que lo verificado en vivo sea igual a la instantánea más los deltas acumulados, y que el historial remoto cuadre (comprobado con mutación: un recuento incorrecto de triggers falla).
 
+### PR #40 fusionado y desplegado (2026-12-08, autorizado por el propietario)
+- Fusionado (squash) como `f824e3e`, fijado al commit `c6f7f58` con todos los checks en verde.
+- Checks en `main`, todos en verde: restore-test, schema-restore-smoke, auth-api-restore-test, storage-api-restore-test, app-real-sync-e2e, pwa-update-checks, MSB production quality, Cloudflare Pages, Workers Builds, Supabase Preview.
+- Producción comprobada: `mi-segundo-cerebro-2e2.pages.dev` y `mi-segundo-cerebro.cristiandanielrdgz02.workers.dev` sirven el cliente nuevo (canal privado `msb-user:` y huellas `cloudKey`).
+- **Etapa 1: 9.0/10.** Integridad de eliminaciones, bucle de sincronización, avisos privados y aislamiento entre cuentas quedan demostrados con pruebas automatizadas sobre la app real y verificados en producción.
+- **Pendiente para subir de 9.0:**
+  - Prueba del propietario en dos dispositivos físicos (aún no hay evidencia en dispositivos reales).
+  - Confirmar en los registros de producción que desaparecen las ráfagas de PATCH una vez que los clientes cargan la versión nueva.
 
 ### Etapa 2 — auditoría de privilegios y endurecimiento (2026-12-08)
 
@@ -760,3 +768,16 @@ Autorización del propietario: “tienes mi permiso para cualquier cambio actual
 - La CSP no se activó: el HTML usa scripts inline y servicios externos; una política restrictiva sin hashes/nonces podría romper login, Turnstile, Supabase y la app.
 
 **Limitación restante:** permanecen 24 entradas de privilegios por defecto propiedad de `supabase_admin`; el rol `postgres` del conector no puede cambiarlas (no es miembro de ese rol). También siguen pendientes protección contra contraseñas filtradas, 2FA, escaneo de secretos del historial y revisión completa de XSS/CSP. Etapa 2 continúa abierta.
+
+### Verificación independiente del PR #41 (2026-12-08)
+- **Confirmado en producción (solo lectura):**
+  - `authenticated` conserva únicamente SELECT/INSERT/UPDATE/DELETE en las tablas de la app; las de cuotas, admins y entitlements quedan solo en lectura.
+  - Solo `msb_reserve_ai_usage` y `msb_finish_ai_usage` son ejecutables por `authenticated`.
+  - Ninguna política RLS invoca funciones públicas, y el cliente no llama a RPC directamente, por lo que revocar EXECUTE no rompe consultas.
+  - Los triggers de avisos privados siguen funcionando: no requieren EXECUTE del rol que escribe.
+- **Defecto encontrado: Supabase Preview falló en `main`** con "Remote migration versions not found in local migrations directory".
+  - La migración se aplicó dos veces en producción (versiones `20261208004500` y `20261208004512`, SQL idéntico según `supabase_migrations.schema_migrations`; es idempotente).
+  - El commit `2dc4388` borró el archivo `…004500` del repositorio.
+  - **Corrección:** restaurado el archivo exactamente como estaba, registrado en el manifiesto y corregido el recuento remoto de 004512 (19, no 18). Historial local = remoto: 19/19. No se tocó producción.
+- **Brecha de CI corregida:** PR #41 no ejecutó la prueba de la app real (`app-real-sync-e2e`) porque el workflow no se activaba con cambios en `supabase/migrations/**` ni en el manifiesto. Ahora sí, para que cualquier cambio de privilegios se pruebe con login, CRUD, Realtime y aislamiento reales.
+- **Nota operativa:** los privilegios por defecto de `postgres` ya no conceden acceso a tablas nuevas. Cada migración futura que cree una tabla debe incluir su `GRANT` explícito y su RLS.
