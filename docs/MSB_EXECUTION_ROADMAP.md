@@ -768,3 +768,16 @@ Autorización del propietario: “tienes mi permiso para cualquier cambio actual
 - La CSP no se activó: el HTML usa scripts inline y servicios externos; una política restrictiva sin hashes/nonces podría romper login, Turnstile, Supabase y la app.
 
 **Limitación restante:** permanecen 24 entradas de privilegios por defecto propiedad de `supabase_admin`; el rol `postgres` del conector no puede cambiarlas (no es miembro de ese rol). También siguen pendientes protección contra contraseñas filtradas, 2FA, escaneo de secretos del historial y revisión completa de XSS/CSP. Etapa 2 continúa abierta.
+
+### Verificación independiente del PR #41 (2026-12-08)
+- **Confirmado en producción (solo lectura):**
+  - `authenticated` conserva únicamente SELECT/INSERT/UPDATE/DELETE en las tablas de la app; las de cuotas, admins y entitlements quedan solo en lectura.
+  - Solo `msb_reserve_ai_usage` y `msb_finish_ai_usage` son ejecutables por `authenticated`.
+  - Ninguna política RLS invoca funciones públicas, y el cliente no llama a RPC directamente, por lo que revocar EXECUTE no rompe consultas.
+  - Los triggers de avisos privados siguen funcionando: no requieren EXECUTE del rol que escribe.
+- **Defecto encontrado: Supabase Preview falló en `main`** con "Remote migration versions not found in local migrations directory".
+  - La migración se aplicó dos veces en producción (versiones `20261208004500` y `20261208004512`, SQL idéntico según `supabase_migrations.schema_migrations`; es idempotente).
+  - El commit `2dc4388` borró el archivo `…004500` del repositorio.
+  - **Corrección:** restaurado el archivo exactamente como estaba, registrado en el manifiesto y corregido el recuento remoto de 004512 (19, no 18). Historial local = remoto: 19/19. No se tocó producción.
+- **Brecha de CI corregida:** PR #41 no ejecutó la prueba de la app real (`app-real-sync-e2e`) porque el workflow no se activaba con cambios en `supabase/migrations/**` ni en el manifiesto. Ahora sí, para que cualquier cambio de privilegios se pruebe con login, CRUD, Realtime y aislamiento reales.
+- **Nota operativa:** los privilegios por defecto de `postgres` ya no conceden acceso a tablas nuevas. Cada migración futura que cree una tabla debe incluir su `GRANT` explícito y su RLS.
