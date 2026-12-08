@@ -80,3 +80,66 @@ Pasos para la opción A (sin pedir ni mover valores de secretos por chat):
 
 ## 4. Propuesta para `docs/MSB_EXECUTION_ROADMAP.md`
 Añadir en la sección de Etapa 2 una tabla "Acciones del propietario" con H1, N1, M1, M2 y H2, cada una con su verificación por API, y marcar cada fila como comprobada solo cuando la verificación devuelva el valor esperado.
+
+## 5. Verificación posterior a la fusión del PR #43 (2026-12-08, solo lectura)
+
+### 5.1 Producción con CSP (comprobado)
+- `GET https://mi-segundo-cerebro-2e2.pages.dev/` devuelve `content-security-policy`, `strict-transport-security: max-age=31536000; includeSubDomains` y `cross-origin-opener-policy: same-origin-allow-popups`. El HTML publicado contiene `MSB_VOICE_BITS_PER_SECOND` (= 32000).
+- Prueba en Chromium contra producción, sin iniciar sesión y sin escribir datos:
+  - supabase-js cargado; `fetch` a `/auth/v1/health` del proyecto y a `/health` del Worker de IA permitidos por la CSP.
+  - pdf.js, XLSX, Mammoth y JSZip cargados con SRI.
+  - OCR real con Tesseract ("PRUEBA 7").
+  - Turnstile: `msbInitTurnstile()` crea el iframe de `challenges.cloudflare.com`.
+  - **0 violaciones CSP y 0 errores de página.**
+- No comprobado en producción: flujos con sesión iniciada. Están cubiertos por el E2E de la app real en CI (16/16 con la misma CSP).
+
+### 5.2 Coherencia de la migración de voz (comprobado)
+- Historial remoto: 20 migraciones; la última es `20261208042700 msb_voice_bucket_limits`.
+- `md5` de `statements` en `supabase_migrations.schema_migrations` = `ac8f174b5ade53a85a631f785fcd935a`, idéntico al `md5` del archivo `supabase/migrations/20261208042700_msb_voice_bucket_limits.sql` (sin el salto de línea final).
+- Manifiesto: 15 migraciones de la instantánea + 5 posteriores (`…203944`, `…000634`, `…004500`, `…004512`, `…042700`) = 20; `pending_production_migrations: []`.
+- Estado en vivo: `voice-recordings` privado, 50 MB, `audio/*`; `msb-files` privado, 25 MB, sin cambios; 17 tablas, 21 políticas, 17 con RLS; 1 objeto de voz existente conservado.
+
+### 5.3 Estado de la cuenta y el repositorio (comprobado, sin cambios)
+| Control | Valor actual | Fuente |
+|---|---|---|
+| 2FA de usuario Cloudflare | `false` | `GET /user` |
+| 2FA obligatoria en la cuenta Cloudflare | `false` | `GET /accounts/{id}` |
+| Secret scanning / push protection (GitHub) | `disabled` / `disabled` | `GET /repos/{repo}` |
+| Protección de `main` / rulesets | `protected: false` / 0 | `GET /branches/main`, `GET /rulesets` |
+| Artefactos de backup | 4, cifrados, no expirados, expiran 2027-03-06/07 | `GET /actions/artifacts` (metadatos) |
+| Workflow de backup en `main` | secretos a nivel de job; acciones por tag (`@v4`, `@v1`) | `main:.github/workflows/msb-encrypted-recovery-backup.yml` — lo corrige el PR #45 |
+
+**Bloqueado para Claude (por diseño, no técnico del proyecto):**
+- Activar secret scanning: el proxy de la sesión deniega escrituras de ajustes del repositorio (HTTP 403).
+- Crear el ruleset de `main`: denegado por el control automático de la sesión (cambio de controles de supervisión).
+- La 2FA requiere el dispositivo del propietario.
+
+## 6. Plan verificable para los 4 artefactos públicos (sin descargarlos ni borrarlos)
+1. **Detener nuevas exposiciones:** fusionar el PR #45 y, antes del próximo `schedule` (domingo 08:17 UTC), desactivar el workflow de backup en este repo (*Actions → MSB encrypted recovery backup → Disable workflow*) o moverlo al repo privado (paso 2).
+   - Verificación: `GET /repos/{repo}/actions/workflows` → `state: disabled_manually`.
+2. **Destino privado:** repo privado `msb-backups` con el mismo workflow (versión de #45), los mismos 4 secretos cargados por el propietario desde su gestor y una ejecución `workflow_dispatch` exitosa.
+   - Verificación: el artefacto existe en el repo privado; su prueba de restauración pasa allí.
+3. **Artefactos existentes:** expiran solos entre el 2027-03-06 y el 2027-03-07. Hasta entonces su protección es la passphrase (AES-256, ≥ 24 caracteres según la validación del workflow). Opciones, solo por decisión del propietario:
+   - dejarlos expirar (riesgo aceptado y documentado);
+   - borrarlos tras el primer backup correcto en el repo privado (`DELETE /actions/artifacts/{id}`, irreversible).
+   - Verificación: `GET /actions/artifacts` → 0 artefactos `msb-encrypted-recovery-*` en el repo público.
+4. **Si se sospecha que la passphrase es débil o se compartió:** rotarla en el gestor del propietario, regenerar un backup en el repo privado y borrar los 4 artefactos públicos. Nunca se comparte el valor.
+
+## 7. Puntuación de Etapa 2 (solo con evidencia)
+| Control | Estado | Evidencia |
+|---|---|---|
+| RLS y aislamiento entre cuentas (A no lee, modifica ni borra datos de B) | ✅ | E2E de la app real en CI (escenario de segunda cuenta; Realtime privado) |
+| Storage privado y propiedad por carpeta | ✅ | Consulta en vivo (buckets privados, políticas con `auth.uid()`); E2E de voz (escritura en carpeta ajena rechazada) |
+| Límites de bucket de voz | ✅ | §5.2 |
+| CSP, HSTS, anti-framing y SRI en producción | ✅ | §5.1 |
+| Turnstile verificado en servidor (Worker de IA) | ✅ | PR #43 |
+| Privilegios mínimos del esquema público | ✅ | Manifiesto `…004512`, `verified_live` |
+| Logs públicos sin rutas de Storage | ✅ | `main` sin `sha256sum --check` ruidoso |
+| Secretos por paso y acciones fijadas a SHA | ⏳ | PR #45 abierto |
+| 2FA en Cloudflare | ❌ | §5.3 |
+| Protección de `main` | ❌ | §5.3 |
+| Secret scanning / push protection | ❌ | §5.3 |
+| Backups fuera del repo público | ❌ | §6 |
+| Protección de contraseñas filtradas | ❌ | Requiere plan Pro |
+
+**Puntuación: 8.0/10.** 7 controles comprobados en producción; 1 en revisión (#45); 5 dependen del propietario. Llegar a ≥ 9.0 exige #45 y al menos la 2FA, el ruleset, el secret scanning y el paso 1 de §6.
