@@ -56,6 +56,8 @@ jobs:
         run: node test_msb_schema_manifest.mjs
       - name: Check encrypted recovery backup contract
         run: node test_msb_recovery_backup.mjs
+      - name: Check backup and restore workflow security
+        run: node test_msb_workflow_security.mjs
       - name: Check Storage backup and restore API scripts syntax
         run: |
           node --check scripts/backup_supabase_storage.mjs
