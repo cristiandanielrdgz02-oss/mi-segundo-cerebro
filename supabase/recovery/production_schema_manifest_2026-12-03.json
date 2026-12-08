@@ -845,6 +845,36 @@
         ],
         "remote_migrations": 17
       }
+    },
+    {
+      "version": "20261208004512",
+      "name": "msb_restrict_public_schema_privileges",
+      "file": "20261208004512_msb_restrict_public_schema_privileges.sql",
+      "applied_at": "2026-12-08",
+      "changes_inventory_counts": false,
+      "effect": "Retira MAINTAIN/TRUNCATE/REFERENCES/TRIGGER de anon/authenticated en tablas públicas; revoca EXECUTE de funciones públicas a clientes y conserva los dos RPC de cuota; cierra privilegios por defecto de objetos futuros creados por postgres.",
+      "verified_live": {
+        "public_tables": 17,
+        "policies": 21,
+        "rls_enabled_tables": 17,
+        "remote_migrations": 18,
+        "elevated_table_grants": 0,
+        "authenticated_crud_preserved": true,
+        "authenticated_rpc_functions": [
+          "msb_reserve_ai_usage",
+          "msb_finish_ai_usage"
+        ],
+        "client_execute_revoked_from": [
+          "handle_new_user",
+          "msb_admin_dashboard_metrics",
+          "msb_broadcast_account_change",
+          "msb_consume_telemetry_rate_limit",
+          "msb_set_updated_at",
+          "rls_auto_enable"
+        ],
+        "postgres_default_acl_remaining": 0,
+        "supabase_admin_default_acl_remaining": 24
+      }
     }
   ],
   "realtime_publication_tables": [
@@ -855,5 +885,29 @@
     "msb_voice_transcripts",
     "study_topics",
     "tasks"
-  ]
+  ],
+  "security_hardening": {
+    "audited_at": "2026-12-08",
+    "findings_confirmed": [
+      "authenticated tenía MAINTAIN/TRUNCATE/REFERENCES/TRIGGER en 12 tablas públicas",
+      "Los privilegios por defecto de postgres y supabase_admin concedían ALL en tablas, ALL en secuencias y EXECUTE en funciones a anon/authenticated/PUBLIC"
+    ],
+    "remediation_migration": "20261208004512_msb_restrict_public_schema_privileges.sql",
+    "status": "applied_partial_supabase_admin_acl_unresolved",
+    "unresolved": [
+      "El rol postgres no es miembro de supabase_admin y no puede cambiar sus 24 entradas de privilegios por defecto; requiere acceso de propietario del rol o soporte de Supabase.",
+      "Supabase Auth mantiene desactivada la protección de contraseñas filtradas.",
+      "Cloudflare Account enforce_twofactor sigue desactivado; no se cambió para evitar bloquear el acceso sin confirmar el segundo factor."
+    ],
+    "applied_migration_version": "20261208004512",
+    "verified_live_at": "2026-12-08",
+    "verified_live": {
+      "elevated_table_grants": 0,
+      "authenticated_crud_preserved": true,
+      "authenticated_ai_quota_rpc": true,
+      "postgres_default_acl_remaining": 0,
+      "supabase_admin_default_acl_remaining": 24
+    }
+  },
+  "pending_production_migrations": []
 }
