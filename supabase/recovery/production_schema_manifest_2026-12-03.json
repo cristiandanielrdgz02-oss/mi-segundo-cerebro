@@ -855,5 +855,27 @@
     "msb_voice_transcripts",
     "study_topics",
     "tasks"
+  ],
+  "security_hardening": {
+    "audited_at": "2026-12-08",
+    "findings_confirmed": [
+      "authenticated tenía MAINTAIN/TRUNCATE/REFERENCES/TRIGGER en 12 tablas públicas",
+      "Los privilegios por defecto de postgres y supabase_admin concedían ALL en tablas, ALL en secuencias y EXECUTE en funciones a anon/authenticated/PUBLIC"
+    ],
+    "remediation_migration": "20261208004500_msb_restrict_public_schema_privileges.sql",
+    "status": "partial_pending_ci_and_production_application",
+    "unresolved": [
+      "El rol de migración postgres no es miembro de supabase_admin y no puede alterar sus privilegios por defecto; el ACL de ese propietario requiere una operación autorizada por el propietario del rol o soporte de Supabase."
+    ]
+  },
+  "pending_production_migrations": [
+    {
+      "version": "20261208004500",
+      "name": "msb_restrict_public_schema_privileges",
+      "file": "20261208004500_msb_restrict_public_schema_privileges.sql",
+      "status": "pending_review_not_applied",
+      "inventory_delta": {},
+      "effect": "Retira privilegios MAINTAIN/TRUNCATE/REFERENCES/TRIGGER y EXECUTE innecesario a clientes; cierra privilegios por defecto de objetos nuevos para anon/authenticated."
+    }
   ]
 }
