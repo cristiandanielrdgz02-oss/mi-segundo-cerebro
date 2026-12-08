@@ -21,15 +21,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
-      SUPABASE_DB_URL: ${{ secrets.MSB_BACKUP_DB_URL }}
-      SUPABASE_URL: ${{ secrets.MSB_BACKUP_SUPABASE_URL }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.MSB_BACKUP_SERVICE_ROLE_KEY }}
-      MSB_BACKUP_PASSPHRASE: ${{ secrets.MSB_BACKUP_PASSPHRASE }}
       BACKUP_ROOT: msb-recovery
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Validate required secrets
+        env:
+          SUPABASE_DB_URL: ${{ secrets.MSB_BACKUP_DB_URL }}
+          SUPABASE_URL: ${{ secrets.MSB_BACKUP_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.MSB_BACKUP_SERVICE_ROLE_KEY }}
+          MSB_BACKUP_PASSPHRASE: ${{ secrets.MSB_BACKUP_PASSPHRASE }}
         shell: bash
         run: |
           set -euo pipefail
@@ -45,11 +48,13 @@ jobs:
           fi
 
       - name: Install Supabase CLI
-        uses: supabase/setup-cli@v1
+        uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
         with:
           version: 3.5.0
 
       - name: Export PostgreSQL roles, schema and data
+        env:
+          SUPABASE_DB_URL: ${{ secrets.MSB_BACKUP_DB_URL }}
         shell: bash
         run: |
           set -euo pipefail
@@ -62,6 +67,8 @@ jobs:
           test -s "$BACKUP_ROOT/database/data.sql"
 
       - name: Export Auth users and identities for encrypted recovery
+        env:
+          SUPABASE_DB_URL: ${{ secrets.MSB_BACKUP_DB_URL }}
         shell: bash
         run: |
           set -euo pipefail
@@ -70,12 +77,18 @@ jobs:
           test -s "$BACKUP_ROOT/database/auth-data.sql"
           python3 scripts/inspect_msb_auth_dump.py < "$BACKUP_ROOT/database/auth-data.sql"
 
+      - name: Install Storage export dependency
+        run: npm install --no-save --no-package-lock @supabase/supabase-js@2
+
       - name: Export private Storage objects
-        run: |
-          npm install --no-save --no-package-lock @supabase/supabase-js@2
-          node scripts/backup_supabase_storage.mjs "$BACKUP_ROOT/storage"
+        env:
+          SUPABASE_URL: ${{ secrets.MSB_BACKUP_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.MSB_BACKUP_SERVICE_ROLE_KEY }}
+        run: node scripts/backup_supabase_storage.mjs "$BACKUP_ROOT/storage"
 
       - name: Create checksums and encrypted archive
+        env:
+          MSB_BACKUP_PASSPHRASE: ${{ secrets.MSB_BACKUP_PASSPHRASE }}
         shell: bash
         run: |
           set -euo pipefail
@@ -113,7 +126,7 @@ jobs:
           unset MSB_BACKUP_PASSPHRASE SUPABASE_SERVICE_ROLE_KEY SUPABASE_DB_URL
 
       - name: Upload encrypted backup (90-day retention)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: msb-encrypted-recovery-${{ github.run_id }}
           path: msb-recovery.tar.gz.gpg
