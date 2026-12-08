@@ -257,7 +257,8 @@
     "20261202155452_msb_harden_ai_usage_function_search_path.sql",
     "20261202155522_msb_telemetry_token_bucket_v2.sql",
     "20261204021919_restrict_msb_admins_client_write_access.sql",
-    "20261204021953_revoke_anonymous_public_schema_access.sql"
+    "20261204021953_revoke_anonymous_public_schema_access.sql",
+    "20261208004500_msb_restrict_public_schema_privileges.sql"
   ],
   "reconciliation": {
     "remote_migration_count": 15,
@@ -845,6 +846,15 @@
         ],
         "remote_migrations": 17
       }
+    },
+    {
+      "version": "20261208004500",
+      "name": "msb_restrict_public_schema_privileges",
+      "file": "20261208004500_msb_restrict_public_schema_privileges.sql",
+      "applied_at": "pending",
+      "changes_inventory_counts": false,
+      "effect": "Revoca MAINTAIN/TRUNCATE/REFERENCES/TRIGGER a anon/authenticated en tablas públicas; revoca EXECUTE de funciones públicas a clientes y conserva solo los RPC de cuota de IA; cierra privilegios por defecto para futuras tablas, secuencias y funciones de postgres/supabase_admin.",
+      "status": "pending_review_not_applied"
     }
   ],
   "realtime_publication_tables": [
@@ -855,5 +865,14 @@
     "msb_voice_transcripts",
     "study_topics",
     "tasks"
-  ]
+  ],
+  "security_hardening": {
+    "audited_at": "2026-12-08",
+    "findings_confirmed": [
+      "authenticated tenía MAINTAIN/TRUNCATE/REFERENCES/TRIGGER en 12 tablas públicas",
+      "Los privilegios por defecto de postgres y supabase_admin concedían ALL en tablas, ALL en secuencias y EXECUTE en funciones a anon/authenticated/PUBLIC"
+    ],
+    "remediation_migration": "20261208004500_msb_restrict_public_schema_privileges.sql",
+    "status": "pending_ci_and_production_application"
+  }
 }
