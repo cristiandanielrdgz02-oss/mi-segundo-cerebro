@@ -710,7 +710,7 @@ Autorización del propietario: “tienes mi permiso para cualquier cambio actual
   - Corrección: huella `cloudKey` del contenido confirmado en la nube; lo que no cambió no se escribe. Prueba unitaria: una sincronización sin cambios hace 0 escrituras; una edición, exactamente 1; recibir una edición, 0. Falla contra el código anterior.
   - **Riesgo actual en producción:** el cliente desplegado sigue reescribiendo todas las filas en cada sincronización. Fusionar #40 lo elimina.
 - **Eliminaciones que no llegaban en vivo.** Postgres Changes no filtra DELETE ni les aplica RLS (documentación oficial de Supabase).
-  - Corrección: migración `20261207233000_msb_private_account_change_broadcast.sql`, **pendiente de aplicar en producción**.
+  - Corrección: migración `20261208000634_msb_private_account_change_broadcast.sql` (aplicada el 2026-12-08, ver abajo).
     - Un trigger envía `{table, op}` (sin datos ni identificadores) con `realtime.send` al tema privado `msb-user:<uuid>`.
     - Una política SELECT en `realtime.messages` limita cada usuario a su propio tema; no hay política de publicación desde el cliente.
     - Un fallo del aviso nunca revierte la escritura.
@@ -722,3 +722,14 @@ Autorización del propietario: “tienes mi permiso para cualquier cambio actual
 1. Aplicar la migración de avisos privados en producción y verificarla (requiere autorización).
 2. Fusionar #40 con todos los checks en verde.
 3. Prueba del propietario en dos dispositivos físicos (misma cuenta) y con una segunda cuenta.
+
+### Migración de avisos privados aplicada en producción (2026-12-08, autorizada por el propietario)
+- Aplicada vía Supabase MCP. Versión remota `20261208000634`; el archivo del repositorio se renombró para que coincida exactamente con el historial remoto.
+- Estado previo comprobado: 7 funciones, 3 triggers, 0 políticas de realtime.
+- **Verificación en vivo (solo lectura):**
+  - 8 funciones y 10 triggers públicos (los 7 nuevos activos en las 7 tablas sincronizadas).
+  - Función `SECURITY DEFINER` con `search_path=''` y sin EXECUTE para `anon` ni `authenticated`.
+  - Una sola política `SELECT` para `authenticated` en `realtime.messages`, limitada a `msb-user:<auth.uid()>`.
+  - Sin hallazgos nuevos del asesor de seguridad (siguen solo los pendientes de la Etapa 2).
+- **Prueba funcional en producción dentro de una transacción revertida:** una actualización sin cambios de una tarea generó exactamente 1 mensaje privado en el tema `msb-user:` con solo `{table, op}`. Todo se revirtió (ningún dato modificado).
+- Manifiesto: la migración pasa a `post_snapshot_migrations` con `inventory_delta` y `verified_live`. La prueba del manifiesto exige ahora que lo verificado en vivo sea igual a la instantánea más los deltas acumulados, y que el historial remoto cuadre (comprobado con mutación: un recuento incorrecto de triggers falla).
