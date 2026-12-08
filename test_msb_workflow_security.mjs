@@ -34,7 +34,11 @@ assert.doesNotMatch(backup.slice(jobStart, stepsStart), /secrets\./, "backup job
 const validateStart = backup.indexOf("- name: Validate required secrets");
 const validateEnd = backup.indexOf("- name: Install Supabase CLI", validateStart);
 assert.ok(validateStart >= 0 && validateEnd > validateStart, "backup secret validation step must exist");
-assert.doesNotMatch(backup.slice(validateStart, validateEnd), /(?:SUPABASE_DB_URL|SUPABASE_URL|SUPABASE_SERVICE_ROLE_KEY|MSB_BACKUP_PASSPHRASE): \$\{\{ secrets\./, "backup validation must receive only boolean presence flags");
+const backupValidation = backup.slice(validateStart, validateEnd);
+assert.doesNotMatch(backupValidation, /^\s+(?:SUPABASE_DB_URL|SUPABASE_URL|SUPABASE_SERVICE_ROLE_KEY|MSB_BACKUP_PASSPHRASE):/m, "backup validation must not receive raw secret values");
+for (const flag of ["HAS_SUPABASE_DB_URL", "HAS_SUPABASE_URL", "HAS_SERVICE_ROLE_KEY", "HAS_BACKUP_PASSPHRASE"]) {
+  assert.match(backupValidation, new RegExp(flag + ": \\$\\{\\{ secrets\\.[A-Z_]+ != '' \\}\\}"), "backup validation must use boolean presence flags");
+}
 assert.match(backup, /name: Export PostgreSQL roles, schema and data\n        env:[\s\S]*?SUPABASE_DB_URL: \$\{\{ secrets\.MSB_BACKUP_DB_URL \}\}/);
 assert.match(backup, /name: Export Auth users and identities for encrypted recovery\n        env:[\s\S]*?SUPABASE_DB_URL: \$\{\{ secrets\.MSB_BACKUP_DB_URL \}\}/);
 assert.match(backup, /name: Export private Storage objects\n        env:[\s\S]*?SUPABASE_SERVICE_ROLE_KEY: \$\{\{ secrets\.MSB_BACKUP_SERVICE_ROLE_KEY \}\}/);
