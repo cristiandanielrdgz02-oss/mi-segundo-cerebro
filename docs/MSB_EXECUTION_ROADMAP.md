@@ -810,14 +810,14 @@ Autorización del propietario: “tienes mi permiso para cualquier cambio actual
   - `xlsx 0.18.5` tiene avisos conocidos (contaminación de prototipo y ReDoS al leer archivos manipulados). Solo procesa archivos que el propio usuario sube; la versión corregida no está en cdnjs. Pendiente: alojarla en el propio dominio.
 
 **2. Auditoría XSS de `index.html`. Tipo: estática + revisión manual.**
-- 38 asignaciones `innerHTML` revisadas: todo dato de usuario, nube, IA u OCR pasa por `escapeHtml`, `escapeCalendarText` o `escapeOcrHtml`. Lo no escapado es numérico o sale de listas internas fijas (`calendarTypeClass`, `recordMode`, tipos de tarea).
+- 39 sinks revisados (38 asignaciones `innerHTML` y 1 `document.write`): todo dato de usuario, nube, IA u OCR pasa por `escapeHtml`, `escapeCalendarText` o `escapeOcrHtml`. Lo no escapado es numérico o sale de listas internas fijas (`calendarTypeClass`, `recordMode`, tipos de tarea).
 - Sin `eval`, `new Function` ni `insertAdjacentHTML`; el único `document.write` usa dos constantes.
 - Las URLs asignadas son `blob:` locales, URLs firmadas de Storage o `data:image` validadas con expresión regular antes de abrirse.
 - El endpoint de IA es una constante (no configurable desde `localStorage`).
 - **Sin vulnerabilidades XSS encontradas.**
 - Pendiente: CSP. Requiere mover scripts inline a hashes o nonces; se hará con pruebas en navegador para no romper el login.
 
-**3. Secretos en el historial de Git. Tipo: escaneo automatizado de los 874 commits de todas las ramas, sin imprimir valores.**
+**3. Secretos en el historial de Git. Tipo: escaneo automatizado, sin imprimir valores.** Primera pasada: 874 commits disponibles localmente; segunda, después de traer las 56 ramas remotas: 889 commits. 0 secretos en ambas (detalle en `docs/MSB_STAGE2_SECURITY_AUDIT_2026-12-08.md`).
 - No hay claves `service_role`, `sb_secret`, de proveedores de IA, tokens de GitHub o Cloudflare, claves privadas, secretos de Turnstile ni URLs de Postgres con contraseña.
 - Solo aparece la clave publicable de Supabase, que es pública por diseño.
 - Los 58 aciertos genéricos de "password" son el atributo HTML `current-password` y un prefijo de contraseña sintética de la E2E.

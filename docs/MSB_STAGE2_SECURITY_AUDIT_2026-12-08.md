@@ -27,11 +27,18 @@ Tipos de evidencia:
 |---|---|---|---|
 | H1 | **Alta** | La única cuenta de Cloudflare (Super Administrator) **no tiene 2FA** y la exigencia de 2FA está desactivada. Esa cuenta controla Pages, el Worker de IA y sus secretos (incluida la clave `service_role` de Supabase). | Requiere al propietario |
 | H2 | **Alta** | El repositorio es **público** y conserva **4 respaldos completos de producción cifrados** (BD, usuarios de Auth con hashes de contraseña y archivos de Storage) como artefactos de Actions, con caducidad en marzo de 2027. Su protección depende solo de la fortaleza de la frase de paso (GPG simétrico AES-256). Un atacante que los descargue puede probar contraseñas sin conexión y sin límite. | Requiere al propietario |
+| H3 | **Alta** (privacidad) | **Los logs públicos de Actions publican rutas de Storage de usuarios reales.** `sha256sum --check` sin `--quiet` imprime `msb-files/<uuid del usuario>/<nombre de archivo> OK` por cada objeto respaldado: 8 rutas, con el identificador de usuario y el nombre de archivo elegido por él. Ocurre en el job de respaldo y en `restore-test`, `storage-api-restore-test` y `auth-api-restore-test`, que **se ejecutan en cada PR**. Comprobado en las ejecuciones 47761975698 y 47630981462 y en los jobs del PR #43 (`629031b`): 8 rutas en cada uno; 0 correos, 0 JWT, 0 hashes, 0 URLs con contraseña. | Corrección preparada; necesita un PR separado |
 | M1 | Media | El secret scanning y la push protection de GitHub están **desactivados**, aunque son gratuitos en repositorios públicos. | Requiere al propietario |
 | M2 | Media | La protección contra contraseñas filtradas **no está disponible en el plan Free** (requiere Pro). La organización está en **Free**. | Bloqueo de plan; hay mitigaciones |
 | M3 | Media | Varios workflows exponen secretos de producción (`MSB_BACKUP_DB_URL`, `MSB_BACKUP_SERVICE_ROLE_KEY`, `MSB_BACKUP_PASSPHRASE`) en el `env` de **todo el job**. Con eso, la acción de terceros `supabase/setup-cli@v1`, fijada por etiqueta y no por SHA, se ejecuta con esos secretos en su entorno. | Corrección en repositorio, propuesta |
 | B1 | Baja (latente) | Hay 24 privilegios por defecto amplios para `anon`/`authenticated`: **18** de `supabase_admin` (esquemas `public`, `graphql`, `graphql_public`) y **6** de `postgres` en `storage`. **Hoy no afectan a ningún objeto.** | Mitigado; detección propuesta |
 | OK | — | No hay secretos en el historial: 889 commits, 56 ramas. | Confirmado |
+
+**Decisión del propietario (comentario en el PR #43, 2026-12-08):** el repositorio **se mantiene público durante el desarrollo**. Las correcciones de H2 y H3 se diseñan compatibles con un repositorio público; no se recomienda cambiar la visibilidad.
+
+**Discrepancias aclaradas (solo contabilidad, sin nueva inspección):**
+- **874 frente a 889 commits.** El primer escaneo (registrado en la hoja maestra del PR #43) se ejecutó antes de traer todas las ramas remotas y cubrió los 874 commits disponibles en ese momento. El segundo se ejecutó después de `git fetch origin '+refs/heads/*:refs/remotes/origin/*'` y cubrió 889 commits de 56 ramas. Ambos dieron 0 secretos. La cifra vigente es **889 commits, 56 ramas** (`git rev-list --all`).
+- **38 frente a 39 sinks XSS.** 38 son asignaciones `innerHTML` (expresión `innerHTML\s*\+?=` en `index.html`) y 1 es el `document.write` del manifiesto. El total de sinks es **39**: la auditoría del otro agente contó ambos tipos y la mía separó el `document.write`. No hay diferencia en lo revisado.
 
 ---
 
@@ -72,21 +79,28 @@ Tipos de evidencia:
   - exportación de `auth.users` e `auth.identities`;
   - objetos privados de Storage.
 
-**Correcciones (todas del propietario; ninguna se ejecutó):**
-1. **Recomendada: hacer el repositorio privado** (Settings → General → Danger Zone → Change visibility).
-   - Los minutos de Actions en privado son limitados, pero suficientes para este volumen.
-   - Cloudflare Pages y los Workers siguen funcionando.
-   - Después hay que verificar que la integración de Cloudflare con GitHub conserva el acceso.
-2. Si debe seguir siendo público:
-   - mover los respaldos a un almacenamiento privado (por ejemplo, un bucket R2 privado con token de solo escritura) en vez de artefactos;
-   - borrar los 4 artefactos existentes (Actions → ejecución → Artifacts → borrar).
-   - **Borrar es destructivo: hágalo solo después de tener otro respaldo válido.**
-3. Confirmar que `MSB_BACKUP_PASSPHRASE` es aleatoria y larga (≥ 32 caracteres generados, por ejemplo con `openssl rand -base64 32`).
-   - Si alguna vez fue una frase memorable, rotarla y generar un respaldo nuevo con ella.
-   - Los artefactos antiguos siguen cifrados con la frase anterior.
-4. Opcional: endurecer la derivación de clave con `--s2k-mode 3 --s2k-count 65011712 --s2k-digest-algo SHA512`.
-5. Activar el secret scanning y la push protection (M1): Settings → Code security → Secret Protection, activar todo.
-6. Activar 2FA en la cuenta de GitHub del propietario. No se puede comprobar desde aquí.
+**Auditoría de los artefactos [LECTURA, sin descargar ni abrir su contenido]:**
+- **Quién puede acceder:** cualquier cuenta de GitHub con sesión iniciada, por ser repositorio público ([DOC] GitHub). Los consumidores legítimos son los jobs de restauración, mediante `actions/download-artifact` con `GITHUB_TOKEN` y `actions: read`.
+- **Contenido** (deducido del workflow, no inspeccionado): `msb-recovery.tar.gz.gpg`, cifrado con GPG simétrico AES-256 y la frase del secreto `MSB_BACKUP_PASSPHRASE`. Contiene esquema y datos de `public`, `auth.users` y `auth.identities` (con hashes de contraseña) y los objetos privados de Storage.
+- **Retención:** `retention-days: 90`. Las 4 caducan entre el 2027-03-06 y el 2027-03-07. Se genera uno nuevo cada domingo (`cron 17 8 * * 0`) y en cada envío del disparador.
+- **Riesgo:** quien descargue el archivo puede intentar adivinar la frase sin conexión y sin límite. La protección depende solo de su entropía, que no se puede ni debe verificar desde aquí.
+
+**Estrategia privada compatible con un repositorio público** (propuesta; nada se ha ejecutado):
+1. **Repositorio privado auxiliar solo para respaldos** (recomendada por ser el cambio mínimo).
+   - Crear `mi-segundo-cerebro-backups` (privado) con los dos workflows de respaldo y restauración y los secretos de respaldo.
+   - Sus jobs hacen checkout de este repositorio público para usar los scripts.
+   - Los artefactos, sus logs y los secretos quedan en el repositorio privado. El repositorio público conserva la E2E de la app real, que no usa datos reales.
+   - Requiere que el propietario cree el repositorio y copie los secretos en él; no hay que revelar ningún valor.
+2. **Alternativa: bucket R2 privado.** El job de respaldo sube el `.gpg` a un bucket privado con un token de R2 de solo escritura en ese bucket. Los jobs de restauración usan otro token de solo lectura. Los artefactos públicos dejan de usarse.
+3. **Los 4 artefactos existentes:** quedan como están. **Borrarlos es destructivo**: decide el propietario, y solo después de comprobar que existe un respaldo válido en el destino privado.
+4. **Requisito de la frase de paso**, a comprobar por el propietario **localmente y sin compartirla**: al menos 32 caracteres generados aleatoriamente (por ejemplo, `openssl rand -base64 32`). Si no lo cumple, generar una nueva en el gestor de secretos de GitHub, crear un respaldo nuevo y tratar los artefactos antiguos como expuestos.
+5. Opcional al regenerar: endurecer la derivación de clave con `--s2k-mode 3 --s2k-count 65011712 --s2k-digest-algo SHA512`.
+6. Activar el secret scanning y la push protection (M1): Settings → Code security → Secret Protection. Son gratuitos en repositorios públicos.
+7. Activar 2FA en la cuenta de GitHub del propietario. No se puede comprobar desde aquí.
+
+**H3: corrección preparada (PR separado, sin tocar producción):**
+- Usar `sha256sum --check --quiet` en las 4 verificaciones que hoy listan cada archivo (`msb-encrypted-recovery-backup.yml:99`, `msb-recovery-restore-test.yml:121,123,326,418`); la línea 546 ya usa `--quiet`. Así solo se imprimen los fallos.
+- Los logs antiguos siguen siendo públicos hasta que caduquen (90 días) o el propietario los borre. Borrarlos es destructivo y es decisión suya.
 
 **M3: corrección propuesta (cambio de repositorio, sin tocar producción):**
 - Mover los secretos del `env` del job al `env` de los pasos que los necesitan.
@@ -218,14 +232,15 @@ Total: 24 entradas (12 combinaciones × 2 roles). **Corrección al informe anter
 
 **Riesgos abiertos:** H1 y H2 son altos y dependen del propietario; M1 a M3 son medios; además, no hay CSP ni HSTS.
 
-**Puntuación actual: 7.5/10.** Baja respecto al 8.0 provisional, porque esta auditoría encontró H1 y H2, que no estaban contabilizados.
+**Puntuación actual: 7.0/10.** Baja respecto al 8.0 provisional porque esta auditoría encontró H1, H2 y H3, que no estaban contabilizados. H3 se corrige con un cambio pequeño en los workflows (PR separado).
 
 **Ruta a 9/10 o más:**
 
 | Acción | Quién | Puntuación estimada |
 |---|---|---|
 | H1: 2FA en Cloudflare | Propietario | +0.5 |
-| H2: repositorio privado o respaldos fuera de artefactos públicos, más frase de paso fuerte confirmada | Propietario | +0.5 |
+| H2: respaldos en un destino privado (repositorio auxiliar o R2) y requisito de la frase comprobado localmente por el propietario | Propietario y yo | +0.5 |
+| H3: `--quiet` en las verificaciones (PR separado) | Yo | +0.3 |
 | M1: secret scanning y push protection | Propietario | +0.2 |
 | M3: secretos por paso y acciones fijadas por SHA | Yo, con pruebas | +0.2 |
 | M2: Pro con protección contra contraseñas filtradas, o en Free longitud y complejidad mínimas | Propietario | +0.2 / +0.1 |
@@ -241,7 +256,9 @@ Propuesta, sin editar la hoja maestra desde este trabajo paralelo para no chocar
 - Añadir al final de la sección de la Etapa 2 un apartado **"Auditoría paralela 2026-12-08 (secretos, supabase_admin, Auth, Cloudflare)"** con:
   - la tabla de la sección 1;
   - un enlace a este informe;
-  - la puntuación revisada (7.5/10) y su justificación.
+  - la puntuación revisada (7.0/10) y su justificación.
 - Sustituir en la sección "Continuación de auditoría de seguridad" la frase "permanecen 24 entradas … propiedad de `supabase_admin`" por: **"18 de `supabase_admin` y 6 de `postgres` en `storage`; hoy no afectan a ningún objeto (0 objetos de `public` fuera de `postgres`)"**.
 - Marcar como cerrado el pendiente "escaneo de secretos del historial" (sección 2).
-- Añadir a "Pendientes del propietario": H1, H2, M1 y M2, con los procedimientos de las secciones 2, 4 y 5.
+- Añadir H3 (rutas de Storage en logs públicos) a la tabla de riesgos y, cuando se fusione su PR separado, marcarlo como corregido citando la ejecución que lo demuestre.
+- Añadir a "Pendientes del propietario": H1, H2 (destino privado de los respaldos y comprobación local de la frase, sin compartirla), M1 y M2, con los procedimientos de las secciones 2, 4 y 5.
+- Registrar la decisión del propietario: el repositorio se mantiene público durante el desarrollo.
