@@ -5,6 +5,7 @@
 CREATE ROLE anon NOLOGIN;
 CREATE ROLE authenticated NOLOGIN;
 CREATE ROLE service_role NOLOGIN BYPASSRLS;
+CREATE ROLE supabase_admin NOLOGIN;
 CREATE SCHEMA auth;
 CREATE SCHEMA storage;
 CREATE TABLE auth.users (
@@ -27,6 +28,7 @@ GRANT USAGE ON SCHEMA auth, storage TO anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION auth.uid() TO PUBLIC;
 GRANT EXECUTE ON FUNCTION storage.foldername(text) TO PUBLIC;
 \i supabase/recovery/production_schema_snapshot_2026-12-03.sql
+\i supabase/migrations/20261208004500_msb_restrict_public_schema_privileges.sql
 
 DO $$
 DECLARE n integer;
@@ -51,7 +53,42 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_event_trigger WHERE evtname='ensure_rls') THEN
     RAISE EXCEPTION 'MSB RLS event trigger missing';
   END IF;
-END $$;
+END $;
+
+DO $security_check$
+DECLARE n integer;
+BEGIN
+  IF has_table_privilege('authenticated','public.tasks','MAINTAIN')
+     OR has_table_privilege('authenticated','public.tasks','TRUNCATE')
+     OR has_table_privilege('authenticated','public.tasks','REFERENCES')
+     OR has_table_privilege('authenticated','public.tasks','TRIGGER') THEN
+    RAISE EXCEPTION 'Authenticated retains elevated table privileges on public.tasks';
+  END IF;
+  IF NOT (has_table_privilege('authenticated','public.tasks','SELECT')
+      AND has_table_privilege('authenticated','public.tasks','INSERT')
+      AND has_table_privilege('authenticated','public.tasks','UPDATE')
+      AND has_table_privilege('authenticated','public.tasks','DELETE')) THEN
+    RAISE EXCEPTION 'Expected CRUD grants for authenticated on public.tasks';
+  END IF;
+  IF NOT has_function_privilege('authenticated','public.msb_reserve_ai_usage(text)','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.msb_finish_ai_usage(uuid,text,text,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'The AI quota RPC grants were not preserved';
+  END IF;
+  IF has_function_privilege('anon','public.msb_reserve_ai_usage(text)','EXECUTE')
+     OR has_function_privilege('anon','public.msb_finish_ai_usage(uuid,text,text,text)','EXECUTE')
+     OR has_function_privilege('authenticated','public.msb_set_updated_at()','EXECUTE') THEN
+    RAISE EXCEPTION 'A non-client or trigger-only function remains executable by a client role';
+  END IF;
+  SELECT count(*) INTO n
+  FROM pg_default_acl d
+  JOIN pg_namespace ns ON ns.oid=d.defaclnamespace
+  CROSS JOIN LATERAL aclexplode(d.defaclacl) x
+  WHERE ns.nspname='public' AND d.defaclobjtype IN ('r','S','f')
+    AND x.grantee IN (0, (SELECT oid FROM pg_roles WHERE rolname='anon'),
+                         (SELECT oid FROM pg_roles WHERE rolname='authenticated'));
+  IF n <> 0 THEN RAISE EXCEPTION 'Broad default privileges remain: % entries',n; END IF;
+END
+$security_check$;
 
 -- Synthetic Auth trigger and two-user RLS isolation check.
 INSERT INTO auth.users(id, raw_user_meta_data) VALUES
