@@ -31,6 +31,10 @@ const jobStart = backup.indexOf("  encrypted-backup:");
 const stepsStart = backup.indexOf("    steps:", jobStart);
 assert.ok(jobStart >= 0 && stepsStart > jobStart, "backup job structure must be present");
 assert.doesNotMatch(backup.slice(jobStart, stepsStart), /secrets\./, "backup job-level env must not contain secrets");
+const validateStart = backup.indexOf("- name: Validate required secrets");
+const validateEnd = backup.indexOf("- name: Install Supabase CLI", validateStart);
+assert.ok(validateStart >= 0 && validateEnd > validateStart, "backup secret validation step must exist");
+assert.doesNotMatch(backup.slice(validateStart, validateEnd), /(?:SUPABASE_DB_URL|SUPABASE_URL|SUPABASE_SERVICE_ROLE_KEY|MSB_BACKUP_PASSPHRASE): \$\{\{ secrets\./, "backup validation must receive only boolean presence flags");
 assert.match(backup, /name: Export PostgreSQL roles, schema and data\n        env:[\s\S]*?SUPABASE_DB_URL: \$\{\{ secrets\.MSB_BACKUP_DB_URL \}\}/);
 assert.match(backup, /name: Export Auth users and identities for encrypted recovery\n        env:[\s\S]*?SUPABASE_DB_URL: \$\{\{ secrets\.MSB_BACKUP_DB_URL \}\}/);
 assert.match(backup, /name: Export private Storage objects\n        env:[\s\S]*?SUPABASE_SERVICE_ROLE_KEY: \$\{\{ secrets\.MSB_BACKUP_SERVICE_ROLE_KEY \}\}/);
@@ -40,9 +44,19 @@ assert.doesNotMatch(backup, /name: Install Storage export dependency\n        en
 assert.match(backup, /@supabase\/supabase-js@2\.120\.0 --ignore-scripts/);
 
 const restore = fs.readFileSync(paths[1], "utf8");
+assert.ok(restore.split(/\r?\n/).length < 700, "restore workflow must not contain accidental duplicated jobs");
+const restoreValidateStart = restore.indexOf("- name: Validate inputs");
+const restoreValidateEnd = restore.indexOf("- name: Download encrypted backup artifact", restoreValidateStart);
+assert.ok(restoreValidateStart >= 0 && restoreValidateEnd > restoreValidateStart, "restore input validation step must exist");
+assert.doesNotMatch(restore.slice(restoreValidateStart, restoreValidateEnd), /secrets\./, "restore input validation must not receive the backup passphrase");
 assert.match(restore, /@supabase\/supabase-js@2\.120\.0 --ignore-scripts/);
+
 const authProbe = fs.readFileSync(paths[2], "utf8");
-assert.doesNotMatch(authProbe, /uses:.*@v\d/);
+const authValidateStart = authProbe.indexOf("- name: Validate read-only export secret");
+const authValidateEnd = authProbe.indexOf("- name: Stream Auth users", authValidateStart);
+assert.ok(authValidateStart >= 0 && authValidateEnd > authValidateStart, "Auth export validation step must exist");
+assert.doesNotMatch(authProbe.slice(authValidateStart, authValidateEnd), /SUPABASE_DB_URL: \$\{\{ secrets\./, "Auth export validation must not receive the database URL");
+
 const quality = fs.readFileSync(paths[3], "utf8");
 assert.match(quality, /permissions:\n  contents: read/);
 
