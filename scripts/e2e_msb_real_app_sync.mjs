@@ -64,10 +64,21 @@ assert.equal((html.match(keyDecl) || []).length, 1, "Debe existir una sola decla
 html = html.replace(urlDecl, `const SUPABASE_URL = ${JSON.stringify(SUPABASE_URL)};`)
            .replace(keyDecl, `const SUPABASE_PUBLISHABLE_KEY = ${JSON.stringify(ANON_KEY)};`);
 assert.ok(!html.includes(PROD_URL) && !/[a-z0-9]{20}\.supabase\.co/.test(html), "La app de prueba no debe contener la URL de producción");
+// La CSP publicada (dist/_headers) se aplica tal cual, cambiando solo el origen de
+// Supabase de producción por el local, para probar la app real con la política activa.
+const headerBlock = fs.readFileSync(path.join(DIST, "_headers"), "utf8").split(/\n(?=\S)/).find(b => b.startsWith("/*")) || "";
+const cspLine = headerBlock.split("\n").find(l => /^\s+Content-Security-Policy:/.test(l));
+assert.ok(cspLine, "dist/_headers debe publicar Content-Security-Policy");
+const localOrigin = new URL(SUPABASE_URL);
+const CSP = cspLine.replace(/^\s+Content-Security-Policy:\s*/, "")
+  .replaceAll("wss://wgkduvgciqzbvsvwxbvo.supabase.co", "ws://" + localOrigin.host)
+  .replaceAll(PROD_URL, localOrigin.origin)
+  .replace(/;\s*upgrade-insecure-requests/, "");
+assert.ok(!CSP.includes("supabase.co"), "La CSP de prueba no debe apuntar a producción");
 const mime = { ".html": "text/html", ".js": "text/javascript", ".webmanifest": "application/manifest+json", ".png": "image/png", ".svg": "image/svg+xml", ".txt": "text/plain" };
 const server = http.createServer((req, res) => {
   const p = decodeURIComponent(new URL(req.url, "http://x").pathname);
-  if (p === "/" || p === "/index.html") { res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }); return res.end(html); }
+  if (p === "/" || p === "/index.html") { res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": CSP }); return res.end(html); }
   const file = path.join(DIST, path.normalize(p).replace(/^(\.\.[\/\\])+/, ""));
   if (!file.startsWith(DIST) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { "content-type": mime[path.extname(file)] || "application/octet-stream" });
@@ -109,6 +120,7 @@ const TURNSTILE_STUB = `window.turnstile={_w:{},_n:0,
  remove(){},getResponse(){return 'e2e-local-token'}};`;
 const blockedHosts = new Map();
 const pageErrors = [];
+const cspViolations = [];
 const browser = await chromium.launch();
 async function device(label) {
   const context = await browser.newContext({ serviceWorkers: "block", viewport: { width: 1280, height: 900 }, locale: "es-HN" });
@@ -122,6 +134,7 @@ async function device(label) {
   });
   const page = await context.newPage();
   page.on("pageerror", e => pageErrors.push(label + ": " + e.message));
+  page.on("console", m => { if (/Content Security Policy/i.test(m.text())) cspViolations.push(label + ": " + m.text().replace(/([?&](?:apikey|access_token|token)=)[^&'"\s]+/gi, "$1[REDACTED]").replace(/eyJ[\w-]+\.[\w-]+\.[\w-]+/g, "[REDACTED_JWT]").slice(0, 240)); });
   const writes = [];
   page.on("request", r => {
     const u = new URL(r.url());
@@ -374,6 +387,10 @@ try {
     }
   });
 
+  await step("La política CSP publicada no bloqueó ningún recurso de la app", async () => {
+    assert.equal(cspViolations.length, 0, "Violaciones CSP: " + JSON.stringify(cspViolations.slice(0, 10)));
+  });
+
   await step("Ninguna petición salió hacia producción", async () => {
     for (const host of blockedHosts.keys()) {
       assert.ok(!/supabase\.co$/.test(host), "Se intentó contactar Supabase de producción: " + host);
@@ -390,6 +407,7 @@ try {
   console.log("Latencias medidas (ms):", JSON.stringify(latencies));
   console.log("Hosts externos bloqueados:", JSON.stringify(Object.fromEntries(blockedHosts)));
   if (pageErrors.length) console.log("Errores de página:", JSON.stringify(pageErrors.slice(0, 20)));
+  if (cspViolations.length) console.log("Violaciones CSP:", JSON.stringify(cspViolations.slice(0, 20)));
   if (process.env.GITHUB_STEP_SUMMARY) {
     fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "## MSB E2E aplicación real\n\n| Escenario | Resultado | ms |\n|---|---|---|\n" +
       results.map(r => `| ${r.name} | ${r.ok ? "✅" : "❌ " + (r.error || "")} | ${r.ms} |`).join("\n") +
