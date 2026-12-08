@@ -733,3 +733,30 @@ Autorización del propietario: “tienes mi permiso para cualquier cambio actual
   - Sin hallazgos nuevos del asesor de seguridad (siguen solo los pendientes de la Etapa 2).
 - **Prueba funcional en producción dentro de una transacción revertida:** una actualización sin cambios de una tarea generó exactamente 1 mensaje privado en el tema `msb-user:` con solo `{table, op}`. Todo se revirtió (ningún dato modificado).
 - Manifiesto: la migración pasa a `post_snapshot_migrations` con `inventory_delta` y `verified_live`. La prueba del manifiesto exige ahora que lo verificado en vivo sea igual a la instantánea más los deltas acumulados, y que el historial remoto cuadre (comprobado con mutación: un recuento incorrecto de triggers falla).
+
+
+### Etapa 2 — auditoría de privilegios y endurecimiento (2026-12-08)
+
+**Auditoría directa de producción (solo lectura):**
+- RLS estaba activo en las 17/17 tablas públicas y las políticas académicas limitaban las filas por `auth.uid()`.
+- Ambos buckets de Storage son privados; sus políticas filtran por la primera carpeta = UID autenticado.
+- Hallazgo importante: `authenticated` tenía `MAINTAIN`, `TRUNCATE`, `REFERENCES` y `TRIGGER` en 12 tablas públicas. RLS no controla `TRUNCATE` ni `MAINTAIN`; esos privilegios no son necesarios para el cliente web.
+- Los privilegios por defecto de `postgres` y `supabase_admin` concedían permisos amplios sobre tablas, secuencias y funciones a `anon` y `authenticated`; las funciones además heredaban `EXECUTE` de `PUBLIC`.
+- Las funciones `msb_reserve_ai_usage` y `msb_finish_ai_usage` son `SECURITY DEFINER`, pero el Worker las invoca con el JWT del usuario. Sus cuerpos validan `auth.uid()`, limitan la acción de reserva y filtran el cierre por `user_id = auth.uid()` y estado reservado. Se conserva su ejecución para `authenticated`; se revoca la ejecución de las demás funciones públicas a clientes.
+- Las tablas de telemetría no tienen políticas RLS, pero tampoco conceden acceso directo a `authenticated`; el Worker las usa mediante el secreto de servicio y un límite por usuario.
+
+**Corrección preparada en rama `security/least-privilege-public-schema`:**
+- Migración `20261208004500_msb_restrict_public_schema_privileges.sql`: retira privilegios DDL-adjacent de las tablas existentes; revoca `EXECUTE` de funciones públicas a `PUBLIC`, `anon` y `authenticated`, reotorgando solo los dos RPC de cuota; elimina privilegios por defecto amplios para futuras tablas, secuencias y funciones.
+- La prueba de restauración PostgreSQL 17 aplica la migración y verifica que CRUD sigue disponible, desaparecen privilegios elevados, los RPC necesarios siguen disponibles y los defaults quedan cerrados.
+- No se modifican filas, políticas RLS, Storage ni secretos.
+
+**Auditoría del Worker Cloudflare `msb-ai-api`:**
+- Los secretos de proveedores y `SUPABASE_SERVICE_ROLE_KEY` están ligados como `secret_text`; no se mostraron sus valores.
+- Las rutas funcionales pasan por autenticación Supabase; `/admin/stats` comprueba el rol en `msb_admins`; `/account/delete` opera sobre el UID del token verificado.
+- CORS restringe al dominio de producción y previews HTTPS del proyecto; los cuerpos tienen límites y las llamadas externas usan timeout.
+- No se encontró validación server-side de Turnstile en el Worker de IA. Las operaciones dependen de sesión Supabase y cuota mensual por usuario.
+- Observabilidad del Worker tiene logs activos, pero trazas desactivadas. Cloudflare informa `enforce_twofactor=false`; no se activó para evitar bloquear el acceso sin comprobar antes el segundo factor.
+- No se pudo certificar el escaneo de secretos del historial GitHub ni la protección contra contraseñas filtradas de Supabase Auth. Esta última sigue pendiente.
+- La CSP no se activó: el HTML usa scripts inline y servicios externos; una política restrictiva sin hashes/nonces podría romper login, Turnstile, Supabase y la app.
+
+**Estado:** migración y pruebas en rama, pendientes CI, revisión de PR y aplicación controlada. No declarar la Etapa 2 cerrada hasta verificar privilegios en producción, configuración Auth, 2FA, XSS y secretos del historial.
