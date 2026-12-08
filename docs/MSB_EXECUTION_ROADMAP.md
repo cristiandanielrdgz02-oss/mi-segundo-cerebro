@@ -781,3 +781,40 @@ Autorización del propietario: “tienes mi permiso para cualquier cambio actual
   - **Corrección:** restaurado el archivo exactamente como estaba, registrado en el manifiesto y corregido el recuento remoto de 004512 (19, no 18). Historial local = remoto: 19/19. No se tocó producción.
 - **Brecha de CI corregida:** PR #41 no ejecutó la prueba de la app real (`app-real-sync-e2e`) porque el workflow no se activaba con cambios en `supabase/migrations/**` ni en el manifiesto. Ahora sí, para que cualquier cambio de privilegios se pruebe con login, CRUD, Realtime y aislamiento reales.
 - **Nota operativa:** los privilegios por defecto de `postgres` ya no conceden acceso a tablas nuevas. Cada migración futura que cree una tabla debe incluir su `GRANT` explícito y su RLS.
+
+### Etapa 2 — dependencias externas, XSS, secretos y Turnstile (2026-12-08)
+
+**1. Scripts externos fijados con Subresource Integrity (SRI). Tipo de prueba: automatizada + navegador real (Chromium) contra los CDN reales.**
+- `supabase-js` pasaba de `@2` flotante a `2.120.0`, y `tesseract.js` de `@5` a `5.1.1`. Ahora ambos llevan `integrity` sha384, `crossorigin="anonymous"` y `referrerpolicy="no-referrer"`. Los hashes se calcularon de los paquetes npm y coinciden byte a byte con lo que sirve jsdelivr.
+- **Hallazgo adicional:** el cargador bajo demanda de lectores de documentos (pdf.js 3.11.174, mammoth 1.8.0, jszip 3.10.1, xlsx 0.18.5, desde cdnjs) inyectaba scripts **sin integridad**.
+  - Ahora solo acepta URLs de una lista cerrada (`MSB_EXTERNAL_SCRIPT_INTEGRITY`) con sha512; los hashes coinciden con la API SRI oficial de cdnjs.
+- Comprobado en Chromium:
+  - los 6 scripts cargan con su hash;
+  - un hash alterado bloquea el script ("Failed to find a valid digest");
+  - una URL fuera de la lista se rechaza ("Lector no autorizado").
+- Nueva prueba `test_msb_sri.mjs` (en CI): exige versión exacta, integridad y CORS en todo script externo y en la lista dinámica. Verificada con mutación.
+  - La E2E de la app real comprueba que su bundle local coincide con el hash fijado; el job instala `supabase-js@2.120.0`.
+- Excepción documentada: `api.js` de Turnstile se carga sin SRI porque Cloudflare exige su URL oficial sin versión.
+- Riesgos residuales:
+  - `pdf.worker.min.js` se carga como worker, al que el navegador no aplica SRI.
+  - `xlsx 0.18.5` tiene avisos conocidos (contaminación de prototipo y ReDoS al leer archivos manipulados). Solo procesa archivos que el propio usuario sube; la versión corregida no está en cdnjs. Pendiente: alojarla en el propio dominio.
+
+**2. Auditoría XSS de `index.html`. Tipo: estática + revisión manual.**
+- 38 asignaciones `innerHTML` revisadas: todo dato de usuario, nube, IA u OCR pasa por `escapeHtml`, `escapeCalendarText` o `escapeOcrHtml`. Lo no escapado es numérico o sale de listas internas fijas (`calendarTypeClass`, `recordMode`, tipos de tarea).
+- Sin `eval`, `new Function` ni `insertAdjacentHTML`; el único `document.write` usa dos constantes.
+- Las URLs asignadas son `blob:` locales, URLs firmadas de Storage o `data:image` validadas con expresión regular antes de abrirse.
+- El endpoint de IA es una constante (no configurable desde `localStorage`).
+- **Sin vulnerabilidades XSS encontradas.**
+- Pendiente: CSP. Requiere mover scripts inline a hashes o nonces; se hará con pruebas en navegador para no romper el login.
+
+**3. Secretos en el historial de Git. Tipo: escaneo automatizado de los 874 commits de todas las ramas, sin imprimir valores.**
+- No hay claves `service_role`, `sb_secret`, de proveedores de IA, tokens de GitHub o Cloudflare, claves privadas, secretos de Turnstile ni URLs de Postgres con contraseña.
+- Solo aparece la clave publicable de Supabase, que es pública por diseño.
+- Los 58 aciertos genéricos de "password" son el atributo HTML `current-password` y un prefijo de contraseña sintética de la E2E.
+- (No se pudo ejecutar `gitleaks`: la política del entorno no permite ejecutar binarios descargados. Se usó un escáner propio con las mismas familias de patrones.)
+
+**4. Turnstile en el servidor. Tipo: sondeo real a producción con un correo inexistente, sin crear nada.**
+- **Ya se valida en el servidor.** Supabase Auth rechaza el inicio de sesión sin token (`captcha_failed: no captcha_token found`) y con un token falso (`invalid-input-response`, el código de verificación de Cloudflare).
+- Registro, inicio de sesión y recuperación pasan por esa verificación.
+- El Worker de IA responde 401 sin sesión o con un JWT falsificado en `/transcribe`, `/admin/stats`, `/account/delete` y `/telemetry`, y no concede CORS a orígenes ajenos.
+- Como toda llamada a la IA exige una sesión obtenida tras Turnstile, más la cuota mensual por usuario, **no se añade Turnstile por petición**: los tokens son de un solo uso y añadirían fricción sin reducir el riesgo.
