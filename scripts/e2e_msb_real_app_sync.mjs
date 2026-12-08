@@ -121,7 +121,8 @@ const TURNSTILE_STUB = `window.turnstile={_w:{},_n:0,
 const blockedHosts = new Map();
 const pageErrors = [];
 const cspViolations = [];
-const browser = await chromium.launch();
+// Micrófono simulado de Chromium (tono sintético) para probar la grabación de voz real.
+const browser = await chromium.launch({ args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] });
 async function device(label) {
   const context = await browser.newContext({ serviceWorkers: "block", viewport: { width: 1280, height: 900 }, locale: "es-HN" });
   await context.route("**/*", route => {
@@ -385,6 +386,33 @@ try {
     for (const [label, list] of Object.entries(quiet)) {
       assert.equal(list.length, 0, label + " escribió " + list.length + " veces sin acción del usuario: " + JSON.stringify(list.slice(0, 8)));
     }
+  });
+
+  await step("Grabación de voz: se guarda en Storage privado con bitrate de voz y su registro", async () => {
+    const before = (await dbRows("voice_recordings", users.alice.id)).length;
+    await A1.context.grantPermissions(["microphone"]);
+    await tab(A1, "voice");
+    await A1.page.click("#recordStart");
+    await waitFor(() => ev(A1, () => typeof recorder !== "undefined" && recorder?.state === "recording"), { label: "grabación iniciada" });
+    const bitrate = await ev(A1, () => recorder.audioBitsPerSecond);
+    await A1.page.waitForTimeout(10000);
+    await A1.page.click("#recordStop");
+    const { value: rows } = await waitFor(async () => { const r = await dbRows("voice_recordings", users.alice.id); return r.length > before && r; }, { timeout: 40000, label: "registro de la grabación" });
+    const row = rows.find(r => r.file_path.startsWith(users.alice.id + "/"));
+    assert.ok(row, "La grabación debe guardarse en la carpeta del propio usuario");
+    const folder = row.file_path.split("/")[0], name = row.file_path.split("/").slice(1).join("/");
+    const { data: list, error } = await admin.storage.from("voice-recordings").list(folder, { search: name });
+    if (error) throw error;
+    const size = list.find(f => f.name === name)?.metadata?.size;
+    assert.ok(size > 0, "El objeto de audio debe existir en Storage");
+    const kbps = Math.round(size * 8 / Math.max(1, row.duration_seconds) / 1000);
+    latencies.grabacion_voz = { bitrate_solicitado: bitrate, segundos: row.duration_seconds, bytes: size, kbps_medidos: kbps };
+    assert.ok(kbps <= 48, "La grabación debe usar bitrate de voz (≤48 kbps), midió " + kbps + " kbps");
+    const { error: foreignErr } = await ev(A1, async (bobId) => {
+      const { error } = await cloudClient.storage.from("voice-recordings").upload(bobId + "/forjada.webm", new Blob([new Uint8Array(16)], { type: "audio/webm" }), { contentType: "audio/webm" });
+      return { error: error ? String(error.message || error) : null };
+    }, users.bob.id);
+    assert.ok(foreignErr, "Un usuario no puede escribir en la carpeta de voz de otro");
   });
 
   await step("La política CSP publicada no bloqueó ningún recurso de la app", async () => {

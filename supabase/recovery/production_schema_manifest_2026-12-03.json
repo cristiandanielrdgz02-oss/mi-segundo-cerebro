@@ -923,5 +923,14 @@
       "supabase_admin_default_acl_remaining": 24
     }
   },
-  "pending_production_migrations": []
+  "pending_production_migrations": [
+    {
+      "version": "20261208120000",
+      "name": "msb_voice_bucket_limits",
+      "file": "20261208120000_msb_voice_bucket_limits.sql",
+      "status": "pending_review_not_applied",
+      "inventory_delta": {},
+      "effect": "Fija file_size_limit=50 MB y allowed_mime_types=['audio/*'] en el bucket privado voice-recordings. Solo metadatos del bucket; no cambia tablas, políticas, funciones ni objetos."
+    }
+  ]
 }

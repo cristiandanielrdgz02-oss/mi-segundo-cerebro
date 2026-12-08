@@ -2328,7 +2328,9 @@ $('recordStart').onclick=async()=>{
   openedStream=await navigator.mediaDevices.getUserMedia({audio:true});
   if(recordingGeneration!==msbRecordingGeneration||(cloudUser?.id||null)!==ownerId){openedStream.getTracks().forEach(track=>track.stop());return;}
   stream=openedStream;chunks=[];marks=[];$('markers').replaceChildren();
-  const activeRecorder=new MediaRecorder(openedStream);recorder=activeRecorder;
+  // 32 kbps (Opus/AAC) basta para voz: ~14 MB por hora en lugar de ~55 MB, así una clase larga cabe en el
+  // límite de 50 MB del bucket y en el de 20 MB de transcripción. Si el navegador rechaza la opción, usa su valor por defecto.
+  let activeRecorder;try{activeRecorder=new MediaRecorder(openedStream,{audioBitsPerSecond:MSB_VOICE_BITS_PER_SECOND});}catch(_){activeRecorder=new MediaRecorder(openedStream);}recorder=activeRecorder;
   const isCurrentRecording=()=>recordingGeneration===msbRecordingGeneration&&(cloudUser?.id||null)===ownerId;
   const modeAtStart=recordMode;
   activeRecorder.ondataavailable=e=>{if(e.data.size&&isCurrentRecording())chunks.push(e.data);};
@@ -2914,9 +2916,14 @@ async function loadCloudRecordings(userId = cloudUser?.id){
     item.append(info,del);box.append(item);
   }
 }
+// Igual que el límite del bucket voice-recordings (migración 20261208120000).
+const MSB_VOICE_MAX_BYTES=50*1024*1024;
+const MSB_VOICE_BITS_PER_SECOND=32000;
 $("uploadExistingAudio").addEventListener("click",async()=>{
   const file=$("existingAudio").files?.[0],userId=cloudUser?.id||null,contextGeneration=msbAccountContextGeneration;
   if(!file)return msbAlert("Selecciona primero un archivo de audio.");
+  if(file.type&&!/^audio\//i.test(file.type))return msbAlert("El archivo debe ser de audio (por ejemplo MP3, M4A, WebM u OGG).");
+  if(file.size>MSB_VOICE_MAX_BYTES)return msbAlert("El audio supera el límite de 50 MB. Divide la grabación o comprímela antes de subirla.");
   if(!userId)return msbAlert("Inicia sesión antes de subir el audio.");
   const button=$("uploadExistingAudio");
   const sameAccount=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;
