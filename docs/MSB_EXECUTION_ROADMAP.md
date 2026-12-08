@@ -853,3 +853,14 @@ Autorización del propietario: “tienes mi permiso para cualquier cambio actual
 5. Fusionar #44, #45 y #43 para desplegar la CSP y el bitrate de voz (la migración de voz ya está aplicada).
 
 **Puntuación de etapa 2:** **7.5/10**. Los controles técnicos de código (CSP, límites de Storage y bitrate) están probados pero sin desplegar. Al desplegarlos junto con #44 y #45 sube a ~8.0; con los pasos 1–3 del propietario, a ~8.5–9.0; con el 4, a ≥ 9.0.
+
+### Etapa 2 — reconciliación tras fusionar el PR #43 (2026-12-08)
+- **Hecho y comprobado en producción:**
+  - El PR #43 se fusionó en `main` (`5335961`), con el commit del #44 incluido.
+  - La CSP, HSTS, COOP, el SRI y el bitrate de voz de 32 kbps están publicados. Prueba en Chromium contra producción: 0 violaciones CSP, librerías, OCR y Turnstile operativos.
+  - La migración `20261208042700` coincide byte a byte con el historial remoto (md5 de las sentencias).
+  - Detalle en `docs/MSB_STAGE2_CONFIG_REVIEW_2026-12-08.md` §5–7.
+- **Pendiente:**
+  - PR #45: secretos por paso y SHA en `main`.
+  - Acciones del propietario: 2FA, ruleset de `main`, secret scanning y backups fuera del repo público.
+- **Puntuación de etapa 2: 8.0/10** (sustituye el 7.5 anterior; basada en la tabla del §7 del informe).
