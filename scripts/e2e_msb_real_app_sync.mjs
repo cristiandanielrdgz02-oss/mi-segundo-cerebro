@@ -207,6 +207,16 @@ async function deleteClass(d, name) {
   await confirmDialog(d);
 }
 
+// PNG válido generado en memoria (sin dependencias) para probar evidencias de tareas.
+function crearPNG(w, h) {
+  const zlib = require("node:zlib");
+  const crcT = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const crc = b => { let c = 0xffffffff; for (const x of b) c = crcT[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const chunk = (t, d) => { const len = Buffer.alloc(4); len.writeUInt32BE(d.length); const td = Buffer.concat([Buffer.from(t), d]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([len, td, c]); };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
+  const raw = Buffer.alloc((w * 3 + 1) * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = y * (w * 3 + 1) + 1 + x * 3; raw[o] = x * 10; raw[o + 1] = y * 10; raw[o + 2] = 128; }
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", zlib.deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
+}
 let exitCode = 0;
 try {
   const A1 = await device("alice-dispositivo-1");
@@ -413,6 +423,246 @@ try {
       return { error: error ? String(error.message || error) : null };
     }, users.bob.id);
     assert.ok(foreignErr, "Un usuario no puede escribir en la carpeta de voz de otro");
+  });
+
+  // ---------- Recorridos adicionales (estudio, exámenes, archivos, evidencia, agenda, IA caída) ----------
+  const aviso = async d => { // lee y cierra el aviso modal de la app
+    await d.page.waitForSelector("#msbActionDialog.open", { timeout: 8000 });
+    const t = (await d.page.textContent("#msbActionMessage")).trim();
+    await d.page.click("#msbActionAccept");
+    return t;
+  };
+  const abrirDetalles = d => ev(d, () => document.querySelectorAll("details").forEach(x => { x.open = true; }));
+  const localTopics = d => ev(d, () => topics.map(t => ({ uid: t.client_uid, topic: t.topic, progress: t.progress })));
+
+  await step("Estudio: un tema creado en el dispositivo 1 se guarda en study_topics y aparece en el dispositivo 2", async () => {
+    await tab(A1, "study");
+    await abrirDetalles(A1);
+    await A1.page.fill("#subject", "Anatomía E2E");
+    await A1.page.fill("#topic", "Tema E2E sistema óseo");
+    await A1.page.click("#saveTopic");
+    assert.match(await aviso(A1), /Tema registrado/);
+    const { value: row } = await waitFor(async () => (await dbRows("study_topics", users.alice.id)).find(r => r.title === "Tema E2E sistema óseo"), { label: "tema en la nube" });
+    assert.equal(row.progress, 0);
+    await tab(A2, "study");
+    await waitFor(async () => (await localTopics(A2)).some(t => t.topic === "Tema E2E sistema óseo"), { label: "tema en el dispositivo 2", timeout: 30000 });
+    await A2.page.click('#railStudyCourses .rail-course-select:has-text("Anatomía E2E")');
+    await A2.page.waitForSelector('#studyCourseWorkspace .study-workspace-topic:has-text("Tema E2E sistema óseo")');
+    // El progreso también viaja entre dispositivos.
+    await A1.page.click('#railStudyCourses .rail-course-select:has-text("Anatomía E2E")');
+    await A1.page.click('#studyCourseWorkspace .study-workspace-topic:has-text("Tema E2E sistema óseo") .study-mark-done');
+    await waitFor(async () => (await dbRows("study_topics", users.alice.id)).find(r => r.title === "Tema E2E sistema óseo")?.progress === 100, { label: "progreso en la nube" });
+    await waitFor(async () => (await localTopics(A2)).find(t => t.topic === "Tema E2E sistema óseo")?.progress === 100, { label: "progreso en el dispositivo 2", timeout: 30000 });
+  });
+
+  await step("Estudio: un tema eliminado en la nube desaparece de ambos dispositivos (la interfaz no ofrece botón para eliminar temas)", async () => {
+    // La app NO tiene función de eliminar temas de estudio; se verifica que la eliminación
+    // remota no deje temas fantasma ni se vuelva a subir desde ningún dispositivo.
+    const { error } = await admin.from("study_topics").delete().eq("user_id", users.alice.id).eq("title", "Tema E2E sistema óseo");
+    if (error) throw error;
+    for (const d of [A1, A2]) {
+      await d.page.evaluate(() => window.dispatchEvent(new Event("online")));
+      await waitFor(async () => !(await localTopics(d)).some(t => t.topic === "Tema E2E sistema óseo"), { label: "tema retirado en " + d.label, timeout: 60000 });
+    }
+    await A1.page.waitForTimeout(2500);
+    assert.ok(!(await dbRows("study_topics", users.alice.id)).some(r => r.title === "Tema E2E sistema óseo"), "El tema eliminado no debe resucitar");
+  });
+
+  await step("Cuestionarios: un examen manual se guarda en msb_quizzes, se ve en el dispositivo 2 y se elimina en ambos", async () => {
+    await tab(A1, "study");
+    await abrirDetalles(A1);
+    await A1.page.fill("#quizTitle", "Examen E2E");
+    await A1.page.fill("#quizSubject", "Anatomía E2E");
+    // Pregunta inválida: la respuesta no coincide con ninguna opción.
+    await A1.page.fill("#manualQuestion", "¿Cuántos huesos tiene un adulto?");
+    await A1.page.fill("#manualOptions", "206\n300");
+    await A1.page.fill("#manualCorrect", "999");
+    await A1.page.click("#addManualQuestion");
+    assert.match(await aviso(A1), /respuesta correcta debe coincidir/i);
+    await A1.page.fill("#manualCorrect", "206");
+    await A1.page.click("#addManualQuestion");
+    await A1.page.waitForSelector('#quizDraftList:has-text("¿Cuántos huesos")');
+    await A1.page.click("#saveQuiz");
+    assert.match(await aviso(A1), /Examen guardado/);
+    const { value: row } = await waitFor(async () => (await dbRows("msb_quizzes", users.alice.id)).find(r => r.title === "Examen E2E"), { label: "examen en la nube" });
+    assert.equal(row.subject, "Anatomía E2E");
+    assert.equal(JSON.stringify(row.payload).includes("¿Cuántos huesos"), true, "El payload debe contener la pregunta");
+    await waitFor(() => ev(A2, () => quizzes.some(q => q.title === "Examen E2E")), { label: "examen en el dispositivo 2", timeout: 30000 });
+    await tab(A2, "study"); await abrirDetalles(A2);
+    await A2.page.waitForSelector('#quizList .ocr-result:has-text("Examen E2E")');
+    // Resolver el examen en el dispositivo 2.
+    await A2.page.click('#quizList .ocr-result:has-text("Examen E2E") button:has-text("Resolver examen")');
+    await A2.page.selectOption("#quizList select", "206");
+    await A2.page.click('#quizList button:has-text("Entregar respuestas")');
+    await A2.page.waitForSelector('#quizList:has-text("Resultado: 1 de 1")');
+    await waitFor(async () => (await dbRows("msb_quizzes", users.alice.id)).find(r => r.title === "Examen E2E")?.payload?.lastScore === 100, { label: "resultado en la nube", timeout: 30000 });
+    await A2.page.click('#quizList button:has-text("Volver a mis exámenes")');
+    // Eliminación desde el dispositivo 2.
+    await A2.page.click('#quizList .ocr-result:has-text("Examen E2E") button.danger');
+    await confirmDialog(A2);
+    await waitFor(async () => !(await dbRows("msb_quizzes", users.alice.id)).some(r => r.title === "Examen E2E"), { label: "eliminación en la nube" });
+    await waitFor(() => ev(A1, () => !quizzes.some(q => q.title === "Examen E2E")), { label: "eliminación en el dispositivo 1", timeout: 45000 });
+  });
+
+  await step("Biblioteca de archivos: subida real a msb-files, listado en el dispositivo 2, descarga y eliminación", async () => {
+    const contenido = "Apuntes E2E de la biblioteca\nLínea 2 con acentos: corazón, señal.\n";
+    await ev(A1, () => showTab("capture"));
+    await A1.page.setInputFiles("#masterFiles", { name: "apuntes-e2e.txt", mimeType: "text/plain", buffer: Buffer.from(contenido) });
+    await A1.page.waitForFunction(() => !document.getElementById("saveOriginalFiles").disabled);
+    await A1.page.click("#saveOriginalFiles");
+    await waitFor(() => A1.page.textContent("#masterStatus").then(t => /sincronización verificados/.test(t)), { label: "confirmación de subida", timeout: 40000 });
+    const { value: row } = await waitFor(async () => (await dbRows("msb_files", users.alice.id)).find(r => r.file_name === "apuntes-e2e.txt"), { label: "fila msb_files" });
+    assert.ok(row.storage_path.startsWith(users.alice.id + "/"), "El objeto debe estar bajo <user_id>/: " + row.storage_path);
+    assert.equal(row.size_bytes, Buffer.byteLength(contenido));
+    const folder = row.storage_path.split("/").slice(0, -1).join("/"), objName = row.storage_path.split("/").pop();
+    const exists = async () => { const { data, error } = await admin.storage.from("msb-files").list(folder, { search: objName }); if (error) throw error; return data.some(f => f.name === objName); };
+    assert.ok(await exists(), "El objeto debe existir en Storage");
+    const { data: blob, error: dlErr } = await admin.storage.from("msb-files").download(row.storage_path);
+    if (dlErr) throw dlErr;
+    assert.equal(await blob.text(), contenido, "El contenido descargado debe coincidir con el original");
+    // Dispositivo 2: aparece en la biblioteca y se puede descargar con URL firmada del usuario.
+    await ev(A2, () => showTab("capture"));
+    await A2.page.waitForSelector('#masterLibrary .library-item:has-text("apuntes-e2e.txt")', { timeout: 30000 });
+    const desc = await ev(A2, async path => {
+      const { data, error } = await cloudClient.storage.from("msb-files").createSignedUrl(path, 60);
+      if (error) return { error: error.message };
+      return { text: await (await fetch(data.signedUrl)).text() };
+    }, row.storage_path);
+    assert.equal(desc.text, contenido, "El dispositivo 2 debe poder descargar el archivo: " + (desc.error || ""));
+    // La biblioteca de la interfaz no ofrece vista previa ni botón de descarga: no se prueba.
+    // Aislamiento: Bob no puede descargar el objeto de Alice.
+    const bobTry = await ev(B1, async path => { const { error } = await cloudClient.storage.from("msb-files").download(path); return !!error; }, row.storage_path);
+    assert.equal(bobTry, true, "Bob no debe poder descargar archivos de Alice");
+    // Eliminación desde el dispositivo 1.
+    await A1.page.click('#masterLibrary .library-item:has-text("apuntes-e2e.txt") button.danger');
+    await confirmDialog(A1);
+    await waitFor(async () => !(await dbRows("msb_files", users.alice.id)).some(r => r.file_name === "apuntes-e2e.txt"), { label: "fila eliminada", timeout: 30000 });
+    await waitFor(async () => !(await exists()), { label: "objeto eliminado de Storage", timeout: 30000 });
+    await waitFor(async () => (await A2.page.locator('#masterLibrary .library-item:has-text("apuntes-e2e.txt")').count()) === 0, { label: "retirada en el dispositivo 2", timeout: 45000 });
+  });
+
+  await step("Tareas con evidencia: la imagen adjunta sube a Storage y se ve en el dispositivo 2", async () => {
+    const png = crearPNG(24, 24);
+    await tab(A1, "tasks");
+    await A1.page.setInputFiles("#taskEvidence", { name: "captura-e2e.png", mimeType: "image/png", buffer: png });
+    await A1.page.waitForSelector("#evidencePreview img");
+    await A1.page.fill("#taskName", "E2E con evidencia");
+    await A1.page.fill("#taskSubject", "Historia");
+    await A1.page.click("#addTask");
+    const { value: task } = await waitFor(async () => (await dbRows("tasks", users.alice.id)).find(r => r.title === "E2E con evidencia"), { label: "tarea con evidencia en la nube" });
+    const { value: att } = await waitFor(async () => (await dbRows("attachments", users.alice.id)).find(r => r.task_id === task.id), { label: "fila attachments", timeout: 30000 });
+    assert.ok(att.storage_path.startsWith(users.alice.id + "/"), "La evidencia debe estar bajo <user_id>/");
+    assert.equal(att.file_name, "captura-e2e.png");
+    const { data: obj, error } = await admin.storage.from("msb-files").download(att.storage_path);
+    if (error) throw error;
+    assert.ok(obj.size > 0);
+    await tab(A2, "tasks");
+    await waitFor(async () => ev(A2, () => { const t = tasks.find(x => x.name === "E2E con evidencia"); return !!(t && /^data:image\//.test(t.evidence || "")); }), { label: "evidencia en el dispositivo 2", timeout: 40000 });
+    const row = A2.page.locator("#taskList .task", { has: A2.page.locator(".taskname", { hasText: "E2E con evidencia" }) });
+    await row.locator("text=captura-e2e.png").waitFor({ timeout: 10000 });
+    assert.equal(await row.locator("button:has-text('Ver captura')").count(), 1, "El dispositivo 2 debe ofrecer 'Ver captura'");
+    // Limpieza: elimina la tarea y comprueba que se retira también la evidencia.
+    await deleteTask(A1, "E2E con evidencia");
+    await waitFor(async () => !(await dbRows("attachments", users.alice.id)).some(r => r.task_id === task.id), { label: "evidencia eliminada", timeout: 30000 });
+  });
+
+  await step("Tareas con evidencia PDF: se sube a Storage, no se pierde en silencio y se ve en el dispositivo 2", async () => {
+    const pdf = Buffer.from("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 72 72]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n");
+    await tab(A1, "tasks");
+    await A1.page.setInputFiles("#taskEvidence", { name: "guia-e2e.pdf", mimeType: "application/pdf", buffer: pdf });
+    await A1.page.waitForSelector('#evidencePreview:has-text("PDF listo")');
+    await A1.page.fill("#taskName", "E2E con PDF");
+    await A1.page.click("#addTask");
+    const { value: task } = await waitFor(async () => (await dbRows("tasks", users.alice.id)).find(r => r.title === "E2E con PDF"), { label: "tarea con PDF en la nube" });
+    const { value: att } = await waitFor(async () => (await dbRows("attachments", users.alice.id)).find(r => r.task_id === task.id), { label: "fila attachments del PDF", timeout: 30000 });
+    assert.ok(att.storage_path.startsWith(users.alice.id + "/") && att.storage_path.endsWith(".pdf"), "Ruta del PDF: " + att.storage_path);
+    const { data: obj, error } = await admin.storage.from("msb-files").download(att.storage_path);
+    if (error) throw error;
+    assert.equal(Buffer.from(await obj.arrayBuffer()).toString("latin1").slice(0, 8), "%PDF-1.4", "El PDF subido debe ser el original");
+    await tab(A2, "tasks");
+    const row = A2.page.locator("#taskList .task", { has: A2.page.locator(".taskname", { hasText: "E2E con PDF" }) });
+    await row.locator("button:has-text('Ver PDF')").waitFor({ timeout: 40000 });
+    await deleteTask(A1, "E2E con PDF");
+    await waitFor(async () => !(await dbRows("attachments", users.alice.id)).some(r => r.task_id === task.id), { label: "PDF eliminado", timeout: 30000 });
+    // Un PDF demasiado grande se rechaza con mensaje, no se pierde en silencio.
+    await A1.page.setInputFiles("#taskEvidence", { name: "enorme.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(1024 * 1024 + 10, 65) });
+    await A1.page.waitForSelector('#evidencePreview:has-text("supera 1 MB")');
+  });
+
+  await step("Almacenamiento local lleno: se avisa una sola vez en español y los datos de la nube siguen a salvo", async () => {
+    await ev(A1, () => { window.__msbLocalWriteWarned = false; window.__origSet = Storage.prototype.setItem; Storage.prototype.setItem = function () { throw new DOMException("quota", "QuotaExceededError"); }; });
+    try {
+      await ev(A1, () => write("msb_tasks", tasks)); // escritura local que falla por cuota
+      const msg = await aviso(A1);
+      assert.match(msg, /No hay espacio local suficiente/);
+      await ev(A1, () => write("msb_tasks", tasks)); // segundo fallo: no debe repetir el aviso
+      await A1.page.waitForTimeout(500);
+      assert.equal(await A1.page.locator("#msbActionDialog.open").count(), 0, "El aviso no debe repetirse");
+    } finally { await ev(A1, () => { Storage.prototype.setItem = window.__origSet; }); }
+  });
+
+  await step("Agenda: editar horario propaga el cambio y un horario inválido se rechaza con mensaje", async () => {
+    await addClass(A1, "Biología E2E", "Miércoles");
+    await waitFor(async () => (await localClasses(A2)).some(c => c.name === "Biología E2E" && c.cloudId), { label: "clase en el dispositivo 2", timeout: 30000 });
+    await tab(A1, "agenda");
+    const card = A1.page.locator("#classList .card", { has: A1.page.locator("strong", { hasText: "Biología E2E" }) });
+    await card.locator("button", { hasText: "Editar materia" }).click();
+    const panel = card.locator(".class-edit-panel");
+    await panel.locator("input[type=time]").nth(0).fill("10:00");
+    await panel.locator("input[type=time]").nth(1).fill("09:00"); // fin anterior al inicio
+    await panel.locator("button", { hasText: "Guardar cambios" }).click();
+    assert.match(await aviso(A1), /finalización debe ser posterior/);
+    await panel.locator("input[type=time]").nth(1).fill("");
+    await panel.locator("button", { hasText: "Guardar cambios" }).click();
+    assert.match(await aviso(A1), /hora de finalización/i);
+    const rowsAntes = await dbRows("class_schedule", users.alice.id);
+    assert.equal(rowsAntes.find(r => r.weekday === 3)?.start_time?.slice(0, 5), "08:00", "Los intentos inválidos no deben cambiar la nube");
+    // Edición válida: nueva hora y un día adicional.
+    await panel.locator("input[type=time]").nth(0).fill("10:00");
+    await panel.locator("input[type=time]").nth(1).fill("11:30");
+    await panel.locator("label:has-text('Vie') input").check();
+    await panel.locator("button", { hasText: "Guardar cambios" }).click();
+    await waitFor(async () => { const r = await dbRows("class_schedule", users.alice.id); return r.length === 2 && r.every(x => x.start_time.slice(0, 5) === "10:00" && x.end_time.slice(0, 5) === "11:30") && r.some(x => x.weekday === 5); }, { label: "edición en la nube", timeout: 30000 });
+    await waitFor(async () => { const c = (await ev(A2, () => classes.map(x => ({ n: x.name, d: x.day, s: x.start, e: x.end })))).filter(x => x.n === "Biología E2E"); return c.length === 2 && c.every(x => x.s === "10:00" && x.e === "11:30"); }, { label: "edición en el dispositivo 2", timeout: 40000 }).catch(async e => { throw new Error(e.message + " | estado: " + JSON.stringify(await ev(A2, () => classes.map(x => ({ n: x.name, d: x.day, s: x.start, e: x.end }))))); });
+    await deleteClass(A1, "Biología E2E");
+    await waitFor(async () => !(await dbRows("class_schedule", users.alice.id)).length, { label: "limpieza del horario" });
+  });
+
+  await step("Servicio de IA no disponible: cada acción muestra un error claro en español, sin excepciones", async () => {
+    const claro = t => assert.ok(/No se pudo conectar con el servicio de (IA|transcripción)/.test(t) && !/Failed to fetch|TypeError/i.test(t), "Mensaje no claro: " + t);
+    // 1. Captura: analizar y clasificar un archivo de texto.
+    await ev(A1, () => showTab("capture"));
+    await A1.page.setInputFiles("#masterFiles", { name: "sin-ia.txt", mimeType: "text/plain", buffer: Buffer.from("Contenido para clasificar") });
+    await A1.page.click("#analyzeMasterFiles");
+    await waitFor(() => A1.page.textContent("#masterStatus").then(t => /^No se pudo analizar/.test(t)), { label: "error de análisis" });
+    claro(await A1.page.textContent("#masterStatus"));
+    await ev(A1, () => { document.getElementById("masterFiles").value = ""; masterSelectedFiles = []; document.getElementById("masterFiles").dispatchEvent(new Event("change")); });
+    // 2. Generar examen con IA.
+    await tab(A1, "study"); await abrirDetalles(A1);
+    await ev(A1, () => { document.getElementById("studyOutlineText").value = "Tema: huesos del cuerpo humano."; });
+    await ev(A1, () => document.getElementById("generateQuizAI").click());
+    await waitFor(() => A1.page.textContent("#quizAIStatus").then(t => /^No se pudo generar el examen/.test(t)), { label: "error al generar examen" });
+    claro(await A1.page.textContent("#quizAIStatus"));
+    // 3. Detectar tareas en una transcripción.
+    await tab(A1, "voice");
+    await ev(A1, () => { document.getElementById("voiceTranscriptPanel").classList.remove("hidden"); document.getElementById("voiceTranscript").value = "Para el lunes entreguen el informe."; });
+    await A1.page.click("#detectVoiceTasks");
+    const msg = await aviso(A1);
+    assert.match(msg, /^No se pudieron detectar tareas/); claro(msg);
+    // 4. Transcripción de audio.
+    const tx = await ev(A1, async () => { try { await transcribeMSBAudio(new Blob([new Uint8Array(64)], { type: "audio/webm" })); return "sin error"; } catch (e) { return e.message; } });
+    claro(tx);
+    // El estado de la IA es visible para la persona (cuenta) y está en español.
+    await tab(A1, "account");
+    const estado = (await A1.page.textContent("#aiMessage")).trim();
+    assert.match(estado, /IA no disponible/, "El estado de la IA debe verse en la pantalla: '" + estado + "'");
+    assert.ok(await A1.page.isVisible("#aiMessage"));
+    // La interfaz sigue operativa.
+    assert.equal(await ev(A1, () => document.getElementById("generateQuizAI").disabled), false);
+  });
+
+  await step("Sin excepciones no controladas en ninguna página durante todo el recorrido", async () => {
+    assert.deepEqual(pageErrors, [], "Errores de página: " + JSON.stringify(pageErrors.slice(0, 10)));
   });
 
   await step("La política CSP publicada no bloqueó ningún recurso de la app", async () => {
