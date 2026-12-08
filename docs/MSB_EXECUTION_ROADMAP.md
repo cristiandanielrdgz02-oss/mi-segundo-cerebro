@@ -850,6 +850,17 @@ Autorización del propietario: “tienes mi permiso para cualquier cambio actual
 2. Ruleset de `main`: PR obligatorio, checks requeridos y sin force-push (N1).
 3. Secret scanning y push protection (M1).
 4. Backups fuera del repositorio público (H2).
-5. Fusionar #44, #45 y #43 para desplegar la CSP y el bitrate de voz (la migración de voz ya está aplicada).
+5. Verificar el despliegue de producción posterior a la fusión de #43 (CSP, SRI y bitrate de voz); no darlo por hecho solo por el merge.
+6. Completar el endurecimiento de workflows del PR #46; #44 quedó incorporado íntegramente en #43 y #45 fue sustituido por #46 para rebasar sin conflictos.
 
-**Puntuación de etapa 2:** **7.5/10**. Los controles técnicos de código (CSP, límites de Storage y bitrate) están probados pero sin desplegar. Al desplegarlos junto con #44 y #45 sube a ~8.0; con los pasos 1–3 del propietario, a ~8.5–9.0; con el 4, a ≥ 9.0.
+**Puntuación de etapa 2:** **8.0/10 provisional** tras fusionar #43 y verificar el despliegue de producción (CSP, SRI, límites de Storage, bitrate y privacidad de logs). No equivale a cierre: faltan el endurecimiento de workflows (#46), 2FA de Cloudflare, protección de `main`, secret scanning/push protection y un destino privado para los backups. La puntuación no subirá a 9 hasta que los controles pendientes tengan evidencia verificable.
+
+
+### Estado de integración de PRs (2026-12-08)
+
+- **PR #43:** fusionado en `main` mediante squash, commit `533596129f658cfde7ab3f1dc07beca8e3b81a81`. Incluye SRI, CSP/headers, cambios de bitrate de voz, migración de límites de Storage y las cinco verificaciones `sha256sum --check --quiet`.
+- **PR #44:** cerrado como supersedido, sin pérdida de cambios. Se verificó en `main` que el workflow de backup contiene 1 verificación quiet y el workflow de restore 5, sin verificaciones no-quiet.
+- **PR #45:** no se fusionó porque la fusión de #43 generó conflictos de base. Su alcance se reaplicó sobre el nuevo `main` en el PR #46, sin force-push ni sobrescritura de la rama anterior.
+- **PR #46:** abierto para revisión/CI; reduce el alcance de secretos a pasos concretos, fija acciones externas a SHAs, fija el SDK y limita permisos de workflow. No se ha fusionado.
+- **Validación:** tras #43, los checks de #43 terminaron 2/2 SUCCESS. Para #46, CI de calidad y restauración está en ejecución; registrar resultado final antes de fusionar.
+- No se descargaron ni modificaron artefactos de backup, no se rotaron secretos, no se cambiaron settings de cuenta, no se hizo despliegue manual ni se alteró la visibilidad del repositorio.
