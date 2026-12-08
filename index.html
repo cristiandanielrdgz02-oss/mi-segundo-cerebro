@@ -977,7 +977,7 @@ async function cloudRefreshSession() {
     clearTimeout(cloudTaskRefreshTimer);
     cloudTaskRefreshQueued = false;
     cloudSyncQueued = false;
-    if (taskRealtimeChannel) { cloudClient.removeChannel(taskRealtimeChannel); taskRealtimeChannel = null; }
+    void msbRemoveRealtimeChannels();
   }
   if (nextUserId !== activeLocalUserId) {
     msbAccountContextGeneration++;
@@ -1053,6 +1053,14 @@ let cloudSyncBusy = false;
 let cloudSyncQueued = false;
 let cloudSyncTimer = null;
 let taskRealtimeChannel = null;
+let accountChangeChannel = null;
+// Retira los dos canales de la cuenta (Postgres Changes y aviso privado).
+function msbRemoveRealtimeChannels() {
+  const channels = [taskRealtimeChannel, accountChangeChannel].filter(Boolean);
+  taskRealtimeChannel = null;
+  accountChangeChannel = null;
+  return Promise.all(channels.map(channel => cloudClient.removeChannel(channel)));
+}
 let taskRealtimeGeneration = 0;
 let cloudTaskRefreshTimer = null;
 let cloudTaskRefreshBusy = false;
@@ -1129,6 +1137,52 @@ async function msbAssertRemoteDeletion(query) {
   if(!Array.isArray(data))throw new Error("No se pudo verificar que el registro haya desaparecido de la nube.");
   if(data.length)throw new Error("El registro todavía existe en la nube; la eliminación seguirá pendiente.");
   return true;
+}
+// Un registro "ya sincronizado" existió en la nube alguna vez (tiene cloudId o la
+// nube lo confirmó). Si desaparece de una lista remota completa, otro dispositivo
+// lo eliminó: la eliminación gana y no debe volver a crearse ni conservarse.
+const msbWasCloudSynced = record => Boolean(record && (record.cloudId || record.cloudSynced));
+// Huella del contenido que la nube ya tiene para un registro (cloudKey). Se fija al
+// descargarlo o al escribirlo con éxito. Si coincide, NO se vuelve a escribir: las
+// reescrituras sin cambios generaban eventos Realtime que disparaban otra
+// sincronización en todos los dispositivos (bucle) y multiplicaban las peticiones.
+const msbTaskCloudKey = t => JSON.stringify([String(t.name || ""), String(t.subject || "").trim(), t.date || "", String(t.type || "tarea").toLowerCase(), !!t.done]);
+const msbClassCloudKey = c => JSON.stringify([String(c.name || "").trim(), c.day || "", c.start || "", c.end || "", typeof classKind === "function" ? classKind(c) : (c.type || "")]);
+const msbTopicNotes = t => [t.outline || "", t.sourceText || ""].filter(Boolean).join("\n\n") || null;
+const msbTopicProgress = t => Number.isFinite(Number(t.progress)) ? Math.max(0, Math.min(100, Number(t.progress))) : 0;
+const msbTopicCloudKey = t => JSON.stringify([String(t.topic || "").trim(), String(t.subject || "").trim(), msbTopicNotes(t), msbTopicProgress(t)]);
+const msbQuizCloudKey = q => JSON.stringify([q.title || "Examen", q.subject || "", Array.isArray(q.questions) ? q.questions : [], q.lastScore ?? null, q.lastAttemptAt || null]);
+const msbTranscriptCloudKey = v => JSON.stringify([v.text || v.content || ""]);
+const msbDocDestination = d => ["library","tasks","study","agenda"].includes(d.destination) ? d.destination : "library";
+const msbDocCloudKey = d => JSON.stringify([d.name || "Archivo", d.storage_path || "", d.type || null, Number(d.size || 0), msbDocDestination(d), d.title || d.name || null, d.subject || null]);
+// Lee todas las filas, página a página. Exige {count:'exact'} en el select para
+// saber cuándo la lista está completa; nunca se decide una eliminación con una
+// lista truncada por el límite de filas de PostgREST.
+async function msbSelectAllRows(buildQuery, pageSize = 1000) {
+  const rows = [];
+  // Avanzar por las filas realmente recibidas: si el servidor limita a menos filas
+  // que pageSize, saltar a "from + pageSize" omitiría registros.
+  for (let from = 0; ; from = rows.length) {
+    const { data, error, count } = await buildQuery().range(from, from + pageSize - 1);
+    if (error) return { data: null, error };
+    const page = data || [];
+    rows.push(...page);
+    if (!page.length || (Number.isFinite(count) ? rows.length >= count : page.length < pageSize)) {
+      if (Number.isFinite(count) && rows.length < count) {
+        return { data: null, error: new Error("La lista remota llegó incompleta; se reintentará la sincronización.") };
+      }
+      return { data: rows, error: null };
+    }
+  }
+}
+// Actualiza una fila que ya existía en la nube. Devuelve false si otro dispositivo
+// la eliminó (0 filas actualizadas): nunca la vuelve a crear.
+async function msbUpdateSyncedRow(table, userId, column, value, row) {
+  const { data, error } = await cloudClient.from(table).update(row)
+    .eq("user_id", userId).eq(column, value).select(column);
+  if (error) throw error;
+  if (!Array.isArray(data)) throw new Error("No se pudo confirmar la actualización en la nube.");
+  return data.length > 0;
 }
 
 async function cloudProcessDeletions(userId) {
@@ -1226,7 +1280,10 @@ function msbMergeAcademicRecords(remoteRecords, localRecords, syncSnapshot) {
       : remote;
   });
   const remoteUids = new Set(mergedRemote.map(item => String(item.client_uid || "")).filter(Boolean));
-  const localOnly = (localRecords || []).filter(item => !item.client_uid || !remoteUids.has(String(item.client_uid)));
+  // Lo que nunca llegó a la nube se conserva para subirlo; lo que ya estuvo en la
+  // nube y no aparece en la lista remota completa fue eliminado en otro dispositivo.
+  const localOnly = (localRecords || []).filter(item =>
+    (!item.client_uid || !remoteUids.has(String(item.client_uid))) && !msbWasCloudSynced(item));
   return [...mergedRemote, ...localOnly];
 }
 async function cloudSyncAcademicData(userId){
@@ -1266,11 +1323,13 @@ async function cloudSyncAcademicData(userId){
   writeForUser('msb_class_deletions',remaining,userId);
   if(remaining.length)throw new Error('Quedaron '+remaining.length+' eliminación(es) de horarios pendientes de confirmar en la nube.');
 
+  const remotelyDeletedClasses=new Set(),remotelyDeletedTopics=new Set();
   for(const c of classSnapshot){
     if(!isCurrent())return;
     if(isClassTombstoned(c,userId)) continue;
     const weekday=msbWeekdayToNumber(c.day);
     if(!c.name?.trim()) continue;
+    if(c.cloudId&&c.cloudKey===msbClassCloudKey(c))continue; // sin cambios: no resolver materia ni reescribir
     const subjectId=await ensureCloudSubject(userId,c.name);
     if(!isCurrent())return;
     if(isClassTombstoned(c,userId))continue;
@@ -1278,6 +1337,15 @@ async function cloudSyncAcademicData(userId){
       weekday:weekday===undefined?null:weekday,
       start_time:c.start||null,end_time:c.end||null,location:null,
       session_type:['Presencial','Virtual','Laboratorio'].includes(classKind(c))?classKind(c):'Por confirmar'};
+    if(c.cloudId&&c.cloudKey===msbClassCloudKey(c))continue; // sin cambios: no reescribir
+    if(c.cloudId){
+      // Ya existía en la nube: actualizar sin recrear. 0 filas = otro dispositivo la eliminó.
+      const stillInCloud=await msbUpdateSyncedRow('class_schedule',userId,'id',c.cloudId,row);
+      if(!isCurrent())return;
+      if(!stillInCloud)remotelyDeletedClasses.add(c.client_uid);
+      else c.cloudKey=msbClassCloudKey(c);
+      continue;
+    }
     const {data,error}=await cloudClient.from('class_schedule')
       .upsert(row,{onConflict:'user_id,client_uid'}).select('id').single();
     if(!isCurrent())return;
@@ -1287,10 +1355,18 @@ async function cloudSyncAcademicData(userId){
   for(const t of topicSnapshot){
     if(!isCurrent())return;
     if(!t.topic?.trim()) continue;
+    if(t.cloudId&&t.cloudKey===msbTopicCloudKey(t))continue; // sin cambios: no reescribir
     const subjectId=await ensureCloudSubject(userId,t.subject);
     if(!isCurrent())return;
     const notes=[t.outline||'',t.sourceText||''].filter(Boolean).join('\n\n')||null;
     const row={user_id:userId,client_uid:t.client_uid,subject_id:subjectId,title:t.topic.trim(),notes,progress:Number.isFinite(Number(t.progress))?Math.max(0,Math.min(100,Number(t.progress))):0};
+    if(t.cloudId){
+      const stillInCloud=await msbUpdateSyncedRow('study_topics',userId,'id',t.cloudId,row);
+      if(!isCurrent())return;
+      if(!stillInCloud)remotelyDeletedTopics.add(t.client_uid);
+      else t.cloudKey=msbTopicCloudKey(t);
+      continue;
+    }
     const {data,error}=await cloudClient.from('study_topics')
       .upsert(row,{onConflict:'user_id,client_uid'}).select('id').single();
     if(!isCurrent())return;
@@ -1301,15 +1377,15 @@ async function cloudSyncAcademicData(userId){
   if(!isCurrent())return;
   // Evitar embeds de subjects: class_schedule y study_topics también pueden
   // tener más de una FK hacia subjects. Descargar por separado y resolver por ID.
-  const {data:remoteClasses,error:classError}=await cloudClient.from('class_schedule')
-    .select('id,client_uid,subject_id,weekday,start_time,end_time,session_type')
-    .eq('user_id',userId).order('weekday').order('start_time');
+  const {data:remoteClasses,error:classError}=await msbSelectAllRows(()=>cloudClient.from('class_schedule')
+    .select('id,client_uid,subject_id,weekday,start_time,end_time,session_type',{count:'exact'})
+    .eq('user_id',userId).order('weekday').order('start_time').order('id'));
   if(!isCurrent())return;
   if(classError)throw classError;
   if(!isCurrent())return;
-  const {data:remoteTopics,error:topicError}=await cloudClient.from('study_topics')
-    .select('id,client_uid,subject_id,title,notes,progress')
-    .eq('user_id',userId).order('created_at',{ascending:false});
+  const {data:remoteTopics,error:topicError}=await msbSelectAllRows(()=>cloudClient.from('study_topics')
+    .select('id,client_uid,subject_id,title,notes,progress',{count:'exact'})
+    .eq('user_id',userId).order('created_at',{ascending:false}).order('id'));
   if(!isCurrent())return;
   if(topicError)throw topicError;
   if(!isCurrent())return;
@@ -1321,11 +1397,11 @@ async function cloudSyncAcademicData(userId){
   const academicSubjectNames=new Map((academicSubjects||[]).map(s=>[String(s.id),s.name||'']));
 
   const remoteClassList=(remoteClasses||[]).map(r=>({id:'cloud-'+r.id,cloudId:r.id,client_uid:r.client_uid,
-    name:academicSubjectNames.get(String(r.subject_id))||'Materia',day:r.weekday==null?'':msbNumberToWeekday(r.weekday),start:r.start_time||'',end:r.end_time||'',type:r.session_type||'Por confirmar'})).filter(c=>!isClassTombstoned(c,userId));
+    name:academicSubjectNames.get(String(r.subject_id))||'Materia',day:r.weekday==null?'':msbNumberToWeekday(r.weekday),start:r.start_time||'',end:r.end_time||'',type:r.session_type||'Por confirmar'})).map(c=>({...c,cloudKey:msbClassCloudKey(c)})).filter(c=>!isClassTombstoned(c,userId));
   const remoteTopicList=(remoteTopics||[]).map(r=>({id:'cloud-'+r.id,cloudId:r.id,client_uid:r.client_uid,
-    subject:academicSubjectNames.get(String(r.subject_id))||'',topic:r.title,outline:r.notes||'',files:0,progress:r.progress||0}));
-  const localClasses=readForUser('msb_classes',[],userId).filter(c=>!isClassTombstoned(c,userId));
-  const localTopics=readForUser('msb_topics',[],userId);
+    subject:academicSubjectNames.get(String(r.subject_id))||'',topic:r.title,outline:r.notes||'',files:0,progress:r.progress||0})).map(t=>({...t,cloudKey:msbTopicCloudKey(t)}));
+  const localClasses=readForUser('msb_classes',[],userId).filter(c=>!isClassTombstoned(c,userId)&&!remotelyDeletedClasses.has(c.client_uid));
+  const localTopics=readForUser('msb_topics',[],userId).filter(t=>!remotelyDeletedTopics.has(t.client_uid));
   // Same-UID local edits made during the network round trip must win locally.
   classes=msbMergeAcademicRecords(remoteClassList,localClasses,classSyncSnapshot);
   topics=msbMergeAcademicRecords(remoteTopicList,localTopics,topicSyncSnapshot);
@@ -1385,11 +1461,17 @@ async function cloudUploadTasks(userId, taskSnapshot) {
   const contextGeneration=msbAccountContextGeneration;
   const isCurrent=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;
   if (!userId || !isCurrent()) return;
+  // Tareas que otro dispositivo eliminó de la nube: no se recrean y se retiran aquí.
+  const remotelyDeleted = new Set();
   for (const t of taskSnapshot) {
     if (!isCurrent()) return;
     // Una eliminación pendiente siempre gana frente a una copia antigua del snapshot.
     if (isTaskTombstoned(t, userId)) continue;
     const uid = getTaskUid(t);
+    const cloudKey = msbTaskCloudKey(t);
+    const evidencePending = Boolean(t.evidence && !t.cloudAttachmentPath);
+    // Sin cambios respecto a lo que ya tiene la nube: no escribir (ni resolver materia).
+    if (t.cloudId && t.cloudKey === cloudKey && !evidencePending) continue;
     const subjectId = await ensureCloudSubject(userId, t.subject);
     if (!isCurrent()) return;
     if (isTaskTombstoned(t,userId)) continue;
@@ -1420,11 +1502,11 @@ async function cloudUploadTasks(userId, taskSnapshot) {
     }
     if (!isCurrent()) return;
     if (t.cloudId) {
-      const { error } = await cloudClient.from("tasks").update(row)
-        .eq("user_id", userId).eq("id", t.cloudId);
+      const stillInCloud = await msbUpdateSyncedRow("tasks", userId, "id", t.cloudId, row);
       if (!isCurrent()) return;
-      if (error) throw error;
+      if (!stillInCloud) { remotelyDeleted.add(uid); continue; }
       if (isTaskTombstoned(t,userId)) continue;
+      t.cloudKey = cloudKey;
     } else {
       const { data, error } = await cloudClient.from("tasks")
         .upsert(row, { onConflict: "user_id,client_uid" })
@@ -1433,6 +1515,7 @@ async function cloudUploadTasks(userId, taskSnapshot) {
       if (error) throw error;
       if (isTaskTombstoned(t,userId)) continue;
       t.cloudId = data.id;
+      t.cloudKey = cloudKey;
     }
     await cloudUploadTaskEvidence(userId,t);
     if (!isCurrent()) return;
@@ -1448,12 +1531,12 @@ async function cloudUploadTasks(userId, taskSnapshot) {
       if (!uploaded) return item;
       // Los campos locales más recientes ganan; solo recuperamos IDs remotos
       // creados durante esta sincronización si todavía no existen localmente.
-      return { ...uploaded, ...item, cloudId: item.cloudId || uploaded.cloudId };
-    }).filter(item => !isTaskTombstoned(item, userId));
+      return { ...uploaded, ...item, cloudId: item.cloudId || uploaded.cloudId, cloudKey: uploaded.cloudKey ?? item.cloudKey };
+    }).filter(item => !isTaskTombstoned(item, userId) && !remotelyDeleted.has(getTaskUid(item)));
     const latestUids = new Set(merged.map(getTaskUid));
     for (const uploaded of taskSnapshot) {
       const uid = getTaskUid(uploaded);
-      if (!latestUids.has(uid) && !isTaskTombstoned(uploaded, userId)) {
+      if (!latestUids.has(uid) && !remotelyDeleted.has(uid) && !isTaskTombstoned(uploaded, userId)) {
         merged.push(uploaded);
         latestUids.add(uid);
       }
@@ -1469,10 +1552,10 @@ async function cloudDownloadTasks(userId = cloudUser?.id, syncSnapshot = null) {
   if (!userId || !isCurrent()) return;
   // No hacer embed de subjects: existen varias FK entre tasks y subjects,
   // por lo que PostgREST no puede elegir una relación automáticamente.
-  const { data, error } = await cloudClient.from("tasks")
-    .select("id,client_uid,subject_id,title,description,task_type,due_at,status")
+  const { data, error } = await msbSelectAllRows(() => cloudClient.from("tasks")
+    .select("id,client_uid,subject_id,title,description,task_type,due_at,status", { count: "exact" })
     .eq("user_id", userId)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false }).order("id", { ascending: false }));
   if (!isCurrent()) return;
   if (error) throw error;
   // Resolver materias con una consulta independiente, siempre limitada al usuario.
@@ -1491,7 +1574,7 @@ async function cloudDownloadTasks(userId = cloudUser?.id, syncSnapshot = null) {
       type: r.task_type || "Tarea", done: r.status === "completada",
       evidenceName: "", evidence: null
     };
-  }).filter(t => !isTaskTombstoned(t, userId));
+  }).map(t => ({ ...t, cloudKey: msbTaskCloudKey(t) })).filter(t => !isTaskTombstoned(t, userId));
   // Si una tarea cambió mientras esta sincronización estaba en curso, conservar
   // su versión local y dejar que la siguiente vuelta suba ese cambio a la nube.
   const snapshotByUid = new Map((syncSnapshot || []).map(item => [getTaskUid(item), item]));
@@ -1511,8 +1594,11 @@ async function cloudDownloadTasks(userId = cloudUser?.id, syncSnapshot = null) {
   const currentLocal = readForUser("msb_tasks", [], userId);
   const remoteUids = new Set(remote.map(t => t.client_uid).filter(Boolean));
   const remoteIds = new Set(remote.map(t => String(t.cloudId)));
+  // Solo se conservan las tareas que nunca llegaron a la nube (pendientes de subir).
+  // Una tarea con cloudId que ya no está en la lista remota completa fue eliminada
+  // en otro dispositivo y no debe quedarse como copia fantasma.
   const localOnly = currentLocal.filter(t =>
-    !isTaskTombstoned(t, userId) && !remoteUids.has(t.client_uid) && !(t.cloudId && remoteIds.has(String(t.cloudId)))
+    !isTaskTombstoned(t, userId) && !remoteUids.has(t.client_uid) && !(t.cloudId && remoteIds.has(String(t.cloudId))) && !t.cloudId
   );
   if (!isCurrent()) return;
   applyingCloudChanges = true;
@@ -1574,22 +1660,32 @@ async function cloudSyncExtendedData(userId){
   }
   writeForUser('msb_quizzes',localQuizzes,userId);
   const quizSyncSnapshot=JSON.parse(JSON.stringify(localQuizzes));
+  const remotelyDeletedQuizzes=new Set();
   for(const q of localQuizzes){
     if(!isCurrent())return;
     const payload={questions:Array.isArray(q.questions)?q.questions:[],lastScore:q.lastScore??null,lastAttemptAt:q.lastAttemptAt||null};
-    const {error}=await cloudClient.from('msb_quizzes').upsert({user_id:userId,client_uid:q.client_uid,title:q.title||'Examen',subject:q.subject||null,payload,created_at:q.createdAt||new Date().toISOString(),updated_at:q.updatedAt||q.lastAttemptAt||q.createdAt||new Date().toISOString()},{onConflict:'user_id,client_uid'});
+    const quizRow={user_id:userId,client_uid:q.client_uid,title:q.title||'Examen',subject:q.subject||null,payload,created_at:q.createdAt||new Date().toISOString(),updated_at:q.updatedAt||q.lastAttemptAt||q.createdAt||new Date().toISOString()};
+    if(msbWasCloudSynced(q)&&q.cloudKey===msbQuizCloudKey(q))continue; // sin cambios: no reescribir
+    if(msbWasCloudSynced(q)){
+      // Ya estuvo en la nube: actualizar sin recrear (la eliminación en otro dispositivo gana).
+      const stillInCloud=await msbUpdateSyncedRow('msb_quizzes',userId,'client_uid',q.client_uid,quizRow);
+      if(!isCurrent())return;
+      if(!stillInCloud)remotelyDeletedQuizzes.add(q.client_uid);
+      continue;
+    }
+    const {error}=await cloudClient.from('msb_quizzes').upsert(quizRow,{onConflict:'user_id,client_uid'});
     if(!isCurrent())return;
     if(error)throw error;
   }
-  const {data:remoteQuizzes,error:quizError}=await cloudClient.from('msb_quizzes').select('client_uid,title,subject,payload,created_at,updated_at').eq('user_id',userId).order('created_at',{ascending:false});
+  const {data:remoteQuizzes,error:quizError}=await msbSelectAllRows(()=>cloudClient.from('msb_quizzes').select('client_uid,title,subject,payload,created_at,updated_at',{count:'exact'}).eq('user_id',userId).order('created_at',{ascending:false}).order('client_uid'));
   if(!isCurrent())return;
   if(quizError)throw quizError;
   if(!isCurrent())return;
   const latestQuizDeletes=readForUser('msb_quiz_deletions',[],userId);
   const latestDeletedQuizIds=new Set(latestQuizDeletes.map(d=>d.client_uid));
-  const quizRemote=(remoteQuizzes||[]).filter(r=>!latestDeletedQuizIds.has(r.client_uid)).map(r=>({id:r.client_uid,client_uid:r.client_uid,title:r.title,subject:r.subject||'',questions:Array.isArray(r.payload?.questions)?r.payload.questions:[],lastScore:r.payload?.lastScore??null,lastAttemptAt:r.payload?.lastAttemptAt||null,createdAt:r.created_at,updatedAt:r.updated_at}));
+  const quizRemote=(remoteQuizzes||[]).filter(r=>!latestDeletedQuizIds.has(r.client_uid)).map(r=>({id:r.client_uid,client_uid:r.client_uid,title:r.title,subject:r.subject||'',questions:Array.isArray(r.payload?.questions)?r.payload.questions:[],lastScore:r.payload?.lastScore??null,lastAttemptAt:r.payload?.lastAttemptAt||null,createdAt:r.created_at,updatedAt:r.updated_at,cloudSynced:true})).map(q=>({...q,cloudKey:msbQuizCloudKey(q)}));
   const currentLocalQuizzes=readForUser('msb_quizzes',[],userId);
-  const liveQuizzes=currentLocalQuizzes.filter(q=>!latestDeletedQuizIds.has(q.client_uid||q.id));
+  const liveQuizzes=currentLocalQuizzes.filter(q=>!latestDeletedQuizIds.has(q.client_uid||q.id)&&!remotelyDeletedQuizzes.has(q.client_uid||q.id));
   quizzes=msbMergeAcademicRecords(quizRemote,liveQuizzes,quizSyncSnapshot)
     .filter(q=>!latestDeletedQuizIds.has(q.client_uid||q.id));
   writeForUser('msb_quizzes',quizzes,userId);
@@ -1600,18 +1696,27 @@ async function cloudSyncExtendedData(userId){
   for(const item of localTranscripts)item.client_uid=item.client_uid||msbNewUid();
   writeForUser('msb_voice_transcripts',localTranscripts,userId);
   const transcriptSyncSnapshot=JSON.parse(JSON.stringify(localTranscripts));
+  const remotelyDeletedTranscripts=new Set();
   for(const item of localTranscripts){
     if(!isCurrent())return;
-    const {error}=await cloudClient.from('msb_voice_transcripts').upsert({user_id:userId,client_uid:item.client_uid,content:item.text||item.content||'',created_at:item.created_at||item.createdAt||new Date().toISOString()},{onConflict:'user_id,client_uid'});
+    const transcriptRow={user_id:userId,client_uid:item.client_uid,content:item.text||item.content||'',created_at:item.created_at||item.createdAt||new Date().toISOString()};
+    if(msbWasCloudSynced(item)&&item.cloudKey===msbTranscriptCloudKey(item))continue; // sin cambios
+    if(msbWasCloudSynced(item)){
+      const stillInCloud=await msbUpdateSyncedRow('msb_voice_transcripts',userId,'client_uid',item.client_uid,transcriptRow);
+      if(!isCurrent())return;
+      if(!stillInCloud)remotelyDeletedTranscripts.add(item.client_uid);
+      continue;
+    }
+    const {error}=await cloudClient.from('msb_voice_transcripts').upsert(transcriptRow,{onConflict:'user_id,client_uid'});
     if(!isCurrent())return;
     if(error)throw error;
   }
-  const {data:remoteTranscripts,error:transcriptError}=await cloudClient.from('msb_voice_transcripts').select('client_uid,content,created_at').eq('user_id',userId).order('created_at',{ascending:false});
+  const {data:remoteTranscripts,error:transcriptError}=await msbSelectAllRows(()=>cloudClient.from('msb_voice_transcripts').select('client_uid,content,created_at',{count:'exact'}).eq('user_id',userId).order('created_at',{ascending:false}).order('client_uid'));
   if(!isCurrent())return;
   if(transcriptError)throw transcriptError;
   if(!isCurrent())return;
-  const transcriptRemote=(remoteTranscripts||[]).map(r=>({client_uid:r.client_uid,text:r.content,created_at:r.created_at}));
-  const currentLocalTranscripts=readForUser('msb_voice_transcripts',[],userId);
+  const transcriptRemote=(remoteTranscripts||[]).map(r=>({client_uid:r.client_uid,text:r.content,created_at:r.created_at,cloudSynced:true})).map(v=>({...v,cloudKey:msbTranscriptCloudKey(v)}));
+  const currentLocalTranscripts=readForUser('msb_voice_transcripts',[],userId).filter(item=>!remotelyDeletedTranscripts.has(item.client_uid));
   const mergedTranscripts=msbMergeAcademicRecords(transcriptRemote,currentLocalTranscripts,transcriptSyncSnapshot).slice(0,50);
   writeForUser('msb_voice_transcripts',mergedTranscripts,userId);
 
@@ -1621,6 +1726,7 @@ async function cloudSyncExtendedData(userId){
   for(const doc of localDocs)doc.client_uid=doc.client_uid||doc.id||msbNewUid();
   writeForUser('msb_file_library',localDocs,userId);
   const librarySyncSnapshot=JSON.parse(JSON.stringify(localDocs));
+  const remotelyDeletedDocs=new Set();
   for(const doc of localDocs){
     if(!isCurrent())return;
     const local=await getMSBOriginal(doc.id).catch(()=>null);
@@ -1640,20 +1746,33 @@ async function cloudSyncExtendedData(userId){
     }
     if(doc.storage_path){
       const row={user_id:userId,client_uid:doc.client_uid,file_name:doc.name||'Archivo',storage_path:doc.storage_path,mime_type:doc.type||null,size_bytes:Number(doc.size||0),destination:['library','tasks','study','agenda'].includes(doc.destination)?doc.destination:'library',title:doc.title||doc.name||null,subject:doc.subject||null};
+      if(msbWasCloudSynced(doc)&&doc.cloudKey===msbDocCloudKey(doc))continue; // sin cambios
+      if(msbWasCloudSynced(doc)){
+        // Otro dispositivo pudo quitar este archivo de la Biblioteca: no recrearlo.
+        const stillInCloud=await msbUpdateSyncedRow('msb_files',userId,'client_uid',doc.client_uid,row);
+        if(!isCurrent())return;
+        if(!stillInCloud)remotelyDeletedDocs.add(doc.client_uid);
+        continue;
+      }
       const {error}=await cloudClient.from('msb_files').upsert(row,{onConflict:'user_id,client_uid'});
       if(!isCurrent())return;
       if(error)throw error;
     }
   }
 
-  const {data:remoteDocs,error:docsError}=await cloudClient.from('msb_files').select('client_uid,file_name,storage_path,mime_type,size_bytes,destination,title,subject,created_at').eq('user_id',userId).order('created_at',{ascending:false});
+  const {data:remoteDocs,error:docsError}=await msbSelectAllRows(()=>cloudClient.from('msb_files').select('client_uid,file_name,storage_path,mime_type,size_bytes,destination,title,subject,created_at',{count:'exact'}).eq('user_id',userId).order('created_at',{ascending:false}).order('client_uid'));
   if(!isCurrent())return;
   if(docsError)throw docsError;
   if(!isCurrent())return;
   const currentFileDeletes=readForUser('msb_file_deletions',[],userId);
   const deletedFileIds=new Set(currentFileDeletes.map(d=>d.client_uid));
   const currentLocalDocs=readForUser('msb_file_library',[],userId);
-  const mergedDocs=currentLocalDocs.filter(d=>!deletedFileIds.has(d.client_uid||d.id));
+  const remoteDocUids=new Set((remoteDocs||[]).map(row=>String(row.client_uid)));
+  // Un archivo que ya estuvo en la nube y ya no figura en la lista remota completa
+  // fue quitado en otro dispositivo; se retira aquí junto con su copia local en caché.
+  const isRemovedElsewhere=d=>remotelyDeletedDocs.has(d.client_uid||d.id)||(msbWasCloudSynced(d)&&!remoteDocUids.has(String(d.client_uid||d.id)));
+  const removedElsewhere=currentLocalDocs.filter(isRemovedElsewhere);
+  const mergedDocs=currentLocalDocs.filter(d=>!deletedFileIds.has(d.client_uid||d.id)&&!isRemovedElsewhere(d));
   for(const row of (remoteDocs||[])){
     if(deletedFileIds.has(row.client_uid))continue;
     let doc=mergedDocs.find(d=>(d.client_uid||d.id)===row.client_uid);
@@ -1661,6 +1780,8 @@ async function cloudSyncExtendedData(userId){
       doc={id:row.client_uid,client_uid:row.client_uid,name:row.file_name,type:row.mime_type||'',size:Number(row.size_bytes||0),kind:(row.file_name||'Archivo').split('.').pop().toUpperCase(),destination:row.destination||'library',destinationLabel:({library:'Biblioteca',tasks:'Pendientes',study:'Estudio',agenda:'Agenda'})[row.destination]||'Biblioteca',createdAt:row.created_at,subject:row.subject||'',title:row.title||'',owner:userId,storage_path:row.storage_path};
       mergedDocs.push(doc);
     }else{doc.storage_path=row.storage_path;doc.owner=userId;}
+    doc.cloudSynced=true;
+    doc.cloudKey=msbDocCloudKey({name:row.file_name,storage_path:row.storage_path,type:row.mime_type,size:row.size_bytes,destination:row.destination,title:row.title,subject:row.subject});
     const cached=await getMSBOriginal(doc.id).catch(()=>null);
     if(!isCurrent())return;
     // Nunca sobrescribir un original local cuyo propietario no coincida.
@@ -1702,9 +1823,15 @@ async function cloudSyncExtendedData(userId){
   const remoteByUid=new Map((remoteDocs||[]).map(row=>[String(row.client_uid),row]));
   for(const doc of finalDocs){
     const remote=remoteByUid.get(String(doc.client_uid||doc.id||''));
-    if(remote){doc.storage_path=remote.storage_path;doc.owner=userId;}
+    if(remote){doc.storage_path=remote.storage_path;doc.owner=userId;doc.cloudSynced=true;}
   }
-  writeForUser('msb_file_library',finalDocs.filter(doc=>!latestDeletedIds.has(doc.client_uid||doc.id)),userId);
+  writeForUser('msb_file_library',finalDocs.filter(doc=>!latestDeletedIds.has(doc.client_uid||doc.id)&&!isRemovedElsewhere(doc)),userId);
+  // Liberar la copia local del original de los archivos quitados en otro dispositivo.
+  for(const doc of removedElsewhere){
+    const cached=await getMSBOriginal(doc.id).catch(()=>null);
+    if(!isCurrent())return;
+    if(cached?.owner===userId)await deleteMSBOriginal(doc.id).catch(()=>{});
+  }
   renderMSBLibrary();
 }
 
@@ -1855,11 +1982,7 @@ function setupTaskRealtime() {
   if (!cloudUser || !cloudClient) return;
   const subscribedUserId = cloudUser.id;
   const generation = ++taskRealtimeGeneration;
-  if (taskRealtimeChannel) {
-    const previousChannel = taskRealtimeChannel;
-    taskRealtimeChannel = null;
-    cloudClient.removeChannel(previousChannel);
-  }
+  void msbRemoveRealtimeChannels();
   const onTaskChange = () => {
     if (cloudUser?.id === subscribedUserId && generation === taskRealtimeGeneration) scheduleCloudTaskRefresh(250);
   };
@@ -1883,6 +2006,23 @@ function setupTaskRealtime() {
         console.warn("MSB Realtime subscription:", status, err || "");
       }
     });
+  // Aviso privado por cuenta (Broadcast + Realtime Authorization). A diferencia de
+  // Postgres Changes, también llega cuando otro dispositivo ELIMINA un registro.
+  // Solo trae tabla y operación; los datos se leen después con RLS. Si el servidor
+  // aún no lo admite, el canal anterior y la sincronización periódica siguen activos.
+  const subscribeAccountChanges = () => {
+    if (generation !== taskRealtimeGeneration || cloudUser?.id !== subscribedUserId) return;
+    accountChangeChannel = cloudClient.channel("msb-user:" + subscribedUserId, { config: { private: true } })
+      .on("broadcast", { event: "change" }, message => {
+        if (message?.payload?.table === "tasks") onTaskChange();
+        else onOtherDataChange();
+      })
+      .subscribe((status, err) => {
+        if (generation !== taskRealtimeGeneration || cloudUser?.id !== subscribedUserId) return;
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") console.warn("MSB aviso privado de cambios:", status, err || "");
+      });
+  };
+  Promise.resolve(cloudClient.realtime?.setAuth?.()).catch(() => {}).finally(subscribeAccountChanges);
 }
 const $=id=>document.getElementById(id);
 const localStorageKey = (key) => localStorageKeyForUser(key, cloudUser?.id);
@@ -2605,10 +2745,7 @@ document.getElementById("cloudSignOut").onclick = async () => {
   cloudTaskRefreshTimer = null;
   cloudTaskRefreshQueued = false;
   cloudSyncQueued = false;
-  if(taskRealtimeChannel){
-    await cloudClient.removeChannel(taskRealtimeChannel);
-    taskRealtimeChannel=null;
-  }
+  await msbRemoveRealtimeChannels();
   const { error } = await cloudClient.auth.signOut();
   if(error){
     cloudMessage("No se pudo cerrar la sesión: " + error.message);
@@ -3376,6 +3513,13 @@ function msbBackupRecordKey(record) {
  if(!record||typeof record!=="object")return "";
  return String(record.client_uid||record.id||record.cloudId||record.storage_path||JSON.stringify(record));
 }
+// Un registro restaurado desde respaldo debe volver a crearse en la nube si falta.
+// Sin esto, su cloudId antiguo lo haría parecer "eliminado en otro dispositivo".
+function msbDetachBackupRecordFromCloud(record) {
+ if(!record||typeof record!=="object"||Array.isArray(record))return record;
+ const {cloudId,cloudSynced,cloudAttachmentPath,cloudKey,...rest}=record;
+ return rest;
+}
 function msbMergeBackupRecords(current, imported) {
  const merged=Array.isArray(current)?current.slice():[];
  const seen=new Set(merged.map(msbBackupRecordKey).filter(Boolean));
@@ -3482,7 +3626,7 @@ $("msbBackupFile")?.addEventListener("change",async event=>{
   const restored={};let addedCount=0;
   for(const key of accountScopedKeys){
    const current=readForUser(key,[],userId);
-   restored[key]=msbMergeBackupRecords(current,validation.data[key]);
+   restored[key]=msbMergeBackupRecords(current,validation.data[key].map(msbDetachBackupRecordFromCloud));
    addedCount+=restored[key].length-current.length;
   }
   if(!sameAccount())throw new Error("La sesión cambió. Inicia sesión nuevamente y repite la restauración.");

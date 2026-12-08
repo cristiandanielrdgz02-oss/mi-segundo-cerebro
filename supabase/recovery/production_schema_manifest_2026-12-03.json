@@ -805,6 +805,46 @@
         "rls_enabled_tables": 17,
         "remote_migrations": 16
       }
+    },
+    {
+      "version": "20261208000634",
+      "name": "msb_private_account_change_broadcast",
+      "file": "20261208000634_msb_private_account_change_broadcast.sql",
+      "applied_at": "2026-12-08",
+      "changes_inventory_counts": true,
+      "inventory_delta": {
+        "functions": 1,
+        "public_triggers": 7,
+        "realtime_message_policies": 1,
+        "public_tables": 0,
+        "policies": 0
+      },
+      "effect": "Aviso privado por cuenta (realtime.send al tema msb-user:<uuid>) en INSERT/UPDATE/DELETE de 7 tablas; política SELECT en realtime.messages limitada al tema propio; sin política INSERT para clientes",
+      "verified_live": {
+        "public_tables": 17,
+        "policies": 21,
+        "functions": 8,
+        "public_triggers": 10,
+        "realtime_message_policies": 1,
+        "broadcast_trigger_tables": [
+          "class_schedule",
+          "msb_files",
+          "msb_quizzes",
+          "msb_voice_transcripts",
+          "study_topics",
+          "tasks",
+          "voice_recordings"
+        ],
+        "function_security_definer": true,
+        "function_search_path": "",
+        "execute_granted_to_anon_or_authenticated": false,
+        "rolled_back_update_emits_one_private_message": true,
+        "message_payload_keys": [
+          "op",
+          "table"
+        ],
+        "remote_migrations": 17
+      }
     }
   ],
   "realtime_publication_tables": [

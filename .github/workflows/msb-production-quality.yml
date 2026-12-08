@@ -16,6 +16,10 @@ jobs:
         run: node --check sw.js
       - name: Check inline application JavaScript syntax
         run: node test_msb_inline_syntax.mjs
+      - name: Check isolated two-browser E2E script syntax
+        run: |
+          node --check scripts/e2e_msb_two_browser_contexts.mjs
+          node --check scripts/e2e_msb_real_app_sync.mjs
       - name: Check production PWA update contract
         run: node test_msb_pwa_update.mjs
       - name: Check MSB stability safeguards
@@ -36,6 +40,8 @@ jobs:
         run: node test_msb_realtime_runtime.mjs
       - name: Check Realtime refresh never overwrites pending local edits
         run: node test_msb_realtime_pending_edits.mjs
+      - name: Check deletions on one device never reappear on another
+        run: node test_msb_cross_device_deletions.mjs
       - name: Check public build publishes only app files
         run: node test_msb_public_build.mjs
       - name: Check deletion queue tombstone retention

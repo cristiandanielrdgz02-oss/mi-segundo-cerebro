@@ -624,3 +624,112 @@ Autorización del propietario: “tienes mi permiso para cualquier cambio actual
 - **Cambio en Cloudflare:** Pages `build_command = bash scripts/build_public.sh`, `destination_dir = dist`. Worker Builds: mismo comando de build en producción, en la configuración base de vistas previas y en las 50 vistas previas existentes; los comandos de despliegue no cambian.
 - **Verificación:** vista previa de Pages `a7839b00` desplegada desde `dist` (13 assets; las vistas previas de Pages están protegidas por Cloudflare Access). Vista previa del Worker (build `0dfe5e54`) **SUCCESS** por primera vez; por HTTP real sirve la app (`MSB · Mi Segundo Cerebro 7.3.7`) y `/docs/MSB_EXECUTION_ROADMAP.md` responde `Not found`.
 - **Pendiente:** fusionar en `main` (la configuración nueva de producción requiere el script) y repetir la comprobación HTTP sobre el dominio de producción.
+
+### Validación E2E de dos contextos Chromium y corrección de CI — 2026-12-07
+
+- Corregido el job `auth-api-restore-test`: cada job de GitHub Actions es una máquina independiente; Playwright/Chromium no quedaban instalados en Auth al estar instalados únicamente en Storage. La dependencia se incorporó al job correcto.
+- El primer reintento encontró además que el stack local Supabase Auth no arrancaba con el conjunto de servicios predeterminado. Se redujeron servicios no necesarios para Auth y se añadieron diagnósticos de arranque sanitizados. Chromium se instala después de validar GoTrue, para no competir por recursos durante el arranque.
+- Commit validado: `93b784c1c44a2df6f6b6dd7fdb378502a0951985`, PR #37.
+- Restore run 47854117181: **SUCCESS, 3/3 jobs**:
+  - PostgreSQL restore: SUCCESS.
+  - Storage API restore: SUCCESS.
+  - Auth API restore: SUCCESS; 10 usuarios y 10 identidades importados en Supabase local desechable; GoTrue saludable y conteo admin coincidente.
+  - Catálogo MSB: 17 tablas, 70 constraints, 27 FKs validadas, 21 políticas y RLS 17/17.
+  - Prueba Chromium de dos contextos independientes: **PASS**. Dos usuarios sintéticos autenticados por separado; persistencia de sesión/datos tras reload; aislamiento de lectura entre cuentas; rechazo de escritura con owner falsificado; cierre de sesión en A no afecta sesión B.
+- Calidad run 47854117250: **SUCCESS, 2/2 jobs** (`pwa-update-checks` y `schema-restore-smoke`).
+- Toda la prueba usa un Supabase local desechable y cuentas sintéticas. No se modificó producción.
+- Los dos objetos Storage históricos sin referencia permanecen preservados. Decisión operativa: conservarlos sin alterar ni exponer rutas hasta disponer de evidencia de procedencia o una política de retención aprobada; los logs históricos consultados no permiten atribuirlos.
+- **Límite restante:** la prueba Chromium no es una prueba del flujo completo de sincronización de la aplicación MSB entre dos dispositivos físicos ni cubre conflictos/tombstones bajo desconexión real. Se necesita una validación final de la app desplegada con dos cuentas/dispositivos controlados y continuidad de sincronización.
+- La puntuación de etapa 1 se mantiene en **8.5/10 provisional** hasta cerrar esa validación de aplicación real y documentar el resultado. No se ha fusionado PR #37 ni desplegado a producción.
+
+## Eliminaciones entre dispositivos que reaparecían — corrección (2026-12-07)
+
+**Etapa 1 · criterio "eliminaciones que no reaparecen".** Diagnóstico sobre el código de `main` (7edc0c6), confirmado con una prueba que falla contra esa versión:
+
+- **Resurrección en la nube:** `cloudSyncAcademicData` y `cloudSyncExtendedData` hacían `upsert` de *todos* los registros locales (horarios, temarios, exámenes, transcripciones, metadatos de Biblioteca). Si el dispositivo A eliminaba un registro, el dispositivo B lo volvía a crear en la nube en su siguiente sincronización y A lo recibía de nuevo.
+- **Copias fantasma locales:** `cloudDownloadTasks` y `msbMergeAcademicRecords` conservaban localmente cualquier registro ausente de la nube, incluso los que ya habían estado en ella (tareas con `cloudId`), por lo que la eliminación hecha en otro dispositivo nunca desaparecía en éste.
+- **Lecturas sin paginar:** las descargas no paginaban; con más filas que el límite de PostgREST se habría trabajado con listas truncadas.
+
+**Corrección (semántica documentada: la eliminación gana):**
+
+- Un registro "ya sincronizado" (`cloudId` o `cloudSynced:true`, marcado solo cuando la nube lo confirma) se **actualiza** (`UPDATE … RETURNING`) en lugar de `upsert`. 0 filas actualizadas = otro dispositivo lo eliminó → se retira localmente y no se recrea, aunque tuviera una edición local pendiente.
+- Los registros que nunca llegaron a la nube (creados sin conexión) se siguen subiendo con `upsert`.
+- Al fusionar, un registro ya sincronizado que no aparece en la lista remota **completa** se retira. En Biblioteca también se libera su original en caché local (solo si su propietario es la cuenta actual).
+- `msbSelectAllRows` lee por páginas con `count:'exact'` y avanza por filas recibidas. Si la lista llega incompleta lanza un error y no se elimina nada localmente.
+- Restaurar un respaldo quita `cloudId`/`cloudSynced`/`cloudAttachmentPath` de los registros importados (`msbDetachBackupRecordFromCloud`), de modo que lo restaurado se vuelve a crear en la nube en vez de confundirse con una eliminación remota.
+- Verificado en producción (solo lectura): las seis tablas tienen política RLS `FOR ALL` del propietario, por lo que `UPDATE … RETURNING` devuelve la fila y "0 filas" significa realmente "eliminada".
+- **Transición:** exámenes, transcripciones y archivos locales sin marca `cloudSynced` (datos anteriores a esta versión) usan `upsert` una última vez y quedan marcados en esa misma sincronización. Las tareas, horarios y temarios ya usaban `cloudId`, así que quedan protegidos de inmediato.
+
+**Pruebas:**
+
+- Automatizadas: nueva `test_msb_cross_device_deletions.mjs`, añadida a CI. Ejecuta el código real de sincronización en dos contextos aislados que comparten una nube simulada en memoria con un límite de 3 filas por respuesta. Cubre:
+  - paginación;
+  - eliminación en A con edición pendiente en B para los seis módulos;
+  - creación sin conexión que sí se sube;
+  - convergencia de A;
+  - restauración de respaldo que recrea;
+  - una lista truncada que no borra nada.
+- Mutación: la misma prueba **falla** contra `index.html` de `main` ("B no debe recrear el horario eliminado en A"). Esta prueba además destapó un fallo en la primera versión de la paginación (saltaba filas si el servidor limitaba a menos de 1000), ya corregido.
+- Se actualizaron sin debilitar `test_msb_sync_merge.mjs`, `test_msb_realtime_pending_edits.mjs` y `test_msb7_static.mjs`. Suite local completa en verde.
+- Simuladas/real: sin pruebas en dispositivo real todavía.
+
+**Pendiente:** E2E con la app real en dos contextos Chromium contra Supabase local (Realtime, desconexión/reconexión, eliminación, cambio de cuenta) y la prueba del propietario en dos dispositivos. Las eliminaciones remotas siguen llegando en la siguiente sincronización completa, no en vivo: Realtime no filtra DELETE por usuario y se descartó escuchar eliminaciones sin filtro por privacidad.
+
+**Etapa 1: 8.5/10 provisional (sin cambio)** hasta disponer de la evidencia E2E y de dispositivo real.
+
+## Validación de la aplicación real en dos navegadores, bucle de sincronización y avisos privados (2026-12-07)
+
+**Tipo de prueba: automatizada con la APLICACIÓN REAL** (`dist/index.html` publicado, Chromium/Playwright) contra un **Supabase local y desechable** (Auth, PostgREST, Realtime, Storage).
+- El Supabase local se construye con el esquema `public` del respaldo cifrado (solo `schema.sql`; el resto del respaldo se borra antes de arrancar: **ningún usuario ni dato real**), más las migraciones del repositorio y un fixture idempotente de publicación Realtime/Storage.
+- La URL y la clave se reemplazan una sola vez. Todo host externo se bloquea y se registra; la prueba falla si se intenta contactar `*.supabase.co`.
+- Script: `scripts/e2e_msb_real_app_sync.mjs`. Job de CI: `app-real-sync-e2e` en `msb-recovery-restore-test.yml`.
+- **No es una prueba en dispositivos físicos**; esa sigue pendiente del propietario.
+
+**Escenarios (14/14 PASS en el commit 23dbe45, run 47925…/job 146999409880):**
+1. Inicio de sesión real en dos dispositivos de la misma cuenta.
+2. Alta → otro dispositivo en vivo: 1,6 s.
+3. Edición → 0,9 s.
+4. Horario → 1,4 s.
+5. Sin conexión: tareas creadas y editadas sin red, con cambios simultáneos en el otro dispositivo; al reconectar no se pierde nada (subida en 0,6 s; convergencia en 0,8 s).
+6. Eliminación en A mientras B está sin conexión y con una edición pendiente de ese registro: **no reaparece** ni en la nube ni en B (tareas y horarios).
+7. Eliminación con ambos en línea: 0,9 s.
+8. **Eliminación del último horario: 1,6 s** (requiere el aviso privado; antes solo llegaba con la sincronización periódica de 30 s).
+9. Segunda cuenta independiente:
+   - Bob no ve datos de Alice.
+   - RLS rechaza leer, insertar en nombre de otro, actualizar y borrar filas ajenas desde el cliente de la app.
+   - **Bob no puede suscribirse al tema privado de Alice** (rechazado y 0 mensajes recibidos).
+10. Cambio de cuenta en el mismo navegador sin mezclar ni subir datos ajenos.
+11. Persistencia tras recargar.
+12. **0 escrituras en 20 s de reposo** en cada dispositivo.
+13. Ninguna petición hacia producción (solo se bloquearon tesseract y la telemetría del Worker).
+
+**Defectos encontrados con esta prueba y corregidos:**
+- **Bucle de sincronización por reescritura total.** Cada sincronización completa reescribía TODAS las filas (tareas, horarios, temarios, exámenes, transcripciones, Biblioteca) y resolvía la materia de cada una, aunque nada hubiera cambiado. En producción, a las 15:00 UTC se registraron 470 PATCH de `tasks` y 554 lecturas de `subjects` en una hora.
+  - Con Realtime activo en esas tablas, cada reescritura generaba eventos (también para el propio dispositivo) que disparaban otra sincronización.
+  - Evidencia: con el código anterior y los avisos activos, el dispositivo 2 nunca quedó en reposo (job 146998352989).
+  - Corrección: huella `cloudKey` del contenido confirmado en la nube; lo que no cambió no se escribe. Prueba unitaria: una sincronización sin cambios hace 0 escrituras; una edición, exactamente 1; recibir una edición, 0. Falla contra el código anterior.
+  - **Riesgo actual en producción:** el cliente desplegado sigue reescribiendo todas las filas en cada sincronización. Fusionar #40 lo elimina.
+- **Eliminaciones que no llegaban en vivo.** Postgres Changes no filtra DELETE ni les aplica RLS (documentación oficial de Supabase).
+  - Corrección: migración `20261208000634_msb_private_account_change_broadcast.sql` (aplicada el 2026-12-08, ver abajo).
+    - Un trigger envía `{table, op}` (sin datos ni identificadores) con `realtime.send` al tema privado `msb-user:<uuid>`.
+    - Una política SELECT en `realtime.messages` limita cada usuario a su propio tema; no hay política de publicación desde el cliente.
+    - Un fallo del aviso nunca revierte la escritura.
+  - El cliente se suscribe además a ese canal privado. Es compatible hacia atrás: si el servidor lo rechaza, siguen el canal anterior y la sincronización periódica.
+  - El manifiesto la registra como `pending_production_migrations` con su delta de inventario (+1 función, +7 triggers, +1 política de realtime). Tras aplicarla hará falta una instantánea nueva.
+- **CI:** las listas `--exclude` usaban nombres que Supabase CLI 3.5 ignora en silencio (`mail`, `pooler`, `functions`), por lo que arrancaban mailpit, supavisor y edge-runtime. Eso provocó límites de descarga del registro y una colisión de puertos en `auth-api-restore-test`. Corregido; la prueba valida cada nombre.
+
+**Estado de la Etapa 1: 8.8/10 (sube desde 8.5, con evidencia de la app real).** Para cerrar ≥ 9/10 falta:
+1. Aplicar la migración de avisos privados en producción y verificarla (requiere autorización).
+2. Fusionar #40 con todos los checks en verde.
+3. Prueba del propietario en dos dispositivos físicos (misma cuenta) y con una segunda cuenta.
+
+### Migración de avisos privados aplicada en producción (2026-12-08, autorizada por el propietario)
+- Aplicada vía Supabase MCP. Versión remota `20261208000634`; el archivo del repositorio se renombró para que coincida exactamente con el historial remoto.
+- Estado previo comprobado: 7 funciones, 3 triggers, 0 políticas de realtime.
+- **Verificación en vivo (solo lectura):**
+  - 8 funciones y 10 triggers públicos (los 7 nuevos activos en las 7 tablas sincronizadas).
+  - Función `SECURITY DEFINER` con `search_path=''` y sin EXECUTE para `anon` ni `authenticated`.
+  - Una sola política `SELECT` para `authenticated` en `realtime.messages`, limitada a `msb-user:<auth.uid()>`.
+  - Sin hallazgos nuevos del asesor de seguridad (siguen solo los pendientes de la Etapa 2).
+- **Prueba funcional en producción dentro de una transacción revertida:** una actualización sin cambios de una tarea generó exactamente 1 mensaje privado en el tema `msb-user:` con solo `{table, op}`. Todo se revirtió (ningún dato modificado).
+- Manifiesto: la migración pasa a `post_snapshot_migrations` con `inventory_delta` y `verified_live`. La prueba del manifiesto exige ahora que lo verificado en vivo sea igual a la instantánea más los deltas acumulados, y que el historial remoto cuadre (comprobado con mutación: un recuento incorrecto de triggers falla).

@@ -56,13 +56,37 @@ assert.ok(snapshot.includes("CREATE EVENT TRIGGER ensure_rls ON ddl_command_end"
 assert.ok(snapshot.includes("REVIEW ONLY: do not run against production"));
 // Migraciones posteriores a la instantánea: todo archivo local debe estar registrado.
 const post=manifest.post_snapshot_migrations||[];
+// Migraciones revisadas en el repositorio que aún NO se aplicaron en producción:
+// deben declarar su estado y el cambio de inventario que exigirá una instantánea nueva.
+const pending=manifest.pending_production_migrations||[];
+for(const m of pending){
+  assert.match(m.version,/^\d{14}$/);
+  assert.equal(m.file,m.version+"_"+m.name+".sql");
+  assert.equal(m.status,"pending_review_not_applied","Una migración pendiente no puede figurar como aplicada");
+  assert.ok(m.inventory_delta&&typeof m.inventory_delta==="object","Debe declarar su cambio de inventario");
+  assert.ok(!post.some(x=>x.version===m.version),"No puede estar pendiente y aplicada a la vez");
+}
 const localMigrations=fs.readdirSync(new URL("./supabase/migrations/",import.meta.url)).filter(f=>f.endsWith(".sql")).sort();
-assert.deepEqual(localMigrations,[...manifest.repository_migrations,...post.map(x=>x.file)].sort(),"Cada migración local debe figurar en el manifiesto");
+assert.deepEqual(localMigrations,[...manifest.repository_migrations,...post.map(x=>x.file),...pending.map(x=>x.file)].sort(),"Cada migración local debe figurar en el manifiesto");
 for(const m of post){
   assert.match(m.version,/^\d{14}$/);
   assert.equal(m.file,m.version+"_"+m.name+".sql");
-  assert.equal(m.changes_inventory_counts,false,"Una migración que cambie el inventario exige una instantánea nueva");
+  if(m.changes_inventory_counts===false)continue;
+  // Una migración aplicada que cambie el inventario debe declarar su delta y la
+  // verificación en vivo debe coincidir con instantánea + deltas acumulados.
+  assert.equal(m.changes_inventory_counts,true);
+  assert.ok(m.inventory_delta&&typeof m.inventory_delta==="object","Debe declarar su cambio de inventario");
+  assert.ok(m.verified_live&&typeof m.verified_live==="object","Debe registrar la verificación en vivo");
+  const upTo=post.slice(0,post.indexOf(m)+1).filter(x=>x.inventory_delta);
+  const expected=key=>(manifest.inventory[key]??0)+upTo.reduce((n,x)=>n+(x.inventory_delta[key]??0),0);
+  assert.equal(m.verified_live.functions,expected("functions"),"Funciones en vivo = instantánea + deltas");
+  assert.equal(m.verified_live.public_triggers,(manifest.inventory.triggers)+upTo.reduce((n,x)=>n+(x.inventory_delta.public_triggers??0),0),"Triggers en vivo = instantánea + deltas");
+  assert.equal(m.verified_live.public_tables,expected("public_tables"));
+  assert.equal(m.verified_live.policies,expected("policies"));
 }
+assert.ok(!("pending_production_migrations" in manifest)||Array.isArray(manifest.pending_production_migrations));
+// Historial remoto verificado en vivo: instantánea (15) + una por migración aplicada después.
+post.forEach((m,i)=>assert.equal(m.verified_live.remote_migrations,manifest.remote_migrations.length+i+1,"Historial remoto de "+m.version));
 // Toda tabla que index.html escucha por Realtime debe pertenecer a la publicación;
 // si falta una, el servidor rechaza la suscripción del canal completo.
 const html=fs.readFileSync(new URL("./index.html",import.meta.url),"utf8");
