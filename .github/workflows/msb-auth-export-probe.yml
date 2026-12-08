@@ -26,11 +26,11 @@ jobs:
 
       - name: Validate read-only export secret
         env:
-          SUPABASE_DB_URL: ${{ secrets.MSB_BACKUP_DB_URL }}
+          HAS_SUPABASE_DB_URL: ${{ secrets.MSB_BACKUP_DB_URL != '' }}
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -z "${SUPABASE_DB_URL:-}" ]]; then
+          if [[ "${HAS_SUPABASE_DB_URL:-false}" != "true" ]]; then
             echo "::error::MSB_BACKUP_DB_URL is missing."
             exit 1
           fi
