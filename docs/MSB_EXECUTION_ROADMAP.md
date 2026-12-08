@@ -733,3 +733,12 @@ Autorización del propietario: “tienes mi permiso para cualquier cambio actual
   - Sin hallazgos nuevos del asesor de seguridad (siguen solo los pendientes de la Etapa 2).
 - **Prueba funcional en producción dentro de una transacción revertida:** una actualización sin cambios de una tarea generó exactamente 1 mensaje privado en el tema `msb-user:` con solo `{table, op}`. Todo se revirtió (ningún dato modificado).
 - Manifiesto: la migración pasa a `post_snapshot_migrations` con `inventory_delta` y `verified_live`. La prueba del manifiesto exige ahora que lo verificado en vivo sea igual a la instantánea más los deltas acumulados, y que el historial remoto cuadre (comprobado con mutación: un recuento incorrecto de triggers falla).
+
+### PR #40 fusionado y desplegado (2026-12-08, autorizado por el propietario)
+- Fusionado (squash) como `f824e3e`, fijado al commit `c6f7f58` con todos los checks en verde.
+- Checks en `main`, todos en verde: restore-test, schema-restore-smoke, auth-api-restore-test, storage-api-restore-test, app-real-sync-e2e, pwa-update-checks, MSB production quality, Cloudflare Pages, Workers Builds, Supabase Preview.
+- Producción comprobada: `mi-segundo-cerebro-2e2.pages.dev` y `mi-segundo-cerebro.cristiandanielrdgz02.workers.dev` sirven el cliente nuevo (canal privado `msb-user:` y huellas `cloudKey`).
+- **Etapa 1: 9.0/10.** Integridad de eliminaciones, bucle de sincronización, avisos privados y aislamiento entre cuentas quedan demostrados con pruebas automatizadas sobre la app real y verificados en producción.
+- **Pendiente para subir de 9.0:**
+  - Prueba del propietario en dos dispositivos físicos (aún no hay evidencia en dispositivos reales).
+  - Confirmar en los registros de producción que desaparecen las ráfagas de PATCH una vez que los clientes cargan la versión nueva.
