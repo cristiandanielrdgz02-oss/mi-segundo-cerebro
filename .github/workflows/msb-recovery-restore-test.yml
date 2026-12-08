@@ -323,7 +323,7 @@ jobs:
               --output "$decrypted" --decrypt "$encrypted_file"
           tar -xzf "$decrypted" -C "$RUNNER_TEMP/msb-storage-api-restore"
           backup="$RUNNER_TEMP/msb-storage-api-restore/$BACKUP_ROOT"
-          (cd "$backup" && sha256sum --check SHA256SUMS)
+          (cd "$backup" && sha256sum --check --quiet SHA256SUMS)
           python3 scripts/verify_msb_storage_manifest.py "$backup"
           python3 scripts/restore_msb_storage_test.py \
             "$backup" "$RUNNER_TEMP/msb-storage-api-restore/mirror"
@@ -415,7 +415,7 @@ jobs:
               --output "$decrypted" --decrypt "$encrypted_file"
           tar -xzf "$decrypted" -C "$RUNNER_TEMP/msb-auth-api-restore"
           backup="$RUNNER_TEMP/msb-auth-api-restore/$BACKUP_ROOT"
-          (cd "$backup" && sha256sum --check SHA256SUMS)
+          (cd "$backup" && sha256sum --check --quiet SHA256SUMS)
           test -s "$backup/database/auth-data.sql"
           python3 scripts/inspect_msb_auth_dump.py < "$backup/database/auth-data.sql"
           unset MSB_BACKUP_PASSPHRASE
