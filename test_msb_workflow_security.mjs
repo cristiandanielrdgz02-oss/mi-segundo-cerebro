@@ -4,9 +4,12 @@ import assert from "node:assert/strict";
 const paths = [
   ".github/workflows/msb-encrypted-recovery-backup.yml",
   ".github/workflows/msb-recovery-restore-test.yml",
+  ".github/workflows/msb-auth-export-probe.yml",
+  ".github/workflows/msb-production-quality.yml",
 ];
 const pins = new Map([
   ["actions/checkout", "11d5960a326750d5838078e36cf38b85af677262"],
+  ["actions/setup-node", "49933ea5288caeca8642d1e84afbd3f7d6820020"],
   ["actions/upload-artifact", "ea165f8d65b6e75b540449e92b4886f43607fa02"],
   ["actions/download-artifact", "d3f86a106a0bac45b974a628896c90dbdf5c8093"],
   ["supabase/setup-cli", "1dedf2c611547ede7232d26866dd3c56ab903bbb"],
@@ -14,10 +17,10 @@ const pins = new Map([
 
 for (const path of paths) {
   const source = fs.readFileSync(path, "utf8");
-  const actionLines = source.split(/\r?\n/).filter(line => /^\s*uses:/.test(line));
+  const actionLines = source.split(/\r?\n/).filter(line => /^\s*(?:-\s*)?uses:/.test(line));
   assert.ok(actionLines.length > 0, path + " must contain external actions");
   for (const line of actionLines) {
-    const match = line.match(/^\s*uses:\s*([^@\s]+)@([0-9a-f]{40})(?:\s+#.*)?$/);
+    const match = line.match(/^\s*(?:-\s*)?uses:\s*([^@\s]+)@([0-9a-f]{40})(?:\s+#.*)?$/);
     assert.ok(match, path + " has an unpinned or malformed action reference: " + line.trim());
     assert.equal(pins.get(match[1]), match[2], path + " has an unreviewed action SHA for " + match[1]);
   }
@@ -34,5 +37,13 @@ assert.match(backup, /name: Export private Storage objects\n        env:[\s\S]*?
 assert.match(backup, /name: Create checksums and encrypted archive\n        env:[\s\S]*?MSB_BACKUP_PASSPHRASE: \$\{\{ secrets\.MSB_BACKUP_PASSPHRASE \}\}/);
 assert.doesNotMatch(backup, /name: Install Supabase CLI\n        env:/, "third-party CLI setup must not receive secrets");
 assert.doesNotMatch(backup, /name: Install Storage export dependency\n        env:/, "npm install must not receive production secrets");
+assert.match(backup, /@supabase\/supabase-js@2\.120\.0 --ignore-scripts/);
 
-console.log("MSB backup/restore workflow security contract: PASS");
+const restore = fs.readFileSync(paths[1], "utf8");
+assert.match(restore, /@supabase\/supabase-js@2\.120\.0 --ignore-scripts/);
+const authProbe = fs.readFileSync(paths[2], "utf8");
+assert.doesNotMatch(authProbe, /uses:.*@v\d/);
+const quality = fs.readFileSync(paths[3], "utf8");
+assert.match(quality, /permissions:\n  contents: read/);
+
+console.log("MSB recovery and privileged CI workflow security contract: PASS");
