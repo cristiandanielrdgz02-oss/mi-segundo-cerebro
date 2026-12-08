@@ -28,7 +28,7 @@ GRANT USAGE ON SCHEMA auth, storage TO anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION auth.uid() TO PUBLIC;
 GRANT EXECUTE ON FUNCTION storage.foldername(text) TO PUBLIC;
 \i supabase/recovery/production_schema_snapshot_2026-12-03.sql
-\i supabase/migrations/20261208004500_msb_restrict_public_schema_privileges.sql
+\i supabase/migrations/20261208004512_msb_restrict_public_schema_privileges.sql
 
 DO $$
 DECLARE n integer;
