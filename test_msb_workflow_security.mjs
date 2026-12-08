@@ -49,7 +49,8 @@ assert.match(backup, /@supabase\/supabase-js@2\.120\.0 --ignore-scripts/);
 
 const restore = fs.readFileSync(paths[1], "utf8");
 assert.ok(restore.split(/\r?\n/).length < 700, "restore workflow must not contain accidental duplicated jobs");
-assert.match(restore, /@supabase\/supabase-js@2\.120\.0 --ignore-scripts/);
+assert.match(restore, /@supabase\/supabase-js@2\.120\.0 playwright/);
+assert.doesNotMatch(restore, /--ignore-scripts\.120\.0/, "restore dependency pin must not be malformed");
 const authProbe = fs.readFileSync(paths[2], "utf8");
 const authValidateStart = authProbe.indexOf("- name: Validate read-only export secret");
 const authValidateEnd = authProbe.indexOf("- name: Stream Auth users", authValidateStart);
