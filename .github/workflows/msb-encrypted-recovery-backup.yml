@@ -96,7 +96,7 @@ jobs:
           tar -xzf "$verify_tar" -C "$verify_dir/extracted"
           (
             cd "$verify_dir/extracted/$BACKUP_ROOT"
-            sha256sum --check SHA256SUMS
+            sha256sum --check --quiet SHA256SUMS
             test -f database/roles.sql
             test -s database/schema.sql
             test -s database/data.sql
