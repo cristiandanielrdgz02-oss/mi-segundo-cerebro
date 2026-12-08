@@ -56,23 +56,19 @@ jobs:
           --health-retries 15
     steps:
       - name: Checkout MSB repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
-      - name: Validate inputs and recovery secret
-        env:
-          MSB_BACKUP_PASSPHRASE: ${{ secrets.MSB_BACKUP_PASSPHRASE }}
+      - name: Validate inputs
         shell: bash
         run: |
           set -euo pipefail
           [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" || "$GITHUB_EVENT_NAME" == "push" || "$GITHUB_EVENT_NAME" == "pull_request" ]]
           [[ "$ARTIFACT_RUN_ID" =~ ^[0-9]+$ ]]
-          if [[ -z "${MSB_BACKUP_PASSPHRASE:-}" || ${#MSB_BACKUP_PASSPHRASE} -lt 24 || "$MSB_BACKUP_PASSPHRASE" == *$'\n'* ]]; then
-            echo "::error::MSB_BACKUP_PASSPHRASE is missing or invalid."
-            exit 1
-          fi
 
       - name: Download encrypted backup artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: msb-encrypted-recovery-${{ env.ARTIFACT_RUN_ID }}
           run-id: ${{ env.ARTIFACT_RUN_ID }}
@@ -292,15 +288,17 @@ jobs:
       BACKUP_ROOT: msb-recovery
     steps:
       - name: Checkout MSB repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Install Supabase CLI
-        uses: supabase/setup-cli@v1
+        uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
         with:
           version: 3.5.0
 
       - name: Download encrypted backup artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: msb-encrypted-recovery-${{ env.ARTIFACT_RUN_ID }}
           run-id: ${{ env.ARTIFACT_RUN_ID }}
@@ -332,7 +330,7 @@ jobs:
       - name: Install Supabase JS client
         # Este job no usa navegador: no instalar Chromium ni dependencias del
         # sistema aquí (consumen disco y CPU justo antes de arrancar Docker).
-        run: npm install --no-save --no-package-lock @supabase/supabase-js@2
+        run: npm install --no-save --no-package-lock @supabase/supabase-js@2.120.0 --ignore-scripts
 
       - name: Restore through a disposable local Supabase Storage API
         shell: bash
@@ -384,15 +382,17 @@ jobs:
       BACKUP_ROOT: msb-recovery
     steps:
       - name: Checkout MSB repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Install Supabase CLI
-        uses: supabase/setup-cli@v1
+        uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
         with:
           version: 3.5.0
 
       - name: Download encrypted backup artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: msb-encrypted-recovery-${{ env.ARTIFACT_RUN_ID }}
           run-id: ${{ env.ARTIFACT_RUN_ID }}
@@ -421,7 +421,7 @@ jobs:
           unset MSB_BACKUP_PASSPHRASE
 
       - name: Install Supabase JS client and browser test dependencies
-        run: npm install --no-save --no-package-lock @supabase/supabase-js@2.120.0 playwright
+        run: npm install --no-save --no-package-lock @supabase/supabase-js@2.120.0 --ignore-scripts playwright
 
       - name: Restore Auth data and verify GoTrue in disposable Supabase
         shell: bash
@@ -512,15 +512,17 @@ jobs:
       BACKUP_ROOT: msb-recovery
     steps:
       - name: Checkout MSB repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Install Supabase CLI
-        uses: supabase/setup-cli@v1
+        uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
         with:
           version: 3.5.0
 
       - name: Download encrypted backup artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: msb-encrypted-recovery-${{ env.ARTIFACT_RUN_ID }}
           run-id: ${{ env.ARTIFACT_RUN_ID }}
@@ -551,7 +553,7 @@ jobs:
 
       - name: Install browser test dependencies
         run: |
-          npm install --no-save --no-package-lock @supabase/supabase-js@2.120.0 playwright
+          npm install --no-save --no-package-lock @supabase/supabase-js@2.120.0 --ignore-scripts playwright
           npx playwright install --with-deps chromium
 
       - name: Build the public app bundle
