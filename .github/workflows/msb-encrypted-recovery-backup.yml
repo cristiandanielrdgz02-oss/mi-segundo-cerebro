@@ -29,23 +29,19 @@ jobs:
 
       - name: Validate required secrets
         env:
-          SUPABASE_DB_URL: ${{ secrets.MSB_BACKUP_DB_URL }}
-          SUPABASE_URL: ${{ secrets.MSB_BACKUP_SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.MSB_BACKUP_SERVICE_ROLE_KEY }}
-          MSB_BACKUP_PASSPHRASE: ${{ secrets.MSB_BACKUP_PASSPHRASE }}
+          HAS_SUPABASE_DB_URL: ${{ secrets.MSB_BACKUP_DB_URL != '' }}
+          HAS_SUPABASE_URL: ${{ secrets.MSB_BACKUP_SUPABASE_URL != '' }}
+          HAS_SERVICE_ROLE_KEY: ${{ secrets.MSB_BACKUP_SERVICE_ROLE_KEY != '' }}
+          HAS_BACKUP_PASSPHRASE: ${{ secrets.MSB_BACKUP_PASSPHRASE != '' }}
         shell: bash
         run: |
           set -euo pipefail
-          for name in SUPABASE_DB_URL SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY MSB_BACKUP_PASSPHRASE; do
-            if [[ -z "${!name:-}" ]]; then
-              echo "::error::Missing required GitHub Actions secret for $name"
+          for name in HAS_SUPABASE_DB_URL HAS_SUPABASE_URL HAS_SERVICE_ROLE_KEY HAS_BACKUP_PASSPHRASE; do
+            if [[ "${!name:-false}" != "true" ]]; then
+              echo "::error::A required GitHub Actions secret is missing."
               exit 1
             fi
           done
-          if [[ "${MSB_BACKUP_PASSPHRASE}" == *$'\n'* || ${#MSB_BACKUP_PASSPHRASE} -lt 24 ]]; then
-            echo "::error::MSB_BACKUP_PASSPHRASE must be at least 24 characters and one line."
-            exit 1
-          fi
 
       - name: Install Supabase CLI
         uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
@@ -92,6 +88,52 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          if [[ -z "${MSB_BACKUP_PASSPHRASE:-}" || "${MSB_BACKUP_PASSPHRASE}" == *
+          python3 scripts/verify_msb_storage_manifest.py "$BACKUP_ROOT"
+          printf 'MSB encrypted recovery backup\nCreated UTC: %s\nProject ref: wgkduvgciqzbvsvwxbvo\n' "$(date -u +%FT%TZ)" > "$BACKUP_ROOT/README.txt"
+          (cd "$BACKUP_ROOT" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          tar -czf msb-recovery.tar.gz "$BACKUP_ROOT"
+          printf '%s' "$MSB_BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 --output msb-recovery.tar.gz.gpg msb-recovery.tar.gz
+          test -s msb-recovery.tar.gz.gpg
+
+          # Verify the encrypted artifact can be decrypted with the configured secret.
+          verify_dir=$(mktemp -d)
+          verify_tar="$verify_dir/msb-recovery.tar.gz"
+          trap 'rm -rf "$verify_dir"' EXIT
+          printf '%s' "$MSB_BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --output "$verify_tar" --decrypt msb-recovery.tar.gz.gpg
+          tar -tzf "$verify_tar" >/dev/null
+          mkdir "$verify_dir/extracted"
+          tar -xzf "$verify_tar" -C "$verify_dir/extracted"
+          (
+            cd "$verify_dir/extracted/$BACKUP_ROOT"
+            sha256sum --check SHA256SUMS
+            test -f database/roles.sql
+            test -s database/schema.sql
+            test -s database/data.sql
+            test -s database/auth-data.sql
+            python3 "$GITHUB_WORKSPACE/scripts/inspect_msb_auth_dump.py" < database/auth-data.sql
+            test -s storage/storage-manifest.json
+          )
+          rm -rf "$verify_dir"
+          trap - EXIT
+
+          backup_bytes=$(stat -c%s msb-recovery.tar.gz.gpg)
+          if (( backup_bytes > 30000000 )); then echo "::error::Encrypted backup exceeds the 30 MB per-backup safety cap for GitHub artifact storage."; exit 1; fi
+          rm -rf "$BACKUP_ROOT" msb-recovery.tar.gz
+          unset MSB_BACKUP_PASSPHRASE SUPABASE_SERVICE_ROLE_KEY SUPABASE_DB_URL
+
+      - name: Upload encrypted backup (90-day retention)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: msb-encrypted-recovery-${{ github.run_id }}
+          path: msb-recovery.tar.gz.gpg
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+\n'* || ${#MSB_BACKUP_PASSPHRASE} -lt 24 ]]; then
+            echo "::error::MSB_BACKUP_PASSPHRASE must be at least 24 characters and one line."
+            exit 1
+          fi
           python3 scripts/verify_msb_storage_manifest.py "$BACKUP_ROOT"
           printf 'MSB encrypted recovery backup\nCreated UTC: %s\nProject ref: wgkduvgciqzbvsvwxbvo\n' "$(date -u +%FT%TZ)" > "$BACKUP_ROOT/README.txt"
           (cd "$BACKUP_ROOT" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
