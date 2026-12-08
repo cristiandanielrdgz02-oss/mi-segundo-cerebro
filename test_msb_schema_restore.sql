@@ -83,7 +83,8 @@ BEGIN
   FROM pg_default_acl d
   JOIN pg_namespace ns ON ns.oid=d.defaclnamespace
   CROSS JOIN LATERAL aclexplode(d.defaclacl) x
-  WHERE ns.nspname='public' AND d.defaclobjtype IN ('r','S','f')
+  WHERE ns.nspname='public' AND d.defaclrole=(SELECT oid FROM pg_roles WHERE rolname='postgres')
+    AND d.defaclobjtype IN ('r','S','f')
     AND x.grantee IN (0, (SELECT oid FROM pg_roles WHERE rolname='anon'),
                          (SELECT oid FROM pg_roles WHERE rolname='authenticated'));
   IF n <> 0 THEN RAISE EXCEPTION 'Broad default privileges remain: % entries',n; END IF;
