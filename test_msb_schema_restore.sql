@@ -53,7 +53,7 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_event_trigger WHERE evtname='ensure_rls') THEN
     RAISE EXCEPTION 'MSB RLS event trigger missing';
   END IF;
-END $;
+END $$;
 
 DO $security_check$
 DECLARE n integer;
