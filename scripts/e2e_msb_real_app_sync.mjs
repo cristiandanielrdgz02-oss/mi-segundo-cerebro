@@ -64,10 +64,21 @@ assert.equal((html.match(keyDecl) || []).length, 1, "Debe existir una sola decla
 html = html.replace(urlDecl, `const SUPABASE_URL = ${JSON.stringify(SUPABASE_URL)};`)
            .replace(keyDecl, `const SUPABASE_PUBLISHABLE_KEY = ${JSON.stringify(ANON_KEY)};`);
 assert.ok(!html.includes(PROD_URL) && !/[a-z0-9]{20}\.supabase\.co/.test(html), "La app de prueba no debe contener la URL de producción");
+// La CSP publicada (dist/_headers) se aplica tal cual, cambiando solo el origen de
+// Supabase de producción por el local, para probar la app real con la política activa.
+const headerBlock = fs.readFileSync(path.join(DIST, "_headers"), "utf8").split(/\n(?=\S)/).find(b => b.startsWith("/*")) || "";
+const cspLine = headerBlock.split("\n").find(l => /^\s+Content-Security-Policy:/.test(l));
+assert.ok(cspLine, "dist/_headers debe publicar Content-Security-Policy");
+const localOrigin = new URL(SUPABASE_URL);
+const CSP = cspLine.replace(/^\s+Content-Security-Policy:\s*/, "")
+  .replaceAll("wss://wgkduvgciqzbvsvwxbvo.supabase.co", "ws://" + localOrigin.host)
+  .replaceAll(PROD_URL, localOrigin.origin)
+  .replace(/;\s*upgrade-insecure-requests/, "");
+assert.ok(!CSP.includes("supabase.co"), "La CSP de prueba no debe apuntar a producción");
 const mime = { ".html": "text/html", ".js": "text/javascript", ".webmanifest": "application/manifest+json", ".png": "image/png", ".svg": "image/svg+xml", ".txt": "text/plain" };
 const server = http.createServer((req, res) => {
   const p = decodeURIComponent(new URL(req.url, "http://x").pathname);
-  if (p === "/" || p === "/index.html") { res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }); return res.end(html); }
+  if (p === "/" || p === "/index.html") { res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": CSP }); return res.end(html); }
   const file = path.join(DIST, path.normalize(p).replace(/^(\.\.[\/\\])+/, ""));
   if (!file.startsWith(DIST) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { "content-type": mime[path.extname(file)] || "application/octet-stream" });
@@ -93,13 +104,25 @@ const dbRows = async (table, userId) => {
 
 // ---------- Navegador ----------
 const UMD_SOURCE = fs.readFileSync(UMD, "utf8");
+// La página exige integridad (SRI) al cargar supabase-js: el bundle local servido en su
+// lugar debe ser byte a byte la versión fijada, o el navegador lo rechazará.
+{
+  const html = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
+  const m = html.match(/supabase-js@[\d.]+\/dist\/umd\/supabase\.js" integrity="(sha384-[^"]+)"/);
+  assert.ok(m, "index.html debe cargar supabase-js fijado con integridad SRI");
+  const { createHash } = await import("node:crypto");
+  const local = "sha384-" + createHash("sha384").update(fs.readFileSync(UMD)).digest("base64");
+  assert.equal(local, m[1], "El bundle UMD local no coincide con la versión fijada en index.html");
+}
 const TURNSTILE_STUB = `window.turnstile={_w:{},_n:0,
  render(el,o){const id=++this._n;this._w[id]=o;setTimeout(()=>o.callback('e2e-local-token'),10);return id;},
  reset(id){const o=this._w[id];if(o)setTimeout(()=>o.callback('e2e-local-token'),10);},
  remove(){},getResponse(){return 'e2e-local-token'}};`;
 const blockedHosts = new Map();
 const pageErrors = [];
-const browser = await chromium.launch();
+const cspViolations = [];
+// Micrófono simulado de Chromium (tono sintético) para probar la grabación de voz real.
+const browser = await chromium.launch({ args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] });
 async function device(label) {
   const context = await browser.newContext({ serviceWorkers: "block", viewport: { width: 1280, height: 900 }, locale: "es-HN" });
   await context.route("**/*", route => {
@@ -112,6 +135,7 @@ async function device(label) {
   });
   const page = await context.newPage();
   page.on("pageerror", e => pageErrors.push(label + ": " + e.message));
+  page.on("console", m => { if (/Content Security Policy/i.test(m.text())) cspViolations.push(label + ": " + m.text().replace(/([?&](?:apikey|access_token|token)=)[^&'"\s]+/gi, "$1[REDACTED]").replace(/eyJ[\w-]+\.[\w-]+\.[\w-]+/g, "[REDACTED_JWT]").slice(0, 240)); });
   const writes = [];
   page.on("request", r => {
     const u = new URL(r.url());
@@ -364,6 +388,37 @@ try {
     }
   });
 
+  await step("Grabación de voz: se guarda en Storage privado con bitrate de voz y su registro", async () => {
+    const before = (await dbRows("voice_recordings", users.alice.id)).length;
+    await A1.context.grantPermissions(["microphone"]);
+    await tab(A1, "voice");
+    await A1.page.click("#recordStart");
+    await waitFor(() => ev(A1, () => typeof recorder !== "undefined" && recorder?.state === "recording"), { label: "grabación iniciada" });
+    const bitrate = await ev(A1, () => recorder.audioBitsPerSecond);
+    await A1.page.waitForTimeout(10000);
+    await A1.page.click("#recordStop");
+    const { value: rows } = await waitFor(async () => { const r = await dbRows("voice_recordings", users.alice.id); return r.length > before && r; }, { timeout: 40000, label: "registro de la grabación" });
+    const row = rows.find(r => r.file_path.startsWith(users.alice.id + "/"));
+    assert.ok(row, "La grabación debe guardarse en la carpeta del propio usuario");
+    const folder = row.file_path.split("/")[0], name = row.file_path.split("/").slice(1).join("/");
+    const { data: list, error } = await admin.storage.from("voice-recordings").list(folder, { search: name });
+    if (error) throw error;
+    const size = list.find(f => f.name === name)?.metadata?.size;
+    assert.ok(size > 0, "El objeto de audio debe existir en Storage");
+    const kbps = Math.round(size * 8 / Math.max(1, row.duration_seconds) / 1000);
+    latencies.grabacion_voz = { bitrate_solicitado: bitrate, segundos: row.duration_seconds, bytes: size, kbps_medidos: kbps };
+    assert.ok(kbps <= 48, "La grabación debe usar bitrate de voz (≤48 kbps), midió " + kbps + " kbps");
+    const { error: foreignErr } = await ev(A1, async (bobId) => {
+      const { error } = await cloudClient.storage.from("voice-recordings").upload(bobId + "/forjada.webm", new Blob([new Uint8Array(16)], { type: "audio/webm" }), { contentType: "audio/webm" });
+      return { error: error ? String(error.message || error) : null };
+    }, users.bob.id);
+    assert.ok(foreignErr, "Un usuario no puede escribir en la carpeta de voz de otro");
+  });
+
+  await step("La política CSP publicada no bloqueó ningún recurso de la app", async () => {
+    assert.equal(cspViolations.length, 0, "Violaciones CSP: " + JSON.stringify(cspViolations.slice(0, 10)));
+  });
+
   await step("Ninguna petición salió hacia producción", async () => {
     for (const host of blockedHosts.keys()) {
       assert.ok(!/supabase\.co$/.test(host), "Se intentó contactar Supabase de producción: " + host);
@@ -380,6 +435,7 @@ try {
   console.log("Latencias medidas (ms):", JSON.stringify(latencies));
   console.log("Hosts externos bloqueados:", JSON.stringify(Object.fromEntries(blockedHosts)));
   if (pageErrors.length) console.log("Errores de página:", JSON.stringify(pageErrors.slice(0, 20)));
+  if (cspViolations.length) console.log("Violaciones CSP:", JSON.stringify(cspViolations.slice(0, 20)));
   if (process.env.GITHUB_STEP_SUMMARY) {
     fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "## MSB E2E aplicación real\n\n| Escenario | Resultado | ms |\n|---|---|---|\n" +
       results.map(r => `| ${r.name} | ${r.ok ? "✅" : "❌ " + (r.error || "")} | ${r.ms} |`).join("\n") +

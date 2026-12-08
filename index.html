@@ -809,8 +809,8 @@ Opción D"></textarea>
 </section>
 </main>
 <footer>Mi Segundo Cerebro · MSB 7.3.7 · Organizador académico inteligente.</footer>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js" integrity="sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>
 
 let msbActionResolver=null;
@@ -2328,7 +2328,9 @@ $('recordStart').onclick=async()=>{
   openedStream=await navigator.mediaDevices.getUserMedia({audio:true});
   if(recordingGeneration!==msbRecordingGeneration||(cloudUser?.id||null)!==ownerId){openedStream.getTracks().forEach(track=>track.stop());return;}
   stream=openedStream;chunks=[];marks=[];$('markers').replaceChildren();
-  const activeRecorder=new MediaRecorder(openedStream);recorder=activeRecorder;
+  // 32 kbps (Opus/AAC) basta para voz: ~14 MB por hora en lugar de ~55 MB, así una clase larga cabe en el
+  // límite de 50 MB del bucket y en el de 20 MB de transcripción. Si el navegador rechaza la opción, usa su valor por defecto.
+  let activeRecorder;try{activeRecorder=new MediaRecorder(openedStream,{audioBitsPerSecond:MSB_VOICE_BITS_PER_SECOND});}catch(_){activeRecorder=new MediaRecorder(openedStream);}recorder=activeRecorder;
   const isCurrentRecording=()=>recordingGeneration===msbRecordingGeneration&&(cloudUser?.id||null)===ownerId;
   const modeAtStart=recordMode;
   activeRecorder.ondataavailable=e=>{if(e.data.size&&isCurrentRecording())chunks.push(e.data);};
@@ -2914,9 +2916,14 @@ async function loadCloudRecordings(userId = cloudUser?.id){
     item.append(info,del);box.append(item);
   }
 }
+// Igual que el límite del bucket voice-recordings (migración 20261208042700).
+const MSB_VOICE_MAX_BYTES=50*1024*1024;
+const MSB_VOICE_BITS_PER_SECOND=32000;
 $("uploadExistingAudio").addEventListener("click",async()=>{
   const file=$("existingAudio").files?.[0],userId=cloudUser?.id||null,contextGeneration=msbAccountContextGeneration;
   if(!file)return msbAlert("Selecciona primero un archivo de audio.");
+  if(file.type&&!/^audio\//i.test(file.type))return msbAlert("El archivo debe ser de audio (por ejemplo MP3, M4A, WebM u OGG).");
+  if(file.size>MSB_VOICE_MAX_BYTES)return msbAlert("El audio supera el límite de 50 MB. Divide la grabación o comprímela antes de subirla.");
   if(!userId)return msbAlert("Inicia sesión antes de subir el audio.");
   const button=$("uploadExistingAudio");
   const sameAccount=()=>cloudUser?.id===userId&&msbAccountContextGeneration===contextGeneration;
@@ -3463,7 +3470,8 @@ function openMSBFileDB(){return new Promise((resolve,reject)=>{const req=indexed
 async function saveMSBOriginal(file,meta){const db=await openMSBFileDB();return new Promise((resolve,reject)=>{const tx=db.transaction(MSB_FILE_STORE,'readwrite');tx.objectStore(MSB_FILE_STORE).put({id:meta.id,name:file.name,type:file.type,size:file.size,blob:file,createdAt:meta.createdAt,owner:meta.owner||null});tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();reject(tx.error)};});}
 async function deleteMSBOriginal(id){const db=await openMSBFileDB();return new Promise((resolve,reject)=>{const tx=db.transaction(MSB_FILE_STORE,'readwrite');tx.objectStore(MSB_FILE_STORE).delete(id);tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();reject(tx.error)};});}
 async function getMSBOriginal(id){const db=await openMSBFileDB();return new Promise((resolve,reject)=>{const tx=db.transaction(MSB_FILE_STORE,'readonly');const req=tx.objectStore(MSB_FILE_STORE).get(id);req.onsuccess=()=>{db.close();resolve(req.result||null)};req.onerror=()=>{db.close();reject(req.error||new Error('No se pudo leer el archivo local.'))};});}
-function loadExternalScript(src,test){return new Promise((resolve,reject)=>{if(test())return resolve();const old=document.querySelector('script[data-msb-lib="'+src+'"]');if(old){old.addEventListener('load',resolve,{once:true});old.addEventListener('error',()=>reject(new Error('No se pudo cargar el lector de documentos.')),{once:true});return;}const sc=document.createElement('script');sc.src=src;sc.async=true;sc.dataset.msbLib=src;sc.onload=resolve;sc.onerror=()=>reject(new Error('No se pudo cargar el lector necesario. Revisa tu conexión.'));document.head.append(sc);});}
+const MSB_EXTERNAL_SCRIPT_INTEGRITY=Object.freeze({'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js':'sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==','https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js':'sha512-wuWo/cLB9W5BsZeyTYLuiTwr+FDlvjQC7C6atr+To7Jk92XHWI7WsImJZiruw7C9bnc8Zg7N0ncQI2Q/B4PQYw==','https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js':'sha512-XMVd28F1oH/O71fzwBnV7HucLxVwtxf26XV8P4wPk26EDxuGZ91N8bsOttmnomcCD3CS5ZMRL50H0GgOHvegtg==','https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js':'sha512-r22gChDnGvBylk90+2e/ycr3RVrDi8DIOkIGNhJlKfuyQM4tIRAI062MaV8sfjQKYVGjOBaZBOA87z+IhZE9DA=='});
+function loadExternalScript(src,test){return new Promise((resolve,reject)=>{if(test())return resolve();const integrity=Object.prototype.hasOwnProperty.call(MSB_EXTERNAL_SCRIPT_INTEGRITY,src)?MSB_EXTERNAL_SCRIPT_INTEGRITY[src]:'';if(!integrity)return reject(new Error('Lector no autorizado.'));const old=document.querySelector('script[data-msb-lib="'+src+'"]');if(old){old.addEventListener('load',resolve,{once:true});old.addEventListener('error',()=>reject(new Error('No se pudo cargar el lector de documentos.')),{once:true});return;}const sc=document.createElement('script');sc.integrity=integrity;sc.crossOrigin='anonymous';sc.referrerPolicy='no-referrer';sc.src=src;sc.async=true;sc.dataset.msbLib=src;sc.onload=resolve;sc.onerror=()=>reject(new Error('No se pudo cargar el lector necesario. Revisa tu conexión.'));document.head.append(sc);});}
 function msbFilterFilesWithinSizeLimit(files,maxBytes=25*1024*1024) {
  const accepted=[],oversized=[];
  for(const file of Array.from(files||[])){
