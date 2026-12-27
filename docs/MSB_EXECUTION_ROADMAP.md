@@ -864,3 +864,47 @@ Autorización del propietario: “tienes mi permiso para cualquier cambio actual
   - PR #45: secretos por paso y SHA en `main`.
   - Acciones del propietario: 2FA, ruleset de `main`, secret scanning y backups fuera del repo público.
 - **Puntuación de etapa 2: 8.0/10** (sustituye el 7.5 anterior; basada en la tabla del §7 del informe).
+- **Actualización (2026-12-27):** el PR #47 se fusionó en `main` (`ca2bfdf`) con el contenido del #45: secretos por paso y acciones fijadas por SHA. Siguen pendientes solo las acciones del propietario. Puntuación sin cambios: **8.0/10**.
+
+## Etapa 3 — Estabilidad funcional: primer bloque (2026-12-27)
+
+**Inventario:** un agente de solo lectura revisó el proyecto completo y encontró 17 problemas funcionales. Este bloque corrige cinco y añade pruebas E2E sobre la app real (Playwright + Supabase local).
+
+**Defectos corregidos en `index.html`:**
+1. Evidencias PDF de tareas:
+   - se guardan como `data:application/pdf`, con botón "Ver PDF" y extensión `.pdf` en la nube;
+   - límite de 1 MB, con aviso claro si se supera.
+2. IA caída: el estado pasa a "IA no disponible" (`#aiMessage`) y se muestra un error en español, en lugar de fallar sin aviso.
+3. Almacenamiento local lleno: se avisa una sola vez al usuario, en lugar de perder escrituras sin aviso.
+4. Quiz: un repintado de la lista ya no borra el intento en curso (`quizAttemptActive`).
+5. Horas de clase que llegan de la nube como `HH:MM:SS`: se recortan a `HH:MM`, lo que evitaba editar y validar.
+
+**Nuevos escenarios E2E (`scripts/e2e_msb_real_app_sync.mjs`):** temas de estudio, quiz manual, biblioteca de archivos, evidencias de imagen y PDF, almacenamiento lleno, agenda (edición y hora inválida), IA caída, y ninguna excepción no capturada en la página.
+
+**Pruebas:**
+- Automatizadas en local: 26/26 pasos E2E y todas las pruebas estáticas.
+- CI: pendiente del PR.
+- Dispositivo real: no realizada.
+
+**Ampliación (2026-12-27, tras la revisión del propietario):**
+- Faltaba un paso E2E para el defecto 4, y al añadirlo apareció un **defecto nuevo, ya corregido**.
+- **Qué pasaba:** si la app sincronizaba mientras se resolvía un examen, el intento seguía en pantalla, pero al entregarlo **el resultado se perdía**. Se guardaba en la copia del examen que se abrió, y la sincronización ya la había reemplazado por un objeto nuevo.
+- **Corrección:** el resultado se escribe en el examen vigente, buscado por `client_uid` o por `id`. Si el examen se eliminó en otro dispositivo durante el intento, se avisa y no se escribe nada.
+- **Prueba:** el paso «Cuestionarios…» ahora lanza una sincronización real y un repintado durante el intento. Comprueba que el intento sigue en pantalla y que la puntuación llega a la nube.
+- **Mutaciones detectadas: 2/2** (quitar la protección del intento y volver a escribir en la copia vieja).
+- **Resultado en local con Supabase:** 26/26.
+
+**Pendiente de etapa 3, del inventario:**
+- límites de transcripción (50 MB frente a 20 MB);
+- textos internos visibles al usuario;
+- Turnstile sin tiempo límite;
+- topes silenciosos de 50 elementos;
+- horarios duplicados;
+- prompt específico de UNAH;
+- PDF escaneados sin OCR;
+- formatos aceptados que luego fallan;
+- backup incompleto;
+- sin caché offline;
+- sin aviso `beforeunload`.
+
+**Puntuación de etapa 3:** 6.5/10. Estimación propia, no comprobada con ninguna escala externa; los flujos principales tienen cobertura E2E, pero 11 hallazgos siguen abiertos.
