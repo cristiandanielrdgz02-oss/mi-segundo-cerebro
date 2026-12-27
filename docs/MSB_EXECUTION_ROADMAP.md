@@ -865,40 +865,44 @@ Autorización del propietario: “tienes mi permiso para cualquier cambio actual
   - Acciones del propietario: 2FA, ruleset de `main`, secret scanning y backups fuera del repo público.
 - **Puntuación de etapa 2: 8.0/10** (sustituye el 7.5 anterior; basada en la tabla del §7 del informe).
 
-## Crecimiento — pantalla de acceso pública, P0 (2026-12-27)
+## Crecimiento — entrada pública sencilla y bienvenida tras el registro, P0 (2026-12-27)
 
-**Base:** decisiones del propietario y `docs/MSB_USER_GROWTH_READINESS_2026-12-27.md` (PR #49). Este cambio es solo de presentación. No toca autenticación, Turnstile, RLS, límites, datos ni configuración de producción.
+**Base:** decisiones del propietario (PR #49) y su ajuste en el PR #50: la explicación de funciones va **después** de crear la cuenta e iniciar sesión, no antes. Solo cambia la presentación; autenticación, Turnstile, RLS, aislamiento, límites, recuperación, datos y configuración quedan intactos.
 
 **Cambios en `index.html`:**
-- **Antes del registro:**
-  - un titular que dice qué resuelve MSB;
-  - cuatro beneficios, cada uno ligado a una función que existe en la app;
-  - un «Para empezar» que lleva a la primera acción útil.
-- **Acciones:**
-  - «Crear cuenta nueva» y «Ya tengo una cuenta» siguen separadas; registro va primero, porque es lo que necesita quien llega nuevo;
-  - las dos se ven sin desplazarse en un iPhone SE.
-- **Verificación:** una nota explica por qué se pide la verificación de Cloudflare (frena bots) y que cada cuenta solo ve sus datos. El widget sigue en el formulario.
-- **Formulario en móvil:**
-  - «Crear mi cuenta» e «Iniciar sesión» ocupan todo el ancho como acción principal;
+- **Pantalla pública:**
+  - contiene solo el logo, un titular, una frase sobre MSB y dos acciones diferenciadas: «Crear cuenta nueva», que va primero, y «Ya tengo una cuenta»;
+  - en un iPhone SE se ve completa sin desplazarse.
+- **Bienvenida existente, reutilizada sin duplicar:**
+  - solo se abre en el primer inicio de sesión de la cuenta, como ya hacía;
+  - mantiene sus cinco secciones;
+  - añade «Tu primer paso», con dos acciones: «Añadir mi primera tarea» abre Pendientes y enfoca el campo, y «Añadir una clase a mi agenda» abre Agenda;
+  - se puede saltar y volver a ver desde Ayuda (?), que solo aparece con sesión iniciada;
+  - sus botones miden ahora al menos 44 px.
+- **Formulario:**
+  - las acciones principales ocupan todo el ancho en móvil;
   - en registro se oculta «Olvidé mi contraseña»;
-  - textos más cortos.
-- **Metadatos al compartir enlaces** (TikTok, WhatsApp): `og:*` y `twitter:card` con imagen del origen propio; `meta description` más clara.
-- **Medición:** no se añade ninguna analítica ni rastreador; la medición queda para después de una revisión de privacidad.
+  - el texto de Turnstile explica para qué sirve, sin cambiar su funcionamiento.
+- **Metadatos para compartir el enlace:** `og:*` y `twitter:card` del origen propio. No se añade analítica ni rastreadores.
 
 **Pruebas:**
 - **`test_msb_public_intro.mjs` (estática, en CI):**
-  - contenido, orden de acciones, Turnstile presente y explicado;
-  - las funciones anunciadas existen;
-  - sin promesas de precio, capacidad ni tiempos;
-  - sin rastreadores; metadatos del origen propio.
-  - Mutaciones detectadas: 8/8.
-- **`scripts/e2e_msb_public_entry.mjs` (Playwright, nuevo job `public-entry-mobile`):**
-  - dispositivos: iPhone SE, Pixel 7 y escritorio, con la CSP publicada;
-  - sin backend: supabase-js se sirve en local, Turnstile con stub y todo origen externo bloqueado;
-  - comprueba desbordamiento y recortes, objetivos táctiles de 44 px o más, acciones visibles sin desplazarse, orden de foco con teclado, recorridos de registro, acceso y volver, y ausencia de errores de página y de CSP.
-  - Resultado en local: 24/24. Mutaciones detectadas: 4/4.
+  - portada breve con dos acciones, sin explicar las funciones;
+  - la bienvenida y la ayuda solo funcionan con sesión;
+  - cinco secciones y primeras acciones que apuntan a secciones y campos que existen;
+  - «Saltar» y «Ver bienvenida» presentes; Turnstile intacto; sin rastreadores.
+  - Mutaciones detectadas: 11/11.
+- **`scripts/e2e_msb_public_entry.mjs` (job `public-entry-mobile`):**
+  - iPhone SE, Pixel 7 y escritorio, con la CSP publicada y sin backend;
+  - antes de autenticarse no se ve la bienvenida, la ayuda ni la explicación de funciones;
+  - sin desbordamiento, objetivos táctiles de 44 px o más, acciones visibles sin desplazarse, orden de foco, recorridos de registro, acceso y volver, y sin errores de página ni de CSP.
+  - Resultado en local: 27/27. Mutaciones detectadas: 4/4.
+- **`scripts/e2e_msb_real_app_sync.mjs`, paso nuevo con Supabase local y móvil de 375 px:**
+  - recorrido: cuenta nueva → la bienvenida aparece solo tras iniciar sesión → «Añadir mi primera tarea» abre Pendientes con el campo enfocado → Ayuda → «Ver bienvenida» → «Saltar» → al recargar no reaparece.
+  - Resultado en local: 17/17. La mutación de la primera acción se detecta.
 - **Dispositivo real:** no realizada.
 
-**Pendiente de P0:**
-- Ruta de soporte visible: necesita que el propietario decida el canal (correo o formulario). No se inventa uno.
+**Pendiente:**
 - Revisión en un teléfono real.
+- Ruta de soporte visible: el propietario debe elegir el canal.
+- Medición del embudo, después de una revisión de privacidad.

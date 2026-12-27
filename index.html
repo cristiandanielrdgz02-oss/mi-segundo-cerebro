@@ -179,7 +179,9 @@ body:not(.authenticated) #msbCaptureFab,body:not(.authenticated) #msbHelpFab{dis
 .msb-guide-step:last-child{border:0}.msb-guide-icon{font-size:25px;width:34px}
 #msbHelpFab{position:fixed;left:18px;bottom:28px;z-index:8999;width:42px;height:42px;border-radius:50%;border:1px solid #ffffff35;background:#202a4c;color:#fff;font-weight:800;font-size:19px}
 .msb-guide-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}
-.msb-guide-actions button{border-radius:12px;padding:11px 15px}
+.msb-guide-actions button{border-radius:12px;padding:11px 15px;min-height:44px}
+.msb-guide-first{margin-top:14px;padding:13px;border-radius:16px;background:#6d4fd01f;border:1px solid #c4a8ff40}.msb-guide-first-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}.msb-guide-first-actions button{min-height:46px;border-radius:12px;padding:10px 12px}
+@media(max-width:560px){.msb-guide-first-actions{grid-template-columns:1fr}}
 
 
 .auth-notice{position:fixed;inset:0;z-index:12000;display:none;align-items:center;justify-content:center;padding:18px;background:#030615eF;backdrop-filter:blur(10px)}
@@ -253,12 +255,7 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
 .auth-choice-grid button.secondary{background:linear-gradient(145deg,#1e5360,#193648);border-color:#6ddbc055}
 .auth-choice-grid button span{font-size:25px}.auth-choice-grid button b{font-size:16px}.auth-choice-grid button small{font-size:12px;color:#e0e2f3;font-weight:400;line-height:1.4}
 .auth-back{padding:7px 0;margin-bottom:10px;background:none;border:0;color:#c7b4ff}
-.msb-public-intro h2{margin:4px 0 8px;font-size:22px;line-height:1.25}.msb-public-intro>p{margin:0 0 14px;line-height:1.5}
-.msb-intro-list{list-style:none;margin:0 0 14px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.msb-intro-list li{display:flex;gap:10px;align-items:flex-start;padding:11px;border-radius:14px;background:#ffffff0d;border:1px solid #ffffff17}
-.msb-intro-list li>span{font-size:20px;line-height:1.2}.msb-intro-list b{display:block;font-size:14px}.msb-intro-list small{display:block;margin-top:3px;font-size:12px;line-height:1.4;color:#d6d8ec}
-.msb-intro-start{margin:0;padding:10px 12px;border-radius:12px;background:#6d4fd01f;border:1px solid #c4a8ff33;font-size:13px;line-height:1.45}
-.msb-intro-trust{margin:0;line-height:1.45}
+.msb-public-intro h2{margin:4px 0 8px;font-size:22px;line-height:1.25}.msb-public-intro .msb-intro-lead{margin:0;line-height:1.5}
 .profile-card{display:flex;align-items:center;gap:18px;padding:19px;border:1px solid #ffffff1c;border-radius:20px;background:linear-gradient(110deg,#28204b,#173447);margin:16px 0}
 .profile-avatar{flex:0 0 66px;height:66px;border-radius:22px;display:grid;place-items:center;background:linear-gradient(135deg,#9b7af2,#42bda9);font-size:22px;font-weight:850;color:white;box-shadow:0 10px 25px #0004}
 .profile-fields{flex:1;min-width:0}.profile-fields input{width:100%;margin:6px 0 9px}
@@ -279,7 +276,7 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
  #msbCaptureFab{right:18px;bottom:20px}
 }
 @media(max-width:620px){
- .auth-card{padding:25px 18px}.auth-choice-grid{grid-template-columns:1fr}.auth-choice-grid button{min-height:84px}.msb-intro-list{grid-template-columns:1fr}.msb-public-intro h2{font-size:20px}
+ .auth-card{padding:25px 18px}.auth-choice-grid{grid-template-columns:1fr}.auth-choice-grid button{min-height:84px}.msb-public-intro h2{font-size:20px}
  .profile-card{align-items:flex-start;gap:12px;padding:14px}.profile-avatar{flex-basis:52px;height:52px;border-radius:17px}
  .nav-primary button,.nav-secondary button{font-size:12px;gap:7px;padding:0 10px}
 }
@@ -371,21 +368,13 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
   <div class="auth-brand"><img class="logo" src="/icons/icon-512.png?v=7.3.7" alt="MSB"><div><h1 id="msbAuthBrandTitle">Mi Segundo Cerebro</h1><p>Tu vida académica, organizada.</p></div></div>
   <div id="authChoice">
    <section id="msbPublicIntro" class="msb-public-intro" aria-labelledby="msbPublicIntroTitle">
-    <h2 id="msbPublicIntroTitle">Deja de perder entregas, horarios y apuntes</h2>
-    <p class="muted">MSB reúne en un solo lugar lo que hoy tienes repartido entre chats, fotos y cuadernos, y te ayuda a estudiar con IA.</p>
+    <h2 id="msbPublicIntroTitle">Tu segundo cerebro para estudiar</h2>
+    <p class="muted msb-intro-lead">Organiza tus entregas, clases y apuntes en un solo lugar, y estudia con ayuda de IA.</p>
     <div class="auth-choice-grid" role="group" aria-label="Elige cómo entrar">
      <button id="authChooseRegister" type="button"><span aria-hidden="true">＋</span><b>Crear cuenta nueva</b><small>Es mi primera vez en MSB</small></button>
      <button id="authChooseLogin" type="button" class="secondary"><span aria-hidden="true">↪</span><b>Ya tengo una cuenta</b><small>Entrar con mi correo y contraseña</small></button>
     </div>
-    <ul class="msb-intro-list">
-     <li><span aria-hidden="true">📋</span><div><b>Pendientes y agenda</b><small>Tus entregas, clases y horarios organizados por fecha.</small></div></li>
-     <li><span aria-hidden="true">📚</span><div><b>Estudio con IA</b><small>Guarda tus temas y genera cuestionarios para practicar antes del examen.</small></div></li>
-     <li><span aria-hidden="true">🎙️</span><div><b>Memoria de voz</b><small>Graba una explicación y consulta después su transcripción.</small></div></li>
-     <li><span aria-hidden="true">📷</span><div><b>Captura rápida</b><small>Fotografía una pizarra o un documento y MSB te propone dónde guardarlo.</small></div></li>
-    </ul>
-    <p class="msb-intro-start"><b>Para empezar:</b> crea tu cuenta y añade tu primera tarea o clase. Al entrar verás una guía corta de cada sección.</p>
    </section>
-   <p id="msbIntroTrust" class="muted small msb-intro-trust"><span aria-hidden="true">🔒</span> Tu información es privada: cada cuenta solo ve sus propios datos. Antes de entrar te pediremos una verificación de seguridad de Cloudflare que frena a los bots y protege tu cuenta.</p>
   </div>
   <div id="authForm" class="hidden">
    <button id="authBackChoice" class="auth-back" type="button">← Volver</button>
@@ -463,6 +452,11 @@ main{margin-left:258px!important;margin-right:315px!important;max-width:none!imp
   <div class="msb-guide-step"><span class="msb-guide-icon">📚</span><div><b>Estudio</b><div class="msb-guide-muted">Guarda temas, prepara cuestionarios y practica para tus exámenes.</div></div></div>
   <div class="msb-guide-step"><span class="msb-guide-icon">🎙️</span><div><b>Memoria de voz</b><div class="msb-guide-muted">Registra y organiza notas de audio y transcripciones.</div></div></div>
   <div class="msb-guide-step"><span class="msb-guide-icon">＋</span><div><b>Capturar con MSB</b><div class="msb-guide-muted">Selecciona contenido para importar fotos o documentos. También puedes usar la cámara de tu teléfono; MSB te propondrá dónde organizarlo.</div></div></div>
+  <div class="msb-guide-first" role="group" aria-labelledby="msbWelcomeFirstTitle">
+   <b id="msbWelcomeFirstTitle">Tu primer paso</b>
+   <div class="msb-guide-muted">Empieza con algo que ya tengas pendiente esta semana.</div>
+   <div class="msb-guide-first-actions"><button type="button" id="msbWelcomeFirstTask" data-first-tab="tasks" data-first-focus="taskName">📋 Añadir mi primera tarea</button><button type="button" id="msbWelcomeFirstClass" class="secondary" data-first-tab="agenda" data-first-focus="className">📅 Añadir una clase a mi agenda</button></div>
+  </div>
   <p class="msb-guide-muted" style="font-size:13px">Puedes volver a consultar esta guía desde el botón ? en cualquier momento.</p>
   <div class="msb-guide-actions"><button type="button" class="secondary" id="msbWelcomeSkip">Saltar</button><button type="button" id="msbWelcomeStart">Comenzar</button></div>
  </div>
@@ -3937,6 +3931,13 @@ renderTasks();renderClasses();renderTopics();showTimer();calendarRender();
  document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('deleteAccountDialog')?.classList.remove('open')});
  document.getElementById('msbWelcomeSkip')?.addEventListener('click',closeWelcome);
  document.getElementById('msbWelcomeStart')?.addEventListener('click',closeWelcome);
+ // Primera acción útil: cerrar la guía, abrir la sección y enfocar su primer campo.
+ welcome.querySelectorAll('[data-first-tab]').forEach(btn=>btn.addEventListener('click',()=>{
+   closeWelcome();
+   if(typeof showTab==='function')showTab(btn.dataset.firstTab);
+   const field=document.getElementById(btn.dataset.firstFocus);
+   if(field){field.scrollIntoView({block:'center'});field.focus({preventScroll:true});}
+ }));
  document.getElementById('msbHelpFab')?.addEventListener('click',()=>help.classList.add('open'));
  document.getElementById('msbHelpClose')?.addEventListener('click',()=>help.classList.remove('open'));
  document.getElementById('msbReplayWelcome')?.addEventListener('click',()=>{help.classList.remove('open');welcome.classList.add('open')});

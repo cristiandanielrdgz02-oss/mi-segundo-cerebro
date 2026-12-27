@@ -7,7 +7,8 @@
 //   - cualquier otra petición externa se bloquea y se informa;
 //   - los service workers están bloqueados.
 //
-// Comprueba, en cada dispositivo: presentación visible antes del registro, sin desbordamiento
+// Comprueba, en cada dispositivo: portada sencilla (logo, frase y dos acciones) sin la guía
+// detallada, que solo aparece tras iniciar sesión (eso lo prueba e2e_msb_real_app_sync.mjs), sin desbordamiento
 // horizontal, objetivos táctiles de al menos 44 px, orden «Crear cuenta nueva» → «Ya tengo una
 // cuenta», recorrido de registro e inicio de sesión con Turnstile presente, vuelta atrás,
 // orden de foco con teclado, y ausencia de errores de página y violaciones CSP.
@@ -100,10 +101,19 @@ try {
     await check("La presentación pública se ve antes de elegir", async () => {
       await page.waitForSelector("#authChoice:not(.hidden) #msbPublicIntro", { state: "visible", timeout: 15000 });
       assert.ok(await page.isVisible("#msbPublicIntroTitle"), "Titular no visible");
-      assert.equal(await page.locator("#msbPublicIntro .msb-intro-list li").count(), 4);
-      assert.ok(await page.isVisible("#msbIntroTrust"), "Nota de privacidad y verificación no visible");
+      assert.ok(await page.isVisible("#authGate .auth-brand img.logo"), "Logo no visible");
+      assert.ok(await page.isVisible("#msbPublicIntro .msb-intro-lead"), "Frase que explica MSB no visible");
       assert.ok(await page.isHidden("#authForm"), "El formulario no debe mostrarse antes de elegir");
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, vp.label.replace(/[^\wáéíóúñ]+/gi, "_") + "-intro.png"), fullPage: true });
+    });
+
+    await check("La guía detallada no se muestra antes de autenticarse", async () => {
+      assert.ok(await page.isHidden("#msbWelcome"), "La bienvenida no debe abrirse sin sesión");
+      assert.ok(await page.isHidden("#msbHelp"), "La ayuda no debe abrirse sin sesión");
+      assert.ok(await page.isHidden("#msbHelpFab"), "El botón de ayuda no debe verse sin sesión");
+      const visible = await page.evaluate(() => document.getElementById("authGate").innerText);
+      for (const word of ["Pendientes", "Agenda", "Memoria de voz", "Captura"]) assert.ok(!visible.includes(word), `La portada no debe explicar «${word}»`);
+      assert.equal(await page.evaluate(() => document.body.classList.contains("authenticated")), false);
     });
 
     await check("Sin desbordamiento horizontal y legible", async () => {

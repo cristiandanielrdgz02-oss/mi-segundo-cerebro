@@ -1,69 +1,79 @@
-// Contrato de la presentación pública previa al registro (docs/MSB_USER_GROWTH_READINESS_2026-12-27.md, P0).
-// Comprueba que la pantalla de acceso explica qué es MSB, mantiene separadas las acciones
-// «Crear cuenta nueva» y «Ya tengo una cuenta», explica la verificación de seguridad,
-// solo anuncia funciones que existen en la app y no añade rastreadores ni orígenes externos.
+// Contrato de la entrada pública y de la guía posterior al inicio de sesión.
+// Decisión del propietario (PR #50, 2026-12-27):
+//   - antes del registro: logo, una frase breve y dos acciones diferenciadas, nada más;
+//   - la explicación detallada (Pendientes, Agenda, Estudio, Memoria de voz, Captura) y la
+//     primera acción útil van en la bienvenida existente, solo después de autenticarse;
+//   - la guía se puede omitir y volver a abrir desde Ayuda; sin duplicar recorridos;
+//   - Turnstile, autenticación y demás protecciones intactas; sin rastreadores.
 import fs from "node:fs";
 import assert from "node:assert/strict";
 
 const html = fs.readFileSync(new URL("./index.html", import.meta.url), "utf8");
-
-function section(startMarker, endMarker) {
+const slice = (startMarker, endMarker) => {
   const start = html.indexOf(startMarker);
   assert.ok(start >= 0, "Falta " + startMarker);
   const end = html.indexOf(endMarker, start);
   assert.ok(end > start, "Falta el cierre de " + startMarker);
   return html.slice(start, end);
-}
-
-const choice = section('<div id="authChoice">', '<div id="authForm"');
-const form = section('<div id="authForm"', '<div id="passwordRecoveryPanel"');
-
-// 1. Propuesta de valor antes del registro.
-assert.match(choice, /<section id="msbPublicIntro"[^>]*aria-labelledby="msbPublicIntroTitle"/, "La presentación debe ser una sección etiquetada");
-assert.match(choice, /<h2 id="msbPublicIntroTitle">[^<]{20,90}<\/h2>/, "Debe haber un titular claro de 20 a 90 caracteres");
-const benefits = [...choice.matchAll(/<li><span aria-hidden="true">[^<]+<\/span><div><b>([^<]+)<\/b><small>([^<]+)<\/small><\/div><\/li>/g)];
-assert.equal(benefits.length, 4, "Debe enumerar exactamente cuatro beneficios");
-for (const [, title, text] of benefits) {
-  assert.ok(title.length <= 28, "Título de beneficio demasiado largo: " + title);
-  assert.ok(text.length <= 90, "Descripción de beneficio demasiado larga: " + text);
-}
-assert.match(choice, /class="msb-intro-start"><b>Para empezar:<\/b>/, "Debe guiar a la primera acción útil");
-
-// 2. Solo se anuncian funciones que existen en la app.
-const featureEvidence = {
-  "Pendientes y agenda": ['id="msbWelcome"', "<b>Pendientes</b>", "<b>Agenda</b>"],
-  "Estudio con IA": ['id="quizCount"', 'id="quizSource"'],
-  "Memoria de voz": ["<b>Memoria de voz</b>", "MediaRecorder"],
-  "Captura rápida": ["<b>Captura universal</b>", "MSB te propondrá dónde organizarlo"],
 };
-for (const [, title] of benefits) {
-  const evidence = featureEvidence[title];
-  assert.ok(evidence, "Beneficio sin evidencia registrada en la prueba: " + title);
-  for (const needle of evidence) assert.ok(html.includes(needle), `«${title}» se anuncia pero falta ${needle} en la app`);
-}
-assert.doesNotMatch(choice, /gratis|gratuit|ilimitad|\d+\s*(?:usuarios|minutos|segundos)|garantiz/i, "La portada no debe prometer precio, capacidad ni tiempos sin evidencia");
+const gate = slice('<div id="authGate"', '<div id="passwordRecoveryPanel"');
+const choice = slice('<div id="authChoice">', '<div id="authForm"');
+const form = slice('<div id="authForm"', '<div id="passwordRecoveryPanel"');
+const welcome = slice('<div id="msbWelcome"', '<div id="msbHelp"');
+const help = slice('<div id="msbHelp"', "</div>\n</div>\n");
+const text = s => s.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 
-// 3. Dos acciones claras y diferenciadas; la de registro primero para quien llega nuevo.
-const register = choice.indexOf('id="authChooseRegister"');
-const login = choice.indexOf('id="authChooseLogin"');
-assert.ok(register > 0 && login > register, "«Crear cuenta nueva» debe ir antes de «Ya tengo una cuenta»");
-assert.match(choice, /id="authChooseRegister" type="button"[^>]*>.*<b>Crear cuenta nueva<\/b>/, "Falta la acción de registro");
-assert.match(choice, /id="authChooseLogin" type="button" class="secondary"[^>]*>.*<b>Ya tengo una cuenta<\/b>/, "Falta la acción de inicio de sesión");
-assert.match(choice, /role="group" aria-label="Elige cómo entrar"/, "Las acciones deben agruparse con nombre accesible");
-assert.ok(choice.indexOf('role="group"') < choice.indexOf('class="msb-intro-list"'), "Las acciones deben ir antes de la lista de beneficios para verse sin desplazarse en móvil");
+// 1. Pantalla pública sencilla: logo, frase breve y dos acciones.
+assert.match(gate, /<div class="auth-brand"><img class="logo" src="\/icons\/icon-512\.png[^"]*" alt="[^"]+">/, "Debe mostrarse el logo con texto alternativo");
+assert.match(choice, /<h2 id="msbPublicIntroTitle">[^<]{10,60}<\/h2>/, "Debe haber un titular breve");
+const lead = choice.match(/<p class="muted msb-intro-lead">([^<]+)<\/p>/);
+assert.ok(lead && lead[1].length <= 120, "La frase que explica MSB debe existir y tener 120 caracteres o menos");
+assert.ok(text(choice).length <= 330, "La pantalla pública debe ser breve (" + text(choice).length + " caracteres)");
+const choiceButtons = [...choice.matchAll(/<button id="([^"]+)"/g)].map(m => m[1]);
+assert.deepEqual(choiceButtons, ["authChooseRegister", "authChooseLogin"], "Solo dos acciones: «Crear cuenta nueva» y luego «Ya tengo una cuenta»");
+assert.match(choice, /<b>Crear cuenta nueva<\/b>/);
+assert.match(choice, /class="secondary"[^>]*>.*<b>Ya tengo una cuenta<\/b>/, "Las dos acciones deben diferenciarse visualmente");
+assert.match(choice, /role="group" aria-label="Elige cómo entrar"/);
 assert.match(html, /\$\("authChooseLogin"\)\?\.addEventListener\("click",\(\)=>showAuthChoice\("login"\)\)/);
 assert.match(html, /\$\("authChooseRegister"\)\?\.addEventListener\("click",\(\)=>showAuthChoice\("register"\)\)/);
 
-// 4. La verificación de seguridad se explica y sigue en el formulario (no se retira).
-assert.match(choice, /id="msbIntroTrust"[^>]*>.*verificación de seguridad.*bots/s, "Debe explicar por qué se pide la verificación");
-assert.match(choice, /cada cuenta solo ve sus propios datos/, "Debe explicar el aislamiento entre cuentas");
+// 2. La guía detallada NO está antes de autenticarse.
+for (const feature of ["Pendientes", "Agenda", "Memoria de voz", "Captura", "msb-guide-step", "msb-intro-list"]) {
+  assert.ok(!gate.includes(feature), `La pantalla de acceso no debe explicar «${feature}»: eso va en la bienvenida tras iniciar sesión`);
+}
+assert.ok(!gate.includes("msbWelcome") && !gate.includes("msbHelp"), "La bienvenida y la ayuda no deben estar dentro de la pantalla de acceso");
+assert.match(html, /body:not\(\.authenticated\) #msbCaptureFab,body:not\(\.authenticated\) #msbHelpFab\{display:none!important\}/, "La ayuda flotante solo debe verse con sesión iniciada");
+assert.match(html, /window\.msbMaybeShowWelcome=\(\)=>\{\n\s+if\(!document\.body\.classList\.contains\('authenticated'\)\|\|!cloudUser\?\.id\)return;/, "La bienvenida solo se abre con sesión iniciada");
+assert.equal((html.match(/welcome\.classList\.add\('open'\)/g) || []).length, 2, "Solo dos caminos abren la bienvenida: primer inicio de sesión y «Ver bienvenida» en Ayuda");
+
+// 3. Bienvenida posterior al registro: las cinco secciones y la primera acción útil, reutilizando la guía existente.
+assert.equal((html.match(/id="msbWelcome"/g) || []).length, 1, "No debe duplicarse la bienvenida");
+const steps = [...welcome.matchAll(/<div class="msb-guide-step">.*?<b>([^<]+)<\/b>/g)].map(m => m[1]);
+for (const name of ["Pendientes", "Agenda", "Estudio", "Memoria de voz"]) assert.ok(steps.includes(name), "La bienvenida debe explicar " + name);
+assert.ok(steps.some(s => /Captura/i.test(s)), "La bienvenida debe explicar la captura");
+const first = [...welcome.matchAll(/<button type="button" id="(msbWelcomeFirst\w+)"[^>]*data-first-tab="(\w+)" data-first-focus="(\w+)">/g)];
+assert.equal(first.length, 2, "La bienvenida debe ofrecer dos primeras acciones útiles");
+for (const [, id, tab, focus] of first) {
+  assert.match(html, new RegExp(`<section id="${tab}" class="panel">`), `${id} abre una sección inexistente: ${tab}`);
+  assert.ok(html.includes(`id="${focus}"`), `${id} enfoca un campo inexistente: ${focus}`);
+}
+assert.match(html, /welcome\.querySelectorAll\('\[data-first-tab\]'\)\.forEach\(btn=>btn\.addEventListener\('click',\(\)=>\{\n\s+closeWelcome\(\);\n\s+if\(typeof showTab==='function'\)showTab\(btn\.dataset\.firstTab\);/, "La primera acción debe cerrar la guía y abrir la sección");
+
+// 4. Se puede omitir y volver a consultar desde Ayuda.
+assert.match(welcome, /id="msbWelcomeSkip">Saltar<\/button>/);
+assert.match(html, /getElementById\('msbWelcomeSkip'\)\?\.addEventListener\('click',closeWelcome\)/);
+assert.match(help, /id="msbReplayWelcome"[^>]*>Ver bienvenida<\/button>/, "Ayuda debe permitir volver a ver la bienvenida");
+assert.match(html, /getElementById\('msbReplayWelcome'\)\?\.addEventListener\('click',\(\)=>\{help\.classList\.remove\('open'\);welcome\.classList\.add\('open'\)\}\)/);
+
+// 5. Seguridad intacta: Turnstile sigue en el formulario y su estado explica para qué sirve.
 assert.ok(form.includes('id="msbTurnstileContainer"'), "Turnstile debe seguir dentro del formulario de acceso");
-assert.match(form, /id="msbTurnstileStatus"[^>]*>Verificación de seguridad requerida/, "El estado de Turnstile debe explicar la verificación");
+assert.match(form, /id="msbTurnstileStatus"[^>]*>Verificación de seguridad requerida/);
 assert.ok(!choice.includes("msbTurnstileContainer"), "La portada no debe duplicar el widget de Turnstile");
 
-// 5. Sin rastreadores ni orígenes nuevos en la portada; metadatos sociales solo del origen propio.
-assert.doesNotMatch(html, /googletagmanager|gtag\(|google-analytics|analytics\.tiktok|ttq\.|fbq\(|connect\.facebook|hotjar|clarity\.ms|segment\.(?:io|com)|mixpanel|posthog/i, "No se permiten rastreadores de adquisición sin revisión de privacidad");
-assert.doesNotMatch(choice, /https?:\/\//, "La portada no debe cargar ni enlazar orígenes externos");
+// 6. Sin rastreadores ni orígenes nuevos; metadatos para compartir solo del origen propio.
+assert.doesNotMatch(html, /googletagmanager|gtag\(|google-analytics|analytics\.tiktok|ttq\.|fbq\(|connect\.facebook|hotjar|clarity\.ms|segment\.(?:io|com)|mixpanel|posthog/i, "No se permiten rastreadores sin revisión de privacidad");
+assert.doesNotMatch(gate, /https?:\/\//, "La pantalla de acceso no debe cargar ni enlazar orígenes externos");
+assert.doesNotMatch(choice, /gratis|gratuit|ilimitad|\d+\s*(?:usuarios|minutos|segundos)|garantiz/i, "Sin promesas de precio, capacidad ni tiempos");
 const origin = "https://mi-segundo-cerebro-2e2.pages.dev";
 const og = Object.fromEntries([...html.matchAll(/<meta property="(og:[a-z_]+)" content="([^"]+)">/g)].map(m => [m[1], m[2]]));
 for (const key of ["og:type", "og:title", "og:description", "og:url", "og:image"]) assert.ok(og[key], "Falta " + key);
@@ -72,8 +82,7 @@ assert.ok(og["og:image"].startsWith(origin + "/"), "og:image debe servirse desde
 const imagePath = og["og:image"].slice(origin.length + 1);
 assert.ok(fs.existsSync(new URL("./" + imagePath, import.meta.url)), "og:image apunta a un archivo inexistente: " + imagePath);
 assert.ok(fs.readFileSync(new URL("./scripts/build_public.sh", import.meta.url), "utf8").includes(imagePath), "og:image debe publicarse en dist/");
-assert.match(html, /<meta name="twitter:card" content="summary">/);
 const description = html.match(/<meta name="description" content="([^"]+)">/);
 assert.ok(description && description[1].length >= 70 && description[1].length <= 160, "La meta description debe tener entre 70 y 160 caracteres");
 
-console.log(`MSB public intro: OK (${benefits.length} beneficios con evidencia, 2 acciones, Turnstile explicado, sin rastreadores)`);
+console.log(`MSB public entry: OK (portada de ${text(choice).length} caracteres con 2 acciones; bienvenida tras iniciar sesión con ${steps.length} secciones y ${first.length} primeras acciones)`);
