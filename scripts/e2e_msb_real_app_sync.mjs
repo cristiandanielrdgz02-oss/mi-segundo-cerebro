@@ -468,7 +468,7 @@ try {
     assert.ok(!(await dbRows("study_topics", users.alice.id)).some(r => r.title === "Tema E2E sistema óseo"), "El tema eliminado no debe resucitar");
   });
 
-  await step("Cuestionarios: un examen manual se guarda en msb_quizzes, se ve en el dispositivo 2 y se elimina en ambos", async () => {
+  await step("Cuestionarios: un examen manual se guarda en msb_quizzes, se ve en el dispositivo 2, sobrevive a una sincronización durante el intento y se elimina en ambos", async () => {
     await tab(A1, "study");
     await abrirDetalles(A1);
     await A1.page.fill("#quizTitle", "Examen E2E");
@@ -492,6 +492,14 @@ try {
     await A2.page.waitForSelector('#quizList .ocr-result:has-text("Examen E2E")');
     // Resolver el examen en el dispositivo 2.
     await A2.page.click('#quizList .ocr-result:has-text("Examen E2E") button:has-text("Resolver examen")');
+    // Una sincronización real durante el intento (y un repintado de la lista) no debe borrar el examen en curso.
+    await ev(A2, () => { window.__quizRenders = 0; const original = renderQuizList; renderQuizList = function (...a) { window.__quizRenders++; return original.apply(this, a); }; });
+    await ev(A2, () => cloudSyncAll());
+    await waitFor(() => syncIdle(A2), { label: "sincronización durante el intento", timeout: 30000 });
+    await ev(A2, () => renderQuizList());
+    assert.ok(await ev(A2, () => window.__quizRenders) >= 2, "La sincronización debe haber intentado repintar la lista de exámenes");
+    assert.equal(await A2.page.locator("#quizList select").count(), 1, "El intento en curso debe seguir en pantalla tras sincronizar");
+    assert.equal(await A2.page.locator('#quizList button:has-text("Entregar respuestas")').count(), 1, "El botón de entrega debe seguir disponible");
     await A2.page.selectOption("#quizList select", "206");
     await A2.page.click('#quizList button:has-text("Entregar respuestas")');
     await A2.page.waitForSelector('#quizList:has-text("Resultado: 1 de 1")');

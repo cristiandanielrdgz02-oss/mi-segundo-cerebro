@@ -886,6 +886,14 @@ Autorización del propietario: “tienes mi permiso para cualquier cambio actual
 - CI: pendiente del PR.
 - Dispositivo real: no realizada.
 
+**Ampliación (2026-12-27, tras la revisión del propietario):**
+- Faltaba un paso E2E para el defecto 4, y al añadirlo apareció un **defecto nuevo, ya corregido**.
+- **Qué pasaba:** si la app sincronizaba mientras se resolvía un examen, el intento seguía en pantalla, pero al entregarlo **el resultado se perdía**. Se guardaba en la copia del examen que se abrió, y la sincronización ya la había reemplazado por un objeto nuevo.
+- **Corrección:** el resultado se escribe en el examen vigente, buscado por `client_uid` o por `id`. Si el examen se eliminó en otro dispositivo durante el intento, se avisa y no se escribe nada.
+- **Prueba:** el paso «Cuestionarios…» ahora lanza una sincronización real y un repintado durante el intento. Comprueba que el intento sigue en pantalla y que la puntuación llega a la nube.
+- **Mutaciones detectadas: 2/2** (quitar la protección del intento y volver a escribir en la copia vieja).
+- **Resultado en local con Supabase:** 26/26.
+
 **Pendiente de etapa 3, del inventario:**
 - límites de transcripción (50 MB frente a 20 MB);
 - textos internos visibles al usuario;
