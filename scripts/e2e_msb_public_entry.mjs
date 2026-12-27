@@ -62,7 +62,7 @@ const server = http.createServer((req, res) => {
 await new Promise(r => server.listen(0, "127.0.0.1", r));
 const APP = "http://127.0.0.1:" + server.address().port + "/";
 
-const TURNSTILE_STUB = `window.turnstile={_n:0,render(el,o){const d=document.createElement('div');d.setAttribute('data-e2e-turnstile','');d.style.cssText='width:300px;max-width:100%;height:65px';el.appendChild(d);return ++this._n;},reset(){},remove(){},getResponse(){return ''}};`;
+const TURNSTILE_STUB = `window.turnstile={_n:0,render(el,o){this._o=o;const d=document.createElement('div');d.setAttribute('data-e2e-turnstile','');d.style.cssText='width:300px;max-width:100%;height:65px';el.appendChild(d);return ++this._n;},reset(){const o=this._o;if(o&&typeof o.callback==='function')setTimeout(()=>o.callback('e2e-token-no-valido'),50);},remove(){},getResponse(){return ''}};`;
 
 const viewports = [
   { label: "móvil pequeño (iPhone SE)", options: devices["iPhone SE"], mobile: true },
@@ -189,6 +189,82 @@ try {
       const fullLogin = await page.evaluate(() => { const e = document.getElementById("cloudSignIn"); return e.getBoundingClientRect().width / e.parentElement.getBoundingClientRect().width; });
       assert.ok(fullLogin > 0.95, "«Iniciar sesión» debe ocupar todo el ancho (ocupa " + Math.round(fullLogin * 100) + "%)");
       assert.equal(await page.locator("#msbTurnstileContainer").count(), 1);
+    });
+
+    await check("Estado de error al iniciar sesión: mensaje visible, botón reactivado y datos conservados", async () => {
+      await page.click("#cloudSignIn");
+      assert.match(await page.locator("#authMessage").innerText(), /Escribe tu correo y contraseña/, "Sin datos debe pedir correo y contraseña");
+      await page.fill("#cloudEmail", "persona@example.test");
+      await page.fill("#cloudPassword", "Contraseña-de-prueba-1");
+      await page.click("#cloudSignIn");
+      // Sin token de Turnstile y sin servidor de cuentas alcanzable, el intento debe fallar con un mensaje.
+      await page.waitForFunction(() => !document.getElementById("cloudSignIn").disabled, null, { timeout: 20000 });
+      const msg = (await page.locator("#authMessage").innerText()).trim();
+      assert.ok(msg && !/^Iniciando sesión/.test(msg), "Debe quedar un mensaje de error visible, no «Iniciando sesión…» (" + msg + ")");
+      assert.equal(await page.inputValue("#cloudEmail"), "persona@example.test", "El correo se conserva tras el error");
+      if (await page.isVisible("#authNotice")) {
+        const close = page.locator("#authNotice button").first();
+        await close.click();
+        assert.ok(await page.isHidden("#authNotice"), "El aviso de error se puede cerrar");
+      }
+      assert.ok(await page.isVisible("#cloudSignIn") && await page.isEnabled("#cloudSignIn"), "Se puede volver a intentar");
+    });
+
+    await check("Contraste de texto suficiente en la portada y el formulario (WCAG AA)", async () => {
+      // Mide el contraste contra los píxeles reales del fondo (los fondos son degradados):
+      // se ocultan los textos, se captura la pantalla y se muestrea el fondo detrás de cada texto.
+      const measure = async () => {
+        const items = await page.evaluate(() => {
+          const parse = c => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const [r, g, b, a = 1] = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r, g, b, a }; };
+          const own = e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
+          return [...document.querySelectorAll("#authGate *")]
+            .filter(e => own(e) && e.getClientRects().length && getComputedStyle(e).visibility !== "hidden" && !e.closest("[data-e2e-turnstile]"))
+            .map(e => { const cs = getComputedStyle(e), r = e.getBoundingClientRect(); return { text: e.textContent.trim().slice(0, 30), fg: parse(cs.color), size: parseFloat(cs.fontSize), weight: parseInt(cs.fontWeight), x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height }; })
+            .filter(i => i.fg && i.w > 2 && i.h > 2);
+        });
+        await page.addStyleTag({ content: "#authGate,#authGate *{color:transparent!important;text-shadow:none!important;-webkit-text-fill-color:transparent!important}#authGate ::placeholder{color:transparent!important}" }).then(h => page.evaluate(el => el.id = "e2e-hide-text", h));
+        const shot = (await page.screenshot({ type: "png", fullPage: true })).toString("base64");
+        await page.evaluate(() => document.getElementById("e2e-hide-text")?.remove());
+        return page.evaluate(async ({ items, shot }) => {
+          const img = new Image(); img.src = "data:image/png;base64," + shot; await img.decode();
+          const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+          const ctx = c.getContext("2d"); ctx.drawImage(img, 0, 0);
+          const k = img.width / document.documentElement.scrollWidth;
+          const lum = ({ r, g, b }) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+          return items.map(i => {
+            let worst = Infinity;
+            for (let gx = 1; gx <= 5; gx++) for (let gy = 1; gy <= 3; gy++) {
+              const px = Math.min(img.width - 1, Math.round((i.x + i.w * gx / 6) * k)), py = Math.min(img.height - 1, Math.round((i.y + i.h * gy / 4) * k));
+              const [r, g, b] = ctx.getImageData(px, py, 1, 1).data;
+              const a = i.fg.a; const fg = { r: i.fg.r * a + r * (1 - a), g: i.fg.g * a + g * (1 - a), b: i.fg.b * a + b * (1 - a) };
+              const L1 = lum(fg), L2 = lum({ r, g, b }); worst = Math.min(worst, (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05));
+            }
+            const large = i.size >= 24 || (i.weight >= 700 && i.size >= 18.66);
+            return { text: i.text, ratio: Math.round(worst * 100) / 100, need: large ? 3 : 4.5 };
+          });
+        }, { items, shot });
+      };
+      const all = [];
+      await page.click("#authBackChoice");
+      await page.waitForSelector("#authChoice:not(.hidden) #msbPublicIntro", { state: "visible" });
+      all.push(...await measure());
+      await page.click("#authChooseRegister");
+      await page.waitForSelector("#authForm:not(.hidden)", { state: "visible" });
+      all.push(...await measure());
+      const measured = all.filter(x => !x.skipped);
+      assert.ok(measured.length >= 8, "Se esperaban al menos 8 textos medidos, hubo " + measured.length);
+      const bad = measured.filter(x => x.ratio < x.need);
+      assert.deepEqual(bad, [], "Textos con contraste insuficiente: " + JSON.stringify(bad));
+      if (process.env.MSB_E2E_DEBUG) console.log(JSON.stringify(all));
+    });
+
+    await check("Objetivos táctiles del formulario de al menos 44 px", async () => {
+      // El paso anterior deja abierto el formulario de registro.
+      const small = await page.evaluate(() => [...document.querySelectorAll("#authGate button,#authGate input:not([type=hidden]),#authGate a")]
+        .filter(e => e.getClientRects().length && getComputedStyle(e).visibility !== "hidden")
+        .map(e => ({ id: e.id || e.textContent.trim().slice(0, 20), h: Math.round(e.getBoundingClientRect().height) }))
+        .filter(x => x.h < 44));
+      assert.deepEqual(small, [], "Controles por debajo de 44 px: " + JSON.stringify(small));
     });
 
     await check("Sin errores de página ni violaciones CSP", async () => {

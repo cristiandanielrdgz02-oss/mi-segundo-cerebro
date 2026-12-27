@@ -44,7 +44,14 @@ for (const feature of ["Pendientes", "Agenda", "Memoria de voz", "Captura", "msb
 assert.ok(!gate.includes("msbWelcome") && !gate.includes("msbHelp"), "La bienvenida y la ayuda no deben estar dentro de la pantalla de acceso");
 assert.match(html, /body:not\(\.authenticated\) #msbCaptureFab,body:not\(\.authenticated\) #msbHelpFab\{display:none!important\}/, "La ayuda flotante solo debe verse con sesión iniciada");
 assert.match(html, /window\.msbMaybeShowWelcome=\(\)=>\{\n\s+if\(!document\.body\.classList\.contains\('authenticated'\)\|\|!cloudUser\?\.id\)return;/, "La bienvenida solo se abre con sesión iniciada");
-assert.equal((html.match(/welcome\.classList\.add\('open'\)/g) || []).length, 2, "Solo dos caminos abren la bienvenida: primer inicio de sesión y «Ver bienvenida» en Ayuda");
+assert.equal((html.match(/welcome\.classList\.add\('open'\)/g) || []).length, 0, "La bienvenida solo se abre con openDialog (gestión de foco)");
+assert.equal((html.match(/openDialog\(welcome\b/g) || []).length, 2, "Solo dos caminos abren la bienvenida: primer inicio de sesión y «Ver bienvenida» en Ayuda");
+// Accesibilidad de los diálogos: foco dentro al abrir, Tab atrapado, Escape cierra, foco devuelto, foco visible.
+assert.match(html, /<h2 id="msbWelcomeTitle" tabindex="-1">/, "El título de la bienvenida recibe el foco al abrir");
+assert.match(html, /<h2 id="msbHelpTitle" tabindex="-1">/, "El título de la ayuda recibe el foco al abrir");
+assert.match(html, /if\(e\.key==='Escape'\)\{e\.preventDefault\(\);closeDialog\(open\);return;\}/, "Escape cierra el diálogo abierto");
+assert.match(html, /else if\(!e\.shiftKey&&document\.activeElement===last\)\{e\.preventDefault\(\);first\.focus\(\);\}/, "Tab no sale del diálogo");
+assert.match(html, /button:focus-visible,a:focus-visible,summary:focus-visible,\[role="button"\]:focus-visible\{outline:3px solid #c4b5fd;outline-offset:2px\}/, "Los botones tienen foco visible");
 
 // 3. Bienvenida posterior al registro: las cinco secciones y la primera acción útil, reutilizando la guía existente.
 assert.equal((html.match(/id="msbWelcome"/g) || []).length, 1, "No debe duplicarse la bienvenida");
@@ -57,13 +64,13 @@ for (const [, id, tab, focus] of first) {
   assert.match(html, new RegExp(`<section id="${tab}" class="panel">`), `${id} abre una sección inexistente: ${tab}`);
   assert.ok(html.includes(`id="${focus}"`), `${id} enfoca un campo inexistente: ${focus}`);
 }
-assert.match(html, /welcome\.querySelectorAll\('\[data-first-tab\]'\)\.forEach\(btn=>btn\.addEventListener\('click',\(\)=>\{\n\s+closeWelcome\(\);\n\s+if\(typeof showTab==='function'\)showTab\(btn\.dataset\.firstTab\);/, "La primera acción debe cerrar la guía y abrir la sección");
+assert.match(html, /welcome\.querySelectorAll\('\[data-first-tab\]'\)\.forEach\(btn=>btn\.addEventListener\('click',\(\)=>\{\n\s+closeWelcome\(\{restore:false\}\);\n\s+if\(typeof showTab==='function'\)showTab\(btn\.dataset\.firstTab\);/, "La primera acción debe cerrar la guía y abrir la sección");
 
 // 4. Se puede omitir y volver a consultar desde Ayuda.
 assert.match(welcome, /id="msbWelcomeSkip">Saltar<\/button>/);
-assert.match(html, /getElementById\('msbWelcomeSkip'\)\?\.addEventListener\('click',closeWelcome\)/);
+assert.match(html, /getElementById\('msbWelcomeSkip'\)\?\.addEventListener\('click',\(\)=>closeWelcome\(\)\)/);
 assert.match(help, /id="msbReplayWelcome"[^>]*>Ver bienvenida<\/button>/, "Ayuda debe permitir volver a ver la bienvenida");
-assert.match(html, /getElementById\('msbReplayWelcome'\)\?\.addEventListener\('click',\(\)=>\{help\.classList\.remove\('open'\);welcome\.classList\.add\('open'\)\}\)/);
+assert.match(html, /getElementById\('msbReplayWelcome'\)\?\.addEventListener\('click',\(\)=>\{const back=returnFocus\.get\(help\);closeDialog\(help,\{restore:false\}\);openDialog\(welcome,back\);\}\)/);
 
 // 5. Seguridad intacta: Turnstile sigue en el formulario y su estado explica para qué sirve.
 assert.ok(form.includes('id="msbTurnstileContainer"'), "Turnstile debe seguir dentro del formulario de acceso");

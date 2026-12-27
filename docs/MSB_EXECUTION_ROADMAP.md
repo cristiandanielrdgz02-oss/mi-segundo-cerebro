@@ -906,3 +906,31 @@ Autorización del propietario: “tienes mi permiso para cualquier cambio actual
 - Revisión en un teléfono real.
 - Ruta de soporte visible: el propietario debe elegir el canal.
 - Medición del embudo, después de una revisión de privacidad.
+
+### Entrada pública: segunda iteración autorizada (comentario del propietario 8125130663, 2026-12-27)
+
+1. **Las dos primeras acciones, con E2E.**
+   - La E2E de la app real pulsa también «Añadir una clase a mi agenda».
+   - Comprueba que la guía se cierra, que Agenda queda activa en la sección y en la pestaña, y que el foco termina en `#className`.
+   - Se ejecuta en un móvil emulado de 375 px con Supabase local. La cuenta de prueba se borra en un `finally`, incluso si el paso falla.
+2. **Accesibilidad de la bienvenida y de la Ayuda.** Antes declaraban `aria-modal`, pero no gestionaban el foco. Ahora:
+   - al abrir, el foco va al título;
+   - Tab y Mayús+Tab no salen del diálogo;
+   - Escape lo cierra;
+   - al cerrar, el foco vuelve al control que lo abrió (Ayuda), así que no queda detrás de la capa;
+   - todos los botones tienen un foco visible (contorno de 3 px);
+   - se corrigió un fallo propio: `offsetParent` es `null` en el botón fijo de Ayuda; ahora se usa `getClientRects`.
+3. **Portada y registro.**
+   - **Contraste:** se mide contra los píxeles reales del fondo degradado. El botón principal «Crear mi cuenta» tenía **4,33:1** (por debajo de AA). Con un degradado más oscuro, solo en el formulario de acceso, sube a **5,47:1**; el texto con menos contraste queda en 6,01:1.
+   - **Tamaño táctil:** «← Volver» medía 30 px y «Ya tengo cuenta: iniciar sesión» 40 px. Ahora ambos miden al menos 44 px.
+   - **Estado de error:** al fallar el inicio de sesión, el mensaje queda visible, el botón se reactiva y el correo se conserva.
+   - No cambia el flujo de autenticación ni el de Turnstile.
+   - **Observación sin cambio:** mientras Turnstile espera a que la persona complete la verificación, el mensaje dice «Iniciando sesión…» y el botón sigue desactivado. Queda para que el propietario decida, porque afecta al flujo de Turnstile.
+
+**Pruebas:**
+- Entrada pública (Playwright, sin backend): **36/36** en iPhone SE, Pixel 7 y escritorio.
+- App real con Supabase local: **17/17**.
+- `test_msb_public_intro.mjs` amplía la comprobación de accesibilidad de los diálogos.
+- **Mutaciones detectadas: 3/3** (la acción de clase va a la sección equivocada, Tab sale del diálogo, el foco no vuelve).
+- Los fallos previos de contraste y de tamaño táctil se detectaron antes de corregirlos.
+- **No hay prueba en un teléfono físico.**

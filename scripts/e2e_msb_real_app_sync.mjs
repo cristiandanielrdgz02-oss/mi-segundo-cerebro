@@ -415,7 +415,7 @@ try {
     assert.ok(foreignErr, "Un usuario no puede escribir en la carpeta de voz de otro");
   });
 
-  await step("Bienvenida guiada: solo tras el primer inicio de sesión, con primera acción útil y repetible desde Ayuda (móvil)", async () => {
+  await step("Bienvenida guiada: solo tras el primer inicio de sesión, accesible con teclado, con dos primeras acciones útiles y repetible desde Ayuda (móvil)", async () => {
     const email = `msb-e2e-carol-${stamp}@example.test`, password = "E2e!" + Math.random().toString(36).slice(2) + "Aa9";
     const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: "Carol Prueba" } });
     if (error) throw error;
@@ -436,6 +436,19 @@ try {
       const fit = await ev(M, () => ({ sw: document.documentElement.scrollWidth, w: innerWidth, h: Math.min(...[...document.querySelectorAll("#msbWelcome button")].map(b => b.getBoundingClientRect().height)) }));
       assert.ok(fit.sw <= fit.w + 1, "La bienvenida desborda en móvil");
       assert.ok(fit.h >= 44, "Los botones de la bienvenida deben medir al menos 44 px (" + fit.h + ")");
+      // Accesibilidad: el foco entra en el diálogo, Tab no sale de él y el foco del teclado es visible.
+      await waitFor(() => ev(M, () => document.activeElement?.id === "msbWelcomeTitle"), { label: "foco en el título de la bienvenida", timeout: 3000 });
+      const names = await ev(M, () => [...document.querySelectorAll("#msbWelcome button")].map(b => (b.getAttribute("aria-label") || b.innerText).trim()));
+      assert.ok(names.every(n => n.length >= 5), "Todos los botones de la bienvenida tienen nombre accesible: " + JSON.stringify(names));
+      const visited = new Set();
+      for (let i = 0; i < 8; i++) {
+        await M.page.keyboard.press("Tab");
+        const f = await ev(M, () => { const a = document.activeElement; const cs = getComputedStyle(a); return { id: a.id, inside: !!a.closest("#msbWelcome"), outline: parseFloat(cs.outlineWidth) || 0, style: cs.outlineStyle }; });
+        assert.ok(f.inside, "Tab no debe sacar el foco de la bienvenida (paso " + (i + 1) + ": " + f.id + ")");
+        assert.ok(f.outline >= 2 && f.style !== "none", "El foco del teclado debe verse en #" + f.id);
+        visited.add(f.id);
+      }
+      for (const id of ["msbWelcomeFirstTask", "msbWelcomeFirstClass", "msbWelcomeSkip", "msbWelcomeStart"]) assert.ok(visited.has(id), "Tab debe recorrer #" + id);
       await M.page.click("#msbWelcomeFirstTask");
       assert.ok(await M.page.isHidden("#msbWelcome"), "La primera acción debe cerrar la guía");
       await waitFor(() => ev(M, () => document.getElementById("tasks").classList.contains("active") && document.activeElement?.id === "taskName"), { label: "sección de pendientes con el campo enfocado", timeout: 5000 });
@@ -444,8 +457,26 @@ try {
       await M.page.click("#msbReplayWelcome");
       await M.page.waitForSelector("#msbWelcome.open", { state: "visible" });
       assert.ok(await M.page.isHidden("#msbHelp"), "Al volver a ver la bienvenida se cierra la ayuda");
+      await waitFor(() => ev(M, () => document.activeElement?.id === "msbWelcomeTitle"), { label: "foco en la bienvenida al reabrirla", timeout: 3000 });
       await M.page.click("#msbWelcomeSkip");
       assert.ok(await M.page.isHidden("#msbWelcome"), "«Saltar» debe cerrar la guía");
+      assert.equal(await ev(M, () => document.activeElement?.id), "msbHelpFab", "Al cerrar, el foco vuelve al botón de Ayuda y no queda detrás del overlay");
+      // Escape cierra la ayuda y devuelve el foco.
+      await M.page.click("#msbHelpFab");
+      await M.page.waitForSelector("#msbHelp.open", { state: "visible" });
+      await waitFor(() => ev(M, () => document.activeElement?.id === "msbHelpTitle"), { label: "foco en la ayuda", timeout: 3000 });
+      await M.page.keyboard.press("Escape");
+      assert.ok(await M.page.isHidden("#msbHelp"), "Escape debe cerrar la ayuda");
+      assert.equal(await ev(M, () => document.activeElement?.id), "msbHelpFab", "Tras Escape, el foco vuelve al botón de Ayuda");
+      // Segunda primera acción: «Añadir una clase a mi agenda».
+      await M.page.click("#msbHelpFab");
+      await M.page.waitForSelector("#msbHelp.open", { state: "visible" });
+      await M.page.click("#msbReplayWelcome");
+      await M.page.waitForSelector("#msbWelcome.open", { state: "visible" });
+      await M.page.click("#msbWelcomeFirstClass");
+      assert.ok(await M.page.isHidden("#msbWelcome"), "«Añadir una clase a mi agenda» debe cerrar la guía");
+      await waitFor(() => ev(M, () => document.getElementById("agenda").classList.contains("active") && document.activeElement?.id === "className"), { label: "sección Agenda con #className enfocado", timeout: 5000 });
+      assert.equal(await ev(M, () => document.querySelector('nav button[data-tab="agenda"]')?.classList.contains("active")), true, "La pestaña Agenda queda marcada como activa");
       await M.page.reload({ waitUntil: "domcontentloaded" });
       await M.page.waitForSelector("body.authenticated", { timeout: 30000 });
       await M.page.waitForTimeout(1500);
