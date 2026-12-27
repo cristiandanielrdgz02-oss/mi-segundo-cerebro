@@ -864,3 +864,41 @@ Autorización del propietario: “tienes mi permiso para cualquier cambio actual
   - PR #45: secretos por paso y SHA en `main`.
   - Acciones del propietario: 2FA, ruleset de `main`, secret scanning y backups fuera del repo público.
 - **Puntuación de etapa 2: 8.0/10** (sustituye el 7.5 anterior; basada en la tabla del §7 del informe).
+
+## Crecimiento — pantalla de acceso pública, P0 (2026-12-27)
+
+**Base:** decisiones del propietario y `docs/MSB_USER_GROWTH_READINESS_2026-12-27.md` (PR #49). Este cambio es solo de presentación. No toca autenticación, Turnstile, RLS, límites, datos ni configuración de producción.
+
+**Cambios en `index.html`:**
+- **Antes del registro:**
+  - un titular que dice qué resuelve MSB;
+  - cuatro beneficios, cada uno ligado a una función que existe en la app;
+  - un «Para empezar» que lleva a la primera acción útil.
+- **Acciones:**
+  - «Crear cuenta nueva» y «Ya tengo una cuenta» siguen separadas; registro va primero, porque es lo que necesita quien llega nuevo;
+  - las dos se ven sin desplazarse en un iPhone SE.
+- **Verificación:** una nota explica por qué se pide la verificación de Cloudflare (frena bots) y que cada cuenta solo ve sus datos. El widget sigue en el formulario.
+- **Formulario en móvil:**
+  - «Crear mi cuenta» e «Iniciar sesión» ocupan todo el ancho como acción principal;
+  - en registro se oculta «Olvidé mi contraseña»;
+  - textos más cortos.
+- **Metadatos al compartir enlaces** (TikTok, WhatsApp): `og:*` y `twitter:card` con imagen del origen propio; `meta description` más clara.
+- **Medición:** no se añade ninguna analítica ni rastreador; la medición queda para después de una revisión de privacidad.
+
+**Pruebas:**
+- **`test_msb_public_intro.mjs` (estática, en CI):**
+  - contenido, orden de acciones, Turnstile presente y explicado;
+  - las funciones anunciadas existen;
+  - sin promesas de precio, capacidad ni tiempos;
+  - sin rastreadores; metadatos del origen propio.
+  - Mutaciones detectadas: 8/8.
+- **`scripts/e2e_msb_public_entry.mjs` (Playwright, nuevo job `public-entry-mobile`):**
+  - dispositivos: iPhone SE, Pixel 7 y escritorio, con la CSP publicada;
+  - sin backend: supabase-js se sirve en local, Turnstile con stub y todo origen externo bloqueado;
+  - comprueba desbordamiento y recortes, objetivos táctiles de 44 px o más, acciones visibles sin desplazarse, orden de foco con teclado, recorridos de registro, acceso y volver, y ausencia de errores de página y de CSP.
+  - Resultado en local: 24/24. Mutaciones detectadas: 4/4.
+- **Dispositivo real:** no realizada.
+
+**Pendiente de P0:**
+- Ruta de soporte visible: necesita que el propietario decida el canal (correo o formulario). No se inventa uno.
+- Revisión en un teléfono real.

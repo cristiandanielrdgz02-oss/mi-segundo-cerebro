@@ -24,6 +24,7 @@ jobs:
         run: |
           node --check scripts/e2e_msb_two_browser_contexts.mjs
           node --check scripts/e2e_msb_real_app_sync.mjs
+          node --check scripts/e2e_msb_public_entry.mjs
       - name: Check production PWA update contract
         run: node test_msb_pwa_update.mjs
       - name: Check MSB stability safeguards
@@ -66,6 +67,8 @@ jobs:
         run: node test_msb_recovery_backup.mjs
       - name: Check backup and restore workflow security
         run: node test_msb_workflow_security.mjs
+      - name: Check public entry screen contract (intro, actions, Turnstile note, no trackers)
+        run: node test_msb_public_intro.mjs
       - name: Check Storage backup and restore API scripts syntax
         run: |
           node --check scripts/backup_supabase_storage.mjs
@@ -76,7 +79,25 @@ jobs:
       - name: Test recovery verification helpers
         run: python3 test_msb_recovery_helpers.py
 
-  schema-restore-smoke:
+  public-entry-mobile:
+    # Pantalla de acceso pública en móvil y escritorio, sin backend ni producción.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save --no-package-lock @supabase/supabase-js@2.120.0 --ignore-scripts playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Build the public app bundle
+        run: bash scripts/build_public.sh
+      - name: Public entry E2E (iPhone SE, Pixel 7, desktop)
+        run: node scripts/e2e_msb_public_entry.mjs
     runs-on: ubuntu-latest
     services:
       postgres:
