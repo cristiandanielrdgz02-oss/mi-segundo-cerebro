@@ -639,6 +639,7 @@ Opción D"></textarea>
   <div class="row" style="flex-wrap:wrap">
    <span class="pill">Auto-sincronización activa</span>
    <button id="cloudSignOut" class="secondary">Cerrar sesión</button>
+   <p id="aiMessage" class="muted small" aria-live="polite" role="status"></p>
   </div>
   <div class="danger-zone">
    <h3>Zona de seguridad</h3>
@@ -1104,7 +1105,13 @@ const readForUser = (key, fallback, userId) => {
 const writeForUser = (key, value, userId) => {
   if (accountScopedKeys.has(key) && !userId) return;
   try { localStorage.setItem(localStorageKeyForUser(key, userId), JSON.stringify(value)); }
-  catch (e) { console.warn("No se pudo guardar el almacenamiento local de MSB:", e); }
+  catch (e) {
+    console.warn("No se pudo guardar el almacenamiento local de MSB:", e);
+    if (!window.__msbLocalWriteWarned && typeof msbAlert === "function") {
+      window.__msbLocalWriteWarned = true;
+      msbAlert("No hay espacio local suficiente en este dispositivo para guardar los últimos cambios. Tus datos ya sincronizados en la nube siguen a salvo. Libera espacio (por ejemplo, quita archivos pesados de la Biblioteca) e inténtalo de nuevo.");
+    }
+  }
 };
 const msbVoiceCleanupPathIsOwned = (userId,path) => typeof path==="string" && path.length<=1024 && path.startsWith(userId+"/") && !path.includes("..") && !path.includes("\\") && !path.includes("//");
 function msbQueueVoiceUploadCleanup(userId,path){
@@ -1417,7 +1424,7 @@ async function cloudSyncAcademicData(userId){
   const academicSubjectNames=new Map((academicSubjects||[]).map(s=>[String(s.id),s.name||'']));
 
   const remoteClassList=(remoteClasses||[]).map(r=>({id:'cloud-'+r.id,cloudId:r.id,client_uid:r.client_uid,
-    name:academicSubjectNames.get(String(r.subject_id))||'Materia',day:r.weekday==null?'':msbNumberToWeekday(r.weekday),start:r.start_time||'',end:r.end_time||'',type:r.session_type||'Por confirmar'})).map(c=>({...c,cloudKey:msbClassCloudKey(c)})).filter(c=>!isClassTombstoned(c,userId));
+    name:academicSubjectNames.get(String(r.subject_id))||'Materia',day:r.weekday==null?'':msbNumberToWeekday(r.weekday),start:String(r.start_time||'').slice(0,5),end:String(r.end_time||'').slice(0,5),type:r.session_type||'Por confirmar'})).map(c=>({...c,cloudKey:msbClassCloudKey(c)})).filter(c=>!isClassTombstoned(c,userId));
   const remoteTopicList=(remoteTopics||[]).map(r=>({id:'cloud-'+r.id,cloudId:r.id,client_uid:r.client_uid,
     subject:academicSubjectNames.get(String(r.subject_id))||'',topic:r.title,outline:r.notes||'',files:0,progress:r.progress||0})).map(t=>({...t,cloudKey:msbTopicCloudKey(t)}));
   const localClasses=readForUser('msb_classes',[],userId).filter(c=>!isClassTombstoned(c,userId)&&!remotelyDeletedClasses.has(c.client_uid));
@@ -1440,7 +1447,7 @@ async function cloudUploadTaskEvidence(userId, task){
   const blob=await response.blob();
   if(!isCurrent())return;
   const mime=blob.type||'image/jpeg';
-  const ext=mime.includes('png')?'png':mime.includes('webp')?'webp':'jpg';
+  const ext=mime.includes('pdf')?'pdf':mime.includes('png')?'png':mime.includes('webp')?'webp':'jpg';
   const path=userId+'/attachments/'+getTaskUid(task)+'.'+ext;
   const {error:uploadError}=await cloudClient.storage.from('msb-files').upload(path,blob,{contentType:mime,upsert:true});
   if(!isCurrent())return;
@@ -2076,7 +2083,8 @@ function renderTasks(){
  let c=document.createElement('input');c.type='checkbox';c.checked=!!t.done;c.setAttribute('aria-label',t.done?'Marcar como pendiente':'Marcar como completada');c.onchange=()=>{const next=c.checked;t.done=next;t.completedAt=next?new Date().toISOString():null;write('msb_tasks',tasks);renderTasks();if(cloudUser){cloudMessage('Guardando estado de la tarea…');scheduleCloudSync(350)}else cloudMessage('Cambio guardado en este dispositivo. Inicia sesión para compartirlo.');};
  let box=document.createElement('div');box.style.flex='1';let name=document.createElement('div');name.className='taskname';name.textContent=t.name;let meta=document.createElement('div');meta.className='muted small';meta.textContent=[t.subject,t.type,t.date].filter(Boolean).join(' · ');box.append(name,meta);
  if(t.evidenceName){let ev=document.createElement('div');ev.className='muted small';ev.textContent='📎 '+t.evidenceName;box.append(ev)}
- if(t.evidence){let view=document.createElement('button');view.className='secondary';view.textContent='Ver captura';view.style.marginTop='6px';view.onclick=()=>{if(!/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(String(t.evidence)))return msbAlert('La evidencia guardada no es una imagen válida.');let w=window.open('','_blank','noopener');if(w){const img=w.document.createElement('img');img.style.cssText='max-width:100%;height:auto';img.src=t.evidence;w.document.body.append(img);w.document.title='Evidencia de tarea'}};box.append(view)}
+ if(t.evidence&&/^data:application\/pdf;base64,[A-Za-z0-9+\/=]+$/.test(String(t.evidence))){let view=document.createElement('button');view.className='secondary';view.textContent='Ver PDF';view.style.marginTop='6px';view.onclick=async()=>{try{const blob=await (await fetch(t.evidence)).blob();window.open(URL.createObjectURL(blob),'_blank','noopener')}catch{msbAlert('No se pudo abrir el PDF adjunto.')}};box.append(view)}
+ else if(t.evidence){let view=document.createElement('button');view.className='secondary';view.textContent='Ver captura';view.style.marginTop='6px';view.onclick=()=>{if(!/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(String(t.evidence)))return msbAlert('La evidencia guardada no es una imagen válida.');let w=window.open('','_blank','noopener');if(w){const img=w.document.createElement('img');img.style.cssText='max-width:100%;height:auto';img.src=t.evidence;w.document.body.append(img);w.document.title='Evidencia de tarea'}};box.append(view)}
  let del=document.createElement('button');del.className='danger';del.textContent='Eliminar';del.title='Eliminar tarea';del.onclick=async()=>{const deletionUserId=cloudUser?.id||null;if(!await msbConfirm('¿Eliminar definitivamente esta tarea de todos tus dispositivos?'))return;if((cloudUser?.id||null)!==deletionUserId)return msbAlert('La cuenta cambió; no se eliminó la tarea.');if(deletionUserId){try{const uid=t.client_uid||getTaskUid(t);msbPersistDeletionTombstones('msb_task_deletions',[{cloudId:t.cloudId||null,client_uid:uid}],deletionUserId);}catch(error){return msbAlert(error.message||'No se pudo registrar la eliminación. La tarea se conservará.');}}tasks=tasks.filter(x=>x.id!==t.id);selectedTaskIds.delete(String(t.id));write('msb_tasks',tasks);renderTasks();if(cloudUser){await cloudSyncAll();}else cloudMessage('Tarea eliminada de este dispositivo. No se modificó ninguna copia en la nube.')};d.append(pick,c,box,del);$('taskList').append(d)});
  const rail=$("railTaskList");if(rail){rail.innerHTML='';const pending=tasks.filter(t=>!t.done).slice(0,8);if(!pending.length)rail.innerHTML='<p class="muted small">No tienes pendientes abiertos. ¡Buen trabajo!</p>';else pending.forEach(t=>{const item=document.createElement('div');item.className='rail-task';const title=document.createElement('b');title.textContent=t.name;const meta=document.createElement('small');meta.textContent=[t.subject,t.date].filter(Boolean).join(' · ')||'Sin fecha límite';item.append(title,meta);rail.append(item)})}
  updateTaskSelectionUI();
@@ -2087,11 +2095,14 @@ function setSelectedTasksDone(done){const selected=tasks.filter(t=>selectedTaskI
 $('selectAllTasks')?.addEventListener('change',e=>{selectedTaskIds.clear();if(e.target.checked)tasks.forEach(t=>selectedTaskIds.add(String(t.id)));renderTasks()});
 $('completeSelectedTasks')?.addEventListener('click',()=>setSelectedTasksDone(true));$('reopenSelectedTasks')?.addEventListener('click',()=>setSelectedTasksDone(false));$('clearTaskSelection')?.addEventListener('click',()=>{selectedTaskIds.clear();renderTasks()});
 
+// El PDF se guarda en base64 dentro de msb_tasks (localStorage, ~5 MB por origen) hasta subirse a msb-files:
+// 1 MB deja margen para el resto de datos locales.
+const MSB_TASK_PDF_MAX_BYTES=1024*1024;
 let evidenceData=null,evidenceName='';
 $('chooseTaskFile').onclick=()=>$('taskEvidence').click();
 $('takeTaskPhoto').onclick=()=>$('taskCamera').click();
 $('taskCamera').onchange=()=>{if($('taskCamera').files?.[0]){const transfer=new DataTransfer();transfer.items.add($('taskCamera').files[0]);$('taskEvidence').files=transfer.files;$('taskEvidence').dispatchEvent(new Event('change'));}};
-$('taskEvidence').onchange=async()=>{const file=$('taskEvidence').files[0];evidenceData=null;evidenceName=file?.name||'';$('evidencePreview').innerHTML='';if(!file)return;let info=document.createElement('div');info.textContent='Archivo seleccionado: '+file.name;$('evidencePreview').append(info);if(file.type.startsWith('image/')){try{const data=await new Promise((resolve,reject)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const scale=Math.min(1,1400/Math.max(img.width,img.height));const canvas=document.createElement('canvas');canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);URL.revokeObjectURL(url);resolve(canvas.toDataURL('image/jpeg',.72))};img.onerror=reject;img.src=url});evidenceData=data;let preview=document.createElement('img');preview.src=data;preview.style='display:block;max-width:100%;max-height:190px;border-radius:10px;margin-top:8px';$('evidencePreview').append(preview)}catch(e){info.textContent+=' · No se pudo mostrar la vista previa.'}}};
+$('taskEvidence').onchange=async()=>{const file=$('taskEvidence').files[0];evidenceData=null;evidenceName=file?.name||'';$('evidencePreview').innerHTML='';if(!file)return;let info=document.createElement('div');info.textContent='Archivo seleccionado: '+file.name;$('evidencePreview').append(info);if(file.type==='application/pdf'||/\.pdf$/i.test(file.name)){if(file.size>MSB_TASK_PDF_MAX_BYTES){info.textContent='El PDF supera 1 MB y no se adjuntará. Reduce su tamaño o adjunta una captura de sus páginas.';evidenceName='';$('taskEvidence').value='';return;}try{evidenceData=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).replace(/^data:[^;,]*/,'data:application/pdf'));r.onerror=()=>reject(r.error);r.readAsDataURL(file)});info.textContent='PDF listo para adjuntar: '+file.name;}catch(e){info.textContent='No se pudo leer el PDF; no se adjuntará.';evidenceName='';}return;}if(file.type.startsWith('image/')){try{const data=await new Promise((resolve,reject)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const scale=Math.min(1,1400/Math.max(img.width,img.height));const canvas=document.createElement('canvas');canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);URL.revokeObjectURL(url);resolve(canvas.toDataURL('image/jpeg',.72))};img.onerror=reject;img.src=url});evidenceData=data;let preview=document.createElement('img');preview.src=data;preview.style='display:block;max-width:100%;max-height:190px;border-radius:10px;margin-top:8px';$('evidencePreview').append(preview)}catch(e){info.textContent+=' · No se pudo mostrar la vista previa.'}}};
 $('addTask').onclick=()=>{let name=$('taskName').value.trim();if(!name)return msbAlert('Escribe el nombre del pendiente.');tasks.unshift({id:Date.now(),client_uid:crypto.randomUUID?crypto.randomUUID():('msb-'+Date.now()),name,subject:$('taskSubject').value.trim(),date:$('taskDate').value,type:$('taskType').value,done:false,evidence:evidenceData,evidenceName});write('msb_tasks',tasks);scheduleCloudSync();$('taskName').value='';$('taskSubject').value='';$('taskDate').value='';$('taskEvidence').value='';$('evidencePreview').textContent='Puedes subir una captura de la plataforma virtual, WhatsApp, una pizarra o un documento.';evidenceData=null;evidenceName='';renderTasks()};
 const classDayOrder=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
 function classKind(c){return c.type||c.modality||'Por confirmar'}
@@ -3108,7 +3119,7 @@ async function callMSBCloudAI({mode,instruction,imageData=null,imageDatas=null,s
   const images=(imageDatas|| (imageData?[imageData]:[])).map(dataUrlParts);
   const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),70000);const startedAt=Date.now();
   let response;try{response=await fetch(endpoint+"/analyze",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({mode,instruction,images,sourceText}),signal:controller.signal});}
-  catch(fetchError){void msb7SendTelemetry("api_error","error","ai_analyze",null,Date.now()-startedAt);if(fetchError.name==='AbortError')throw new Error('La solicitud tardó demasiado. Tu material sigue disponible; vuelve a intentarlo.');throw fetchError;}finally{clearTimeout(timeout);}
+  catch(fetchError){void msb7SendTelemetry("api_error","error","ai_analyze",null,Date.now()-startedAt);if(fetchError.name==='AbortError')throw new Error('La solicitud tardó demasiado. Tu material sigue disponible; vuelve a intentarlo.');setMSBAIStatus('IA no disponible: sin conexión con el servicio.');throw new Error('No se pudo conectar con el servicio de IA. Revisa tu conexión a internet e inténtalo de nuevo.');}finally{clearTimeout(timeout);}
   let payload={};try{payload=await response.json();}catch{}
   if(cloudUser?.id!==userId||msbAccountContextGeneration!==accountGeneration)throw new Error("La cuenta cambió durante el análisis. El resultado anterior se descartó.");
   if(!response.ok){
@@ -3136,7 +3147,7 @@ async function transcribeMSBAudio(blob){
   if(cloudUser?.id!==userId||msbAccountContextGeneration!==accountGeneration)throw new Error("La cuenta cambió durante la preparación del audio.");
   const startedAt=Date.now();let response;
   try{response=await fetch(msbAIEndpoint()+"/transcribe",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({mimeType:blob.type||"audio/webm",data:dataUrl})});}
-  catch(fetchError){void msb7SendTelemetry("api_error","error","audio_transcribe",null,Date.now()-startedAt);throw fetchError;}
+  catch(fetchError){void msb7SendTelemetry("api_error","error","audio_transcribe",null,Date.now()-startedAt);setMSBAIStatus('IA no disponible: sin conexión con el servicio.');throw new Error('No se pudo conectar con el servicio de transcripción. Revisa tu conexión a internet e inténtalo de nuevo.');}
   const payload=await response.json().catch(()=>({}));
   if(cloudUser?.id!==userId||msbAccountContextGeneration!==accountGeneration)throw new Error("La cuenta cambió durante la transcripción. El resultado se descartó.");
   if(!response.ok){void msb7SendTelemetry("api_error",response.status>=500?"error":"warning","audio_transcribe",response.status,Date.now()-startedAt);throw new Error(payload.error||("Transcripción respondió HTTP "+response.status));}
@@ -3439,7 +3450,10 @@ function renderQuizDraft(){
  quizDraftQuestions.forEach((q,i)=>{const box=document.createElement("div");box.className="ocr-result";const title=document.createElement("b");title.textContent=(i+1)+". "+q.question;const meta=document.createElement("p");meta.className="muted small";meta.textContent=q.options.length+" opciones · Correcta: "+q.answer;const del=document.createElement("button");del.type="button";del.className="danger";del.textContent="Quitar";del.onclick=()=>{quizDraftQuestions.splice(i,1);renderQuizDraft();};box.append(title,meta,del);host.append(box);});
  $("saveQuiz").disabled=false;
 }
-function renderQuizList(){
+let quizAttemptActive=false;
+function renderQuizList(leaveAttempt){
+ if(leaveAttempt===true)quizAttemptActive=false;
+ if(quizAttemptActive)return; // una sincronización no debe borrar un examen que se está resolviendo
  const host=$("quizList");host.innerHTML="";
  if(!quizzes.length){host.textContent="Todavía no has creado exámenes.";return;}
  quizzes.forEach((quiz,index)=>{const box=document.createElement("div");box.className="ocr-result";const title=document.createElement("b");title.textContent=quiz.title;const meta=document.createElement("p");meta.className="muted small";meta.textContent=(quiz.subject||"Sin materia")+" · "+quiz.questions.length+" preguntas"+(quiz.lastScore!=null?" · Último resultado: "+quiz.lastScore+"%":"");const start=document.createElement("button");start.type="button";start.textContent="Resolver examen";start.onclick=()=>startQuizAttempt(quiz.id);const remove=document.createElement("button");remove.type="button";remove.className="danger";remove.style.marginLeft="7px";remove.textContent="Eliminar";remove.onclick=async()=>{const deletionUserId=cloudUser?.id||null;if(!await msbConfirm("¿Eliminar este examen de todos tus dispositivos?"))return;if((cloudUser?.id||null)!==deletionUserId)return msbAlert("La cuenta cambió; no se eliminó el examen.");if(deletionUserId){try{const uid=quiz.client_uid||quiz.id;if(!uid)throw new Error("El examen no tiene un identificador verificable.");msbPersistDeletionTombstones("msb_quiz_deletions",[{client_uid:uid}],deletionUserId);}catch(error){return msbAlert(error.message||"No se pudo registrar la eliminación. El examen se conservará.");}}quizzes=quizzes.filter(q=>q.id!==quiz.id);write("msb_quizzes",quizzes);renderQuizList();scheduleCloudSync(100);};box.append(title,meta,start,remove);host.append(box);});
@@ -3478,10 +3492,10 @@ $("saveQuiz").onclick=()=>{
  write("msb_quizzes",quizzes);scheduleCloudSync(100);quizDraftQuestions=[];$("quizTitle").value="";$("quizSubject").value="";renderQuizDraft();renderQuizList();msbAlert("Examen guardado. Se sincronizará con tus otros dispositivos cuando haya conexión.");
 };
 function startQuizAttempt(id){
- const quiz=quizzes.find(q=>q.id===id);if(!quiz)return;const host=$("quizList");host.innerHTML="";const heading=document.createElement("h3");heading.textContent=quiz.title;host.append(heading);const form=document.createElement("div");const selects=[];
+ const quiz=quizzes.find(q=>q.id===id);if(!quiz)return;quizAttemptActive=true;const host=$("quizList");host.innerHTML="";const heading=document.createElement("h3");heading.textContent=quiz.title;host.append(heading);const form=document.createElement("div");const selects=[];
  quiz.questions.forEach((q,i)=>{const block=document.createElement("div");block.className="ocr-result";const prompt=document.createElement("b");prompt.textContent=(i+1)+". "+q.question;const select=document.createElement("select");select.innerHTML='<option value="">Selecciona una respuesta</option>';q.options.forEach(option=>{const opt=document.createElement("option");opt.value=option;opt.textContent=option;select.append(opt);});selects.push(select);block.append(prompt,select);form.append(block);});
- const submit=document.createElement("button");submit.type="button";submit.textContent="Entregar respuestas";submit.onclick=()=>{if(selects.some(x=>!x.value))return msbAlert("Responde todas las preguntas antes de entregar.");let score=0;const feedback=document.createElement("div");quiz.questions.forEach((q,i)=>{const correct=selects[i].value===q.answer;if(correct)score++;const line=document.createElement("p");line.className="small";line.textContent=(i+1)+". "+(correct?"Correcto":"Incorrecto · Respuesta: "+q.answer)+(q.explanation?" — "+q.explanation:"");feedback.append(line);});const percent=Math.round(score/quiz.questions.length*100);quiz.lastScore=percent;quiz.lastAttemptAt=new Date().toISOString();quiz.updatedAt=quiz.lastAttemptAt;write("msb_quizzes",quizzes);scheduleCloudSync(100);const result=document.createElement("div");result.className="notice";result.textContent="Resultado: "+score+" de "+quiz.questions.length+" («"+percent+"%»).";host.innerHTML="";host.append(heading,result,feedback);const back=document.createElement("button");back.type="button";back.className="secondary";back.textContent="Volver a mis exámenes";back.onclick=renderQuizList;host.append(back);};
- const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="Cancelar";cancel.style.marginLeft="8px";cancel.onclick=renderQuizList;host.append(form,submit,cancel);
+ const submit=document.createElement("button");submit.type="button";submit.textContent="Entregar respuestas";submit.onclick=()=>{if(selects.some(x=>!x.value))return msbAlert("Responde todas las preguntas antes de entregar.");let score=0;const feedback=document.createElement("div");quiz.questions.forEach((q,i)=>{const correct=selects[i].value===q.answer;if(correct)score++;const line=document.createElement("p");line.className="small";line.textContent=(i+1)+". "+(correct?"Correcto":"Incorrecto · Respuesta: "+q.answer)+(q.explanation?" — "+q.explanation:"");feedback.append(line);});const percent=Math.round(score/quiz.questions.length*100);/* Una sincronización durante el intento reemplaza el arreglo quizzes: el resultado se guarda en el examen vigente, no en la copia que se abrió. */const liveQuiz=quizzes.find(q=>(quiz.client_uid&&q.client_uid===quiz.client_uid)||q.id===quiz.id);if(liveQuiz){liveQuiz.lastScore=percent;liveQuiz.lastAttemptAt=new Date().toISOString();liveQuiz.updatedAt=liveQuiz.lastAttemptAt;write("msb_quizzes",quizzes);scheduleCloudSync(100);}else msbAlert("Este examen se eliminó en otro dispositivo mientras lo resolvías; el resultado no se guardó.");const result=document.createElement("div");result.className="notice";result.textContent="Resultado: "+score+" de "+quiz.questions.length+" («"+percent+"%»).";host.innerHTML="";host.append(heading,result,feedback);const back=document.createElement("button");back.type="button";back.className="secondary";back.textContent="Volver a mis exámenes";back.onclick=()=>renderQuizList(true);host.append(back);};
+ const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="Cancelar";cancel.style.marginLeft="8px";cancel.onclick=()=>renderQuizList(true);host.append(form,submit,cancel);
 }
 renderQuizDraft();renderQuizList();
 
