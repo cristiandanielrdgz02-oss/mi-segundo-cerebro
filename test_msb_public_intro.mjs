@@ -85,4 +85,17 @@ assert.ok(fs.readFileSync(new URL("./scripts/build_public.sh", import.meta.url),
 const description = html.match(/<meta name="description" content="([^"]+)">/);
 assert.ok(description && description[1].length >= 70 && description[1].length <= 160, "La meta description debe tener entre 70 y 160 caracteres");
 
+// 7. El workflow de calidad ejecuta las pruebas y conserva sus jobs (sin claves duplicadas que GitHub rechaza).
+const quality = fs.readFileSync(new URL("./.github/workflows/msb-production-quality.yml", import.meta.url), "utf8");
+const jobsBlock = quality.slice(quality.indexOf("\njobs:\n"));
+const jobs = [...jobsBlock.matchAll(/^  ([a-z0-9-]+):\s*$/gm)].map(m => m[1]);
+for (const job of ["pwa-update-checks", "public-entry-mobile", "schema-restore-smoke"]) assert.equal(jobs.filter(j => j === job).length, 1, "El workflow debe tener una vez el job " + job);
+jobs.forEach((job, i) => {
+  const start = jobsBlock.indexOf("\n  " + job + ":");
+  const end = i + 1 < jobs.length ? jobsBlock.indexOf("\n  " + jobs[i + 1] + ":", start + 1) : jobsBlock.length;
+  const body = jobsBlock.slice(start, end);
+  assert.equal((body.match(/^    runs-on:/gm) || []).length, 1, `El job ${job} debe tener exactamente un runs-on`);
+  assert.ok((body.match(/^    steps:/gm) || []).length <= 1, `El job ${job} tiene steps duplicados`);
+});
+assert.ok(quality.includes("run: node test_msb_public_intro.mjs") && quality.includes("run: node scripts/e2e_msb_public_entry.mjs"), "La CI debe ejecutar las pruebas de la entrada pública");
 console.log(`MSB public entry: OK (portada de ${text(choice).length} caracteres con 2 acciones; bienvenida tras iniciar sesión con ${steps.length} secciones y ${first.length} primeras acciones)`);
