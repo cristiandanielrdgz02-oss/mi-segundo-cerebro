@@ -1149,6 +1149,19 @@ async function msbAssertRemoteDeletion(query) {
 // nube lo confirmó). Si desaparece de una lista remota completa, otro dispositivo
 // lo eliminó: la eliminación gana y no debe volver a crearse ni conservarse.
 const msbWasCloudSynced = record => Boolean(record && (record.cloudId || record.cloudSynced));
+// Transcripciones: este dispositivo guarda como máximo las 50 más recientes YA sincronizadas.
+// Nunca se descarta una transcripción que todavía no llegó a la nube; las antiguas siguen en la cuenta.
+const MSB_TRANSCRIPTS_LOCAL_MAX = 50;
+const msbTranscriptCloudTotals = {};
+function msbCapTranscripts(list, max = MSB_TRANSCRIPTS_LOCAL_MAX) {
+  const sorted = (list || []).slice().sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+  let keptSynced = 0;
+  return sorted.filter(item => {
+    if (!msbWasCloudSynced(item)) return true;
+    keptSynced++;
+    return keptSynced <= max;
+  });
+}
 // Huella del contenido que la nube ya tiene para un registro (cloudKey). Se fija al
 // descargarlo o al escribirlo con éxito. Si coincide, NO se vuelve a escribir: las
 // reescrituras sin cambios generaban eventos Realtime que disparaban otra
@@ -1724,7 +1737,8 @@ async function cloudSyncExtendedData(userId){
   if(!isCurrent())return;
   const transcriptRemote=(remoteTranscripts||[]).map(r=>({client_uid:r.client_uid,text:r.content,created_at:r.created_at,cloudSynced:true})).map(v=>({...v,cloudKey:msbTranscriptCloudKey(v)}));
   const currentLocalTranscripts=readForUser('msb_voice_transcripts',[],userId).filter(item=>!remotelyDeletedTranscripts.has(item.client_uid));
-  const mergedTranscripts=msbMergeAcademicRecords(transcriptRemote,currentLocalTranscripts,transcriptSyncSnapshot).slice(0,50);
+  const mergedTranscripts=msbCapTranscripts(msbMergeAcademicRecords(transcriptRemote,currentLocalTranscripts,transcriptSyncSnapshot));
+  msbTranscriptCloudTotals[userId]=transcriptRemote.length;
   writeForUser('msb_voice_transcripts',mergedTranscripts,userId);
 
   // Original documents: upload from IndexedDB on first sync, or download into IndexedDB
@@ -1894,7 +1908,8 @@ async function cloudSyncAll() {
   } catch (e) {
     if (isCurrent()) {
       cloudStatus("Pendiente de sincronizar");
-      cloudMessage("No se pudo completar la sincronización: " + (e.message || String(e)) + ". Comprueba las políticas RLS y la estructura de Supabase.");
+      console.warn("MSB sync:", e?.message || e);
+      cloudMessage("No se pudo completar la sincronización. Tus cambios siguen guardados en este dispositivo y se volverán a enviar automáticamente.");
       void msb7SendTelemetry("sync_error","error","cloud_sync");
     }
     return false;
@@ -1983,7 +1998,19 @@ window.addEventListener("online", () => {
 });
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && cloudUser) scheduleCloudSync(300);
+  else if (document.visibilityState === "hidden") msbFlushPendingSync();
 });
+// Al ocultar o cerrar la app (cambio de app en el móvil, cerrar pestaña) se envían ya los cambios
+// en espera en vez de esperar al temporizador. Si no hay red, quedan marcados como pendientes y se
+// envían al volver (msbMarkSyncPending persiste el estado en este dispositivo).
+function msbFlushPendingSync() {
+  if (!cloudUser || !cloudSyncTimer || applyingCloudChanges || !navigator.onLine) return false;
+  clearTimeout(cloudSyncTimer);
+  cloudSyncTimer = null;
+  void cloudSyncAll();
+  return true;
+}
+window.addEventListener("pagehide", msbFlushPendingSync);
 
 function setupTaskRealtime() {
   if (!cloudUser || !cloudClient) return;
@@ -2317,6 +2344,8 @@ function renderVoiceRail(){
 function renderSavedVoiceTranscripts(){
  const box=$("savedVoiceTranscripts");if(!box)return;const query=String($("voiceTranscriptSearch")?.value||"").trim().toLocaleLowerCase("es");const saved=read("msb_voice_transcripts",[]).slice().sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));box.innerHTML="";
  const filtered=saved.filter(t=>(String(t.text||t.content||"")+" "+String(t.subject||"")).toLocaleLowerCase("es").includes(query));
+ const cloudTotal=msbTranscriptCloudTotals[cloudUser?.id]||0;const syncedHere=saved.filter(msbWasCloudSynced).length;
+ if(cloudTotal>syncedHere){const note=document.createElement("p");note.id="voiceTranscriptsOlderNote";note.className="muted small";note.textContent="Se muestran las "+syncedHere+" transcripciones más recientes en este dispositivo. Las "+(cloudTotal-syncedHere)+" anteriores siguen guardadas en tu cuenta.";box.append(note);}
  if(!filtered.length){box.innerHTML='<p class="muted small">'+(query?'No hay transcripciones que coincidan con esa búsqueda.':'Todavía no hay transcripciones guardadas.')+'</p>';renderVoiceRail();return;}
  filtered.forEach(t=>{const d=document.createElement("details");d.className="saved-transcript";const summary=document.createElement("summary");const date=t.created_at?new Date(t.created_at).toLocaleString():"Sin fecha";const subject=t.subject||String(t.text||t.content||"").match(/^\[Materia: ([^\]]+)\]\n/)?.[1]||"";summary.textContent=(subject?subject+" · ":"")+"Transcripción · "+date;const p=document.createElement("p");p.textContent=String(t.text||t.content||"").replace(/^\[Materia: [^\]]+\]\n/,"");d.append(summary,p);box.append(d)});renderVoiceRail();
 }
@@ -2540,7 +2569,7 @@ document.getElementById("cloudSignUp").onclick = async () => {
       authFeedback("Cuenta creada. Falta confirmar el correo antes de iniciar sesión.");
       showAuthNotice("Confirma tu correo electrónico","Enviamos un enlace a "+email+". Ábrelo para confirmar tu dirección y después vuelve a MSB para iniciar sesión. Revisa Spam o Correo no deseado.","email");
     } else {
-      throw new Error("Supabase no devolvió los datos esperados al crear la cuenta.");
+      throw new Error("No se pudo completar el registro. Inténtalo de nuevo en unos minutos.");
     }
   } catch (e) {
     const message=String(e?.message||"No se pudo crear la cuenta.");
@@ -2560,7 +2589,7 @@ $("authResendConfirmation")?.addEventListener("click", async () => {
     const captchaToken = await msbGetTurnstileToken();
     const { error } = await cloudClient.auth.resend({ type:"signup", email, options:{ emailRedirectTo:MSB_AUTH_REDIRECT_URL, captchaToken } });
     if(error) throw error;
-    showAuthNotice("Correo reenviado","Si la cuenta necesita confirmación, Supabase enviará un nuevo enlace a "+email+". Revisa también Spam.","email");
+    showAuthNotice("Correo reenviado","Si la cuenta necesita confirmación, te enviaremos un nuevo enlace a "+email+". Revisa también Spam.","email");
     authFeedback("Solicitud de reenvío enviada.");
   } catch(e) { authFeedback("No se pudo reenviar el correo: "+(e.message||"Inténtalo de nuevo.")); }
   finally { msbResetTurnstileAfterUse(); button.disabled=false; }
@@ -2605,7 +2634,7 @@ document.getElementById("authForgotPassword").onclick = async () => {
     const message=String(e?.message||"");
     if(/rate limit|email rate limit/i.test(message)){
       msbStartRecoveryCooldown(60000);
-      showAuthNotice("Límite de correos alcanzado","Supabase ha limitado temporalmente el envío de correos. No sigas solicitando enlaces: espera a que se restablezca el límite. Para evitar este problema al publicar MSB, debemos configurar un servidor SMTP propio en Supabase.");
+      showAuthNotice("Límite de correos alcanzado","Se alcanzó temporalmente el límite de envío de correos. No sigas solicitando enlaces: espera unos minutos e inténtalo de nuevo.");
     }else{
       b.disabled=false;
       showAuthNotice("No se pudo enviar el enlace",message||"Inténtalo nuevamente.");
@@ -2716,7 +2745,7 @@ $("confirmDeleteAccount")?.addEventListener("click", async () => {
         body: JSON.stringify({ confirm: true })
       });
     } catch {
-      throw new Error("No se pudo conectar con la API de MSB. Comprueba CORS y que el Worker permita el dominio de esta página. No se eliminó la cuenta.");
+      throw new Error("No se pudo conectar con el servicio de MSB. Comprueba tu conexión e inténtalo de nuevo. No se eliminó la cuenta.");
     }
     const payload = await response.json().catch(()=>({}));
     if (!response.ok || !payload.ok) throw new Error(payload.error || "El servicio no pudo completar la eliminación.");
@@ -3071,7 +3100,7 @@ const MSB_AI_ENDPOINT_KEY="msb_ai_endpoint_v1";
 function msbAIEndpoint(){return String(MSB7_AI_ENDPOINT||"").trim().replace(/\/+$/,"");}
 function setMSBAIStatus(label,ok=false){const b=$("aiStatus"),m=$("aiMessage");if(b){b.textContent=label;b.className=ok?"pill":"pill amber";}if(m)m.textContent=ok?"Worker accesible. Este chequeo no prueba los proveedores de IA.":label;}
 async function msbAuthToken(expectedUserId=cloudUser?.id){
-  if(!cloudClient)throw new Error("No se pudo inicializar Supabase.");
+  if(!cloudClient)throw new Error("No se pudo conectar con el servicio de cuentas. Comprueba tu conexión e inténtalo de nuevo.");
   if(!expectedUserId)throw new Error("Inicia sesión en tu cuenta MSB antes de usar la IA.");
   const {data,error}=await cloudClient.auth.getSession();
   if(error)throw error;
@@ -3088,7 +3117,7 @@ function dataUrlParts(dataUrl){
 }
 async function callMSBCloudAI({mode,instruction,imageData=null,imageDatas=null,sourceText=""}){
   const endpoint=msbAIEndpoint(),userId=cloudUser?.id||null;
-  if(!endpoint)throw new Error("El servicio de IA todavía no está configurado. Falta publicar el Worker de Cloudflare.");
+  if(!endpoint)throw new Error("El servicio de IA no está disponible por ahora. Inténtalo más tarde.");
   if(!userId)throw new Error("Inicia sesión en tu cuenta MSB antes de usar la IA.");
   const accountGeneration=msbAccountContextGeneration;
   const token=await msbAuthToken(userId);
@@ -3119,7 +3148,7 @@ async function callMSBCloudAI({mode,instruction,imageData=null,imageDatas=null,s
 async function transcribeMSBAudio(blob){
   const userId=cloudUser?.id||null,accountGeneration=msbAccountContextGeneration,token=await msbAuthToken(userId);
   if(cloudUser?.id!==userId||msbAccountContextGeneration!==accountGeneration)throw new Error("La cuenta cambió antes de transcribir el audio.");
-  if(blob.size>20*1024*1024)throw new Error("La grabación supera 20 MB. Para transcribir clases largas, la dividiremos en fragmentos en una siguiente mejora.");
+  if(blob.size>20*1024*1024)throw new Error("La grabación supera 20 MB y no se puede transcribir de una sola vez. Divide el audio en partes de menos de 20 MB y transcríbelas por separado.");
   const dataUrl=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(",")[1]||"");r.onerror=()=>reject(new Error("No se pudo preparar el audio."));r.readAsDataURL(blob);});
   if(cloudUser?.id!==userId||msbAccountContextGeneration!==accountGeneration)throw new Error("La cuenta cambió durante la preparación del audio.");
   const startedAt=Date.now();let response;
@@ -3138,7 +3167,7 @@ function renderVoiceTaskReview(tasksFound){
  const save=document.createElement("button");save.textContent="Guardar tareas seleccionadas";save.onclick=()=>{let added=0;host.querySelectorAll("[data-voice-task]").forEach(row=>{const f=row._fields;if(!f.check.checked||!f.name.value.trim())return;const t=row._task;tasks.unshift({id:Date.now()+Math.random(),client_uid:crypto.randomUUID?crypto.randomUUID():"msb-"+Date.now(),name:f.name.value.trim(),subject:f.subject.value.trim(),date:f.date.value||"",type:t.task_type||"Tarea",done:false});added++;});write("msb_tasks",tasks);renderTasks();scheduleCloudSync(100);host.innerHTML="Se guardaron "+added+" tarea(s).";};host.append(save);
 }
 $("detectVoiceTasks").onclick=async()=>{const text=$("voiceTranscript").value.trim();if(!text)return msbAlert("Primero transcribe o pega una transcripción.");const b=$("detectVoiceTasks");b.disabled=true;b.textContent="Detectando compromisos…";try{const ai=await callMSBCloudAI({mode:"voice_tasks",sourceText:text,instruction:"Detecta tareas, entregas, lecturas y exámenes que el docente o estudiante mencione explícitamente. Conserva fechas y materias solo si se dijeron claramente."});renderVoiceTaskReview(Array.isArray(ai.tasks)?ai.tasks:[]);}catch(e){msbAlert("No se pudieron detectar tareas: "+e.message);}finally{b.disabled=false;b.textContent="Detectar tareas mencionadas";}};
-$("saveVoiceTranscript").onclick=()=>{const text=$("voiceTranscript").value.trim();if(!text)return msbAlert("No hay transcripción para guardar.");const saved=read("msb_voice_transcripts",[]);const subject=String($("voiceClassName")?.value||"").trim();saved.unshift({client_uid:msbNewUid(),created_at:new Date().toISOString(),subject,text:(subject?"[Materia: "+subject+"]\n":"")+text});write("msb_voice_transcripts",saved.slice(0,50));scheduleCloudSync(100);renderSavedVoiceTranscripts();msbAlert("Transcripción guardada. Se sincronizará con tus otros dispositivos cuando haya conexión.");};
+$("saveVoiceTranscript").onclick=()=>{const text=$("voiceTranscript").value.trim();if(!text)return msbAlert("No hay transcripción para guardar.");const saved=read("msb_voice_transcripts",[]);const subject=String($("voiceClassName")?.value||"").trim();saved.unshift({client_uid:msbNewUid(),created_at:new Date().toISOString(),subject,text:(subject?"[Materia: "+subject+"]\n":"")+text});write("msb_voice_transcripts",msbCapTranscripts(saved));scheduleCloudSync(100);renderSavedVoiceTranscripts();msbAlert("Transcripción guardada. Se sincronizará con tus otros dispositivos cuando haya conexión.");};
 
 async function checkMSBAI(showAlert=false){
   const endpoint=msbAIEndpoint();
