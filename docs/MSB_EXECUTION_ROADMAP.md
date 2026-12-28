@@ -1,8 +1,8 @@
 # MSB — Hoja maestra de ejecución y continuidad
 
-Última actualización: 2026-12-07  
+Última actualización: 2026-12-28  
 Rama de referencia: `main`  
-Commit de referencia al abrir esta hoja: `5fb4e24ec5754009197b84118ffd90d2369216f1`
+Commit de referencia al abrir esta hoja: `34c842debe1a8cad591fb8f0f684b54e0c943cf0`
 
 > Este documento es la fuente de continuidad entre sesiones. Antes de iniciar cualquier trabajo nuevo, leer esta hoja, comprobar el commit actual y actualizar el estado al terminar. No cambiar el orden de las etapas sin registrar el motivo.
 
@@ -1007,3 +1007,53 @@ Tres hallazgos del inventario de etapa 3, sin cambios de esquema, RLS, autentica
 - **Mutaciones detectadas: 3/3** (la acción de clase va a la sección equivocada, Tab sale del diálogo, el foco no vuelve).
 - Los fallos previos de contraste y de tamaño táctil se detectaron antes de corregirlos.
 - **No hay prueba en un teléfono físico.**
+
+
+---
+
+## Reconciliación de continuidad y estado integrado — 2026-12-28
+
+**Referencia verificada:** `main` en `34c842debe1a8cad591fb8f0f684b54e0c943cf0` (merge de PR #50). Esta nota sustituye los próximos pasos históricos que ya quedaron resueltos; no borra el historial anterior ni reescribe sus puntuaciones retrospectivamente.
+
+### Cambios integrados desde la última nota de esta hoja
+
+- **PR #48 — estabilidad funcional:** integrado en `main` mediante `4c5f85e`. Incluye cinco correcciones funcionales y pruebas de la aplicación real.
+- **PR #51 — integridad y sincronización:** integrado mediante `6594e9a`. El E2E real acumuló 28 escenarios, incluidos los de sincronización al ocultar la página y conservación de transcripciones pendientes.
+- **PR #50 — entrada pública y bienvenida:** integrado mediante `34c842d`. La portada pública es breve; la explicación detallada y las acciones de bienvenida aparecen después de autenticarse. Incluye mejoras de foco, teclado, contraste y objetivos táctiles.
+- **CI post-merge de #50:** verificada en GitHub Actions, workflow `MSB production quality`, evento `push`, conclusión `success`.
+- **Cloudflare Pages producción:** proyecto `mi-segundo-cerebro`, rama de producción `main`. El despliegue `ce3b7bec-164a-49f7-97ed-9db509b13f03` terminó con build y deploy `success`; el trigger corresponde exactamente al commit `34c842d`. URL canónica: https://mi-segundo-cerebro-2e2.pages.dev.
+
+### Estado de las siete etapas — corte documental, no certificación final
+
+| Etapa | Evidencia disponible | Estado y brecha |
+|---|---|---|
+| 1. Integridad y recuperación | E2E de sincronización de aplicación real, 28 escenarios acumulados en #51; pruebas de restauración de esquema y APIs en CI. | Avance fuerte. Sigue pendiente la prueba del propietario en dispositivos físicos y no se declara una restauración integral de producción probada en esta actualización. |
+| 2. Seguridad | Controles de código, SRI, CSP/HSTS/COOP, Turnstile server-side y aislamiento/RLS cubiertos por auditorías y pruebas anteriores. | Última puntuación registrada: 8.0/10 provisional (2026-12-08), no recalculada aquí. Persisten acciones de propietario/plataforma documentadas en la auditoría de configuración; requieren nueva lectura antes de afirmar cierre. |
+| 3. Estabilidad funcional | #48 y #51 integrados; E2E de aplicación real reportado en 29/29 tras #50; CI post-merge de #50 success. | Mejorada y desplegada. El inventario funcional original no se considera cerrado: revisar cada hallazgo restante y evitar asignar una puntuación sin repetir el inventario actualizado. |
+| 4. Experiencia de usuario | Entrada pública y bienvenida de #50; E2E de entrada 36/36 y app real 29/29 en la validación del PR; foco, teclado, contraste y áreas táctiles revisados. | Portada y bienvenida cubiertas por pruebas automatizadas. Falta validación visual y funcional en teléfono físico. Canal de soporte y medición del embudo siguen sin decisión/validación. |
+| 5. Inteligencia artificial | Existen pruebas de comportamiento cuando la IA no está disponible y controles de cuota/autenticación previamente documentados. | Auditoría integral del ciclo inteligente de aprendizaje no realizada en este corte. |
+| 6. Rendimiento y PWA | CI incluye comprobaciones PWA y actualización; la app se publica por Cloudflare Pages. | No se ha realizado aquí una medición actual de Core Web Vitals, carga bajo concurrencia, uso prolongado offline ni matriz física de navegadores/dispositivos. |
+| 7. Auditoría final | CI y despliegue de los commits integrados comprobados. | Abierta. Requiere cerrar brechas de etapas 1–6, regresión completa, prueba física y puntuaciones sustentadas en evidencia. |
+
+**Regla de puntuación:** no se inventan nuevas notas del 0 al 10. Se conserva la última puntuación histórica solo cuando está identificada como tal; las demás quedan sin recalcular hasta repetir una evaluación comparable y documentar criterios, cobertura y bloqueos. La APK continúa aplazada hasta que todas las etapas alcancen al menos 9/10 con evidencia suficiente.
+
+### Pendientes operativos actualizados
+
+1. Hacer prueba guiada en un teléfono físico: registro/inicio de sesión, Turnstile, bienvenida después de autenticarse, primera tarea, primera clase, ayuda y retorno del foco.
+2. Repetir inventario de los hallazgos funcionales originales y marcar cada uno como corregido, pendiente o no reproducible con referencia a prueba.
+3. Reauditar configuración de seguridad de GitHub, Cloudflare y Supabase en modo lectura; separar claramente controles de código de controles que solo puede activar el propietario.
+4. Completar pruebas de recuperación documentadas sin mover, borrar ni alterar los backups existentes.
+5. Auditar el ciclo de IA y las métricas de rendimiento/PWA antes de puntuar las etapas 5 y 6.
+6. Ejecutar auditoría final y actualizar las puntuaciones solo con resultados reproducibles.
+
+### PR abiertos detectados durante esta reconciliación
+
+- **#46 — endurecimiento de workflows de recuperación:** permanece abierto y sin fusionar. Revisar diff, vigencia, CI y solapamiento con el estado actual de `main` antes de decidir su destino. No cerrarlo ni fusionarlo automáticamente.
+- **#52 — verificación combinada de #48 + #51:** permanece abierto como borrador de verificación; ahora es redundante respecto a los cambios ya integrados, pero se conserva abierto hasta recibir autorización explícita para cerrarlo.
+
+### Límites de esta actualización
+
+- No se cambió `index.html`, autenticación, Turnstile, RLS, esquema, datos, secretos ni configuración de producción.
+- No se movió, descargó ni eliminó ningún backup.
+- No se modificó ni cerró ningún PR existente.
+- La CI verde y el despliegue exitoso no sustituyen la prueba en un teléfono físico ni demuestran por sí solos recuperación integral de producción.
