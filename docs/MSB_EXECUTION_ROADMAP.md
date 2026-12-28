@@ -909,6 +909,34 @@ Autorización del propietario: “tienes mi permiso para cualquier cambio actual
 
 **Puntuación de etapa 3:** 6.5/10. Estimación propia, no comprobada con ninguna escala externa; los flujos principales tienen cobertura E2E, pero 11 hallazgos siguen abiertos.
 
+## Etapa 3 — integridad: segundo bloque (2026-12-27, rama `claude/msb-stage3-integrity`)
+
+Tres hallazgos del inventario de etapa 3, sin cambios de esquema, RLS, autenticación, Turnstile ni configuración.
+
+1. **Cerrar o cambiar de app con cambios en espera.**
+   - **Antes:** los cambios esperaban el temporizador (0,9 s o más). Al cambiar de app en el móvil o cerrar la pestaña antes de que venciera, quedaban pendientes hasta volver a abrir la app.
+   - **Ahora:** en `visibilitychange` (oculta) y en `pagehide`, `msbFlushPendingSync()` lanza la sincronización de inmediato.
+   - Sin conexión, los cambios siguen marcados como pendientes y se envían al volver.
+   - Es un esfuerzo razonable: el navegador puede cortar la petición si cierra la página de golpe. No se usó `beforeunload`, que es poco fiable en móvil e impide la caché de retroceso del navegador.
+2. **El tope de 50 transcripciones podía perder datos.**
+   - **Antes:** `slice(0,50)`, tanto al guardar como al sincronizar, podía descartar una transcripción creada sin conexión que aún no había subido.
+   - **Ahora:** `msbCapTranscripts` guarda en el dispositivo las 50 sincronizadas más recientes y **nunca descarta las pendientes**.
+   - Si en la nube hay más, se avisa: «Se muestran las 50… Las N anteriores siguen guardadas en tu cuenta».
+3. **Mensajes con detalles internos.**
+   - Los errores de sincronización, registro, correo, servicio de cuentas, IA y audio grande mencionaban RLS, Supabase, CORS, Worker o SMTP.
+   - Ahora explican qué pasa y qué hacer. El detalle técnico de la sincronización va a la consola.
+   - Se mantienen los avisos del botón de diagnóstico de IA, que `test_msb7_static.mjs` protege.
+
+**Pruebas:**
+- `test_msb_integrity_messages.mjs` es nueva y está en la CI. Revisa más de 50 mensajes, prueba en unidad `msbCapTranscripts` y `msbFlushPendingSync`, y **falla en `main`**.
+- E2E de la app real: pasos «Al ocultar la app…» y «Transcripciones: el tope local de 50…». **18/18** en local con Supabase.
+- **Mutaciones detectadas: 2/2** (sin envío al ocultar; recorte ciego a 50).
+
+**Pendiente:** CI de la rama. Validación en un teléfono físico real (cambiar de app justo después de crear una tarea).
+
+> **Integración (2026-12-27):** #48 se fusionó en `main` (`4c5f85e`). La rama de #51 incorpora `main` con la misma resolución que se verificó en el borrador #52. El E2E combinado conserva los 26 escenarios de #48 y los 2 de #51 (28 en total); los de #51 se ejecutan antes de la comprobación final de errores de página.
+> **Alcance de #51:** `visibilitychange`/`pagehide` solo **intentan adelantar** la sincronización. Si el navegador cierra la página de golpe puede cortar la petición: no es una garantía de entrega. Lo que no se envía queda pendiente en el dispositivo y sube al volver a abrir la app con conexión.
+
 
 ## Crecimiento — entrada pública sencilla y bienvenida tras el registro, P0 (2026-12-27)
 

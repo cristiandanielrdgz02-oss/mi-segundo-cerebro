@@ -20,6 +20,7 @@
 //
 // Variables: MSB_E2E_SUPABASE_URL, MSB_E2E_ANON_KEY, MSB_E2E_SERVICE_ROLE_KEY,
 // MSB_E2E_DIST (por defecto ./dist), MSB_E2E_SUPABASE_UMD (bundle UMD de supabase-js).
+import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import http from "node:http";
@@ -738,6 +739,52 @@ try {
     } finally {
       await M.context.close();
       await admin.auth.admin.deleteUser(data.user.id);
+    }
+  });
+
+  // --- Escenarios de la PR #51 (integridad: envío al ocultar y tope de transcripciones) ---
+  await step("Al ocultar la app, los cambios en espera se envían sin esperar al temporizador", async () => {
+    const name = "Tarea al ocultar E2E";
+    await waitFor(() => syncIdle(A1), { label: "dispositivo en reposo antes de la prueba", timeout: 30000 });
+    // La página pasa a oculta ANTES de crear la tarea (sin emitir todavía el evento): así el respaldo
+    // automático de 30 s, que solo actúa con la página visible, no puede subirla por su cuenta.
+    await ev(A1, () => { Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" }); Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); });
+    await addTask(A1, name);
+    await ev(A1, () => scheduleCloudSync(120000)); // temporizador largo: sin el envío al ocultar no subiría durante la prueba
+    await A1.page.waitForTimeout(3000);
+    assert.equal(await ev(A1, () => Boolean(cloudSyncTimer) && !cloudSyncBusy), true, "La tarea debe seguir en espera del temporizador");
+    assert.equal((await dbRows("tasks", users.alice.id)).some(r => r.title === name), false, "Antes de ocultar no debe haber subido");
+    await ev(A1, () => document.dispatchEvent(new Event("visibilitychange")));
+    await waitFor(async () => (await dbRows("tasks", users.alice.id)).some(r => r.title === name), { label: "tarea enviada al ocultar", timeout: 15000 });
+    await ev(A1, () => { delete document.visibilityState; delete document.hidden; });
+    await deleteTask(A1, name);
+    await waitFor(async () => !(await dbRows("tasks", users.alice.id)).some(r => r.title === name), { label: "limpieza de la tarea" });
+  });
+
+  await step("Transcripciones: el tope local de 50 no descarta las no sincronizadas y avisa de las anteriores", async () => {
+    const base = Date.parse("2026-01-01T00:00:00Z");
+    const rows = Array.from({ length: 55 }, (_, i) => ({ user_id: users.alice.id, client_uid: randomUUID(), content: `Transcripción E2E ${stamp} ${i}`, created_at: new Date(base + i * 60000).toISOString() }));
+    const { error } = await admin.from("msb_voice_transcripts").insert(rows);
+    if (error) throw error;
+    try {
+      await waitFor(async () => { await ev(A1, () => cloudSyncAll()); return syncIdle(A1) && (await ev(A1, () => read("msb_voice_transcripts", []).filter(t => String(t.text).startsWith("Transcripción E2E ")).length)) === 50; }, { label: "50 transcripciones sincronizadas en el dispositivo", timeout: 40000 });
+      // Una transcripción local más ANTIGUA que todas y aún no sincronizada (sin conexión).
+      await A1.context.setOffline(true);
+      await ev(A1, () => { const list = read("msb_voice_transcripts", []); list.push({ client_uid: msbNewUid(), created_at: "2025-12-31T00:00:00Z", text: "Transcripción sin conexión E2E" }); write("msb_voice_transcripts", msbCapTranscripts(list)); });
+      assert.ok(await ev(A1, () => read("msb_voice_transcripts", []).some(t => t.text === "Transcripción sin conexión E2E")), "El tope no debe descartar una transcripción sin sincronizar");
+      await A1.context.setOffline(false);
+      await waitFor(async () => (await admin.from("msb_voice_transcripts").select("content").eq("user_id", users.alice.id).eq("content", "Transcripción sin conexión E2E")).data?.length === 1, { label: "transcripción sin conexión subida", timeout: 40000, interval: 1000 });
+      await ev(A1, () => cloudSyncAll());
+      await waitFor(() => syncIdle(A1), { label: "sincronización tras subir" });
+      await tab(A1, "voice");
+      await ev(A1, () => renderSavedVoiceTranscripts());
+      const note = await A1.page.locator("#voiceTranscriptsOlderNote").innerText();
+      assert.match(note, /Se muestran las 50 transcripciones más recientes en este dispositivo\. Las 6 anteriores siguen guardadas en tu cuenta\./);
+      const { count } = await admin.from("msb_voice_transcripts").select("client_uid", { count: "exact", head: true }).eq("user_id", users.alice.id);
+      assert.equal(count, 56, "La nube conserva todas las transcripciones");
+    } finally {
+      await A1.context.setOffline(false);
+      await admin.from("msb_voice_transcripts").delete().eq("user_id", users.alice.id).or(`content.like.Transcripción E2E ${stamp} %,content.eq.Transcripción sin conexión E2E`);
     }
   });
 
